@@ -1,0 +1,47 @@
+{
+  "version": "0.1.0",
+  "source_ref": "farero-detect@7c92df3",
+  "rules": [
+    {
+      "id": "farero_cert_authority_installed",
+      "level": "high",
+      "tag": "CERT_AUTHORITY_INSTALLED",
+      "equals": {
+        "outcome": "success"
+      }
+    },
+    {
+      "id": "farero_verified_boot_not_green",
+      "level": "high",
+      "tag": "OS_STARTUP",
+      "not": {
+        "verified_boot_state": "green"
+      }
+    },
+    {
+      "id": "farero_unknown_sources_restriction_removed",
+      "level": "medium",
+      "tag": "USER_RESTRICTION_REMOVED",
+      "in": {
+        "restriction": [
+          "no_install_unknown_sources",
+          "no_install_unknown_sources_globally"
+        ]
+      }
+    },
+    {
+      "id": "farero_keyguard_bruteforce",
+      "level": "medium",
+      "tag": "KEYGUARD_DISMISS_AUTH_ATTEMPT",
+      "equals": {
+        "outcome": "failure"
+      },
+      "correlation": {
+        "type": "event_count",
+        "group_by": "device_id",
+        "timespan_seconds": 300,
+        "gte": 5
+      }
+    }
+  ]
+}

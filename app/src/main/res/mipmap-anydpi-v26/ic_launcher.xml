@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_faro_background" />
-    <foreground android:drawable="@drawable/ic_faro_foreground" />
-    <monochrome android:drawable="@drawable/ic_faro_monochrome" />
+    <background android:drawable="@drawable/ic_farero_background" />
+    <foreground android:drawable="@drawable/ic_farero_foreground" />
+    <monochrome android:drawable="@drawable/ic_farero_monochrome" />
 </adaptive-icon>

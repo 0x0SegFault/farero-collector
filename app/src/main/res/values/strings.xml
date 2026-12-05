@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Faro Collector</string>
-    <string name="app_tagline">Forensic Android Rule &amp; Observability</string>
-    <string name="device_admin_label">Faro Collector</string>
+    <string name="app_name">Farero Collector</string>
+    <string name="app_tagline">Forensic Android Rule Engine &amp; Remote Observability</string>
+    <string name="device_admin_label">Farero Collector</string>
     <string name="device_admin_description">Reads this device\'s security logs to detect spyware. Set up once as device owner. Data stays on the device unless you configure a server.</string>
 
     <!-- Consent (shown before any collection or forwarding is enabled) -->
-    <string name="consent_title">Before Faro starts</string>
-    <string name="consent_body">Faro is the device owner. It reads the system security log: app starts, installs, certificate changes, unlock attempts and more. It does not read your messages or files.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe log arrives in batches, minutes to hours late. Faro is not a live alarm.</string>
+    <string name="consent_title">Before Farero starts</string>
+    <string name="consent_body">Farero is the device owner. It reads the system security log: app starts, installs, certificate changes, unlock attempts and more. It does not read your messages or files.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe log arrives in batches, minutes to hours late. Farero is not a live alarm.</string>
     <string name="consent_accept">Turn on logging</string>
     <string name="consent_decline">Not now</string>
 
     <!-- App lock -->
-    <string name="unlock_title">Unlock Faro</string>
+    <string name="unlock_title">Unlock Farero</string>
 
     <!-- Enrollment -->
     <string name="enrollment_title">Device owner</string>
     <string name="enrollment_yes">This app is device owner. It can read the security log.</string>
     <string name="enrollment_no">This app is not device owner yet. It cannot read the security log.</string>
-    <string name="enrollment_hint">On a device with no accounts, run once:\nadb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver</string>
+    <string name="enrollment_hint">On a device with no accounts, run once:\nadb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver</string>
 
     <!-- Status -->
     <string name="status_title">Store</string>
@@ -78,8 +78,8 @@
 
     <!-- Always-on VPN -->
     <string name="vpn_title">Always-on VPN</string>
-    <string name="vpn_help">Faro can force all traffic through a VPN app you already use. Then events reach a server on your private network and never cross the open internet.</string>
-    <string name="vpn_needs_owner">Faro must be device owner to set this.</string>
+    <string name="vpn_help">Farero can force all traffic through a VPN app you already use. Then events reach a server on your private network and never cross the open internet.</string>
+    <string name="vpn_needs_owner">Farero must be device owner to set this.</string>
     <string name="vpn_no_apps">No VPN app is installed. Install one (for example WireGuard), then come back.</string>
     <string name="vpn_off">Off</string>
     <string name="vpn_lockdown">Block traffic without VPN</string>
@@ -88,7 +88,7 @@
     <string name="vpn_failed">Could not set the VPN: %1$s</string>
 
     <!-- Splash -->
-    <string name="splash_name">FARO</string>
+    <string name="splash_name">FARERO</string>
     <string name="splash_skip">Skip</string>
 
     <!-- Intro tour -->
@@ -97,11 +97,11 @@
     <string name="intro_next">Next</string>
     <string name="intro_previous">Back</string>
     <string name="intro_start">Start</string>
-    <string name="intro_what_title">Welcome to Faro</string>
-    <string name="intro_what_text">Faro watches the security log of this phone for signs of spyware and stalkerware. It is free and open source.</string>
-    <string name="intro_how_title">How Faro works</string>
-    <string name="intro_how_owner">Faro becomes the device owner. Only then can an app read the security log.</string>
-    <string name="intro_how_batches">Android sends the log in batches, minutes to hours late. Faro is not a live alarm.</string>
+    <string name="intro_what_title">Welcome to Farero</string>
+    <string name="intro_what_text">Farero watches the security log of this phone for signs of spyware and stalkerware. It is free and open source.</string>
+    <string name="intro_how_title">How Farero works</string>
+    <string name="intro_how_owner">Farero becomes the device owner. Only then can an app read the security log.</string>
+    <string name="intro_how_batches">Android sends the log in batches, minutes to hours late. Farero is not a live alarm.</string>
     <string name="intro_how_rules">Rules flag what looks wrong: a new certificate authority, a changed boot state, many failed unlock attempts.</string>
     <string name="intro_data_title">Your data stays yours</string>
     <string name="intro_data_encrypted">Events stay on this phone, in an encrypted store.</string>
@@ -109,12 +109,12 @@
     <string name="intro_data_no_account">No account. No ads. No tracking.</string>
     <string name="intro_data_lock">App lock and screenshot blocking are on.</string>
     <string name="intro_siem_title">Send to your SIEM</string>
-    <string name="intro_siem_text">Faro uses open standards, so it works with most SIEMs: syslog, Splunk, Elastic and more.</string>
+    <string name="intro_siem_text">Farero uses open standards, so it works with most SIEMs: syslog, Splunk, Elastic and more.</string>
     <string name="intro_siem_tls">Every link uses TLS. You can pin your own certificate authority.</string>
     <string name="intro_siem_routes">Optional proxy, Tor, always-on VPN and client certificate.</string>
     <string name="intro_siem_backup">Encrypted backup of your settings and event log.</string>
     <string name="intro_safety_title">If someone may watch your phone</string>
-    <string name="intro_safety_text">Removing spyware can warn the person who put it there. Talk to a support service before you act. Faro shows what it finds. You decide what to do.</string>
+    <string name="intro_safety_text">Removing spyware can warn the person who put it there. Talk to a support service before you act. Farero shows what it finds. You decide what to do.</string>
     <string name="intro_safety_emergency">In danger now? Call your local emergency number.</string>
 
     <!-- Tabs -->
@@ -128,14 +128,14 @@
     <string name="restore_pick">Restore</string>
     <string name="backup_busy">Working… this takes a few seconds.</string>
     <string name="backup_where_title">Where should the backup go?</string>
-    <string name="backup_where_intro">The file is encrypted before it leaves Faro.</string>
+    <string name="backup_where_intro">The file is encrypted before it leaves Farero.</string>
     <string name="backup_to_app">Send to an app</string>
     <string name="backup_to_app_hint">For example Proton Drive, Nextcloud or email.</string>
     <string name="backup_to_file">Save as a file</string>
     <string name="backup_to_file_hint">Choose a folder on this phone or a USB drive.</string>
     <string name="backup_share_title">Send the backup to</string>
     <string name="backup_password_title">Backup password</string>
-    <string name="backup_password_hint">Keep this password safe. Faro cannot recover it.</string>
+    <string name="backup_password_hint">Keep this password safe. Farero cannot recover it.</string>
     <string name="backup_password">Password</string>
     <string name="backup_password_confirm">Repeat the password</string>
     <plurals name="backup_password_short">
@@ -152,8 +152,8 @@
     <string name="restore_go">Restore</string>
     <string name="restore_done">Restore done. Added events: %1$d, added flags: %2$d.</string>
     <string name="restore_wrong_password">Wrong password, or the file is damaged.</string>
-    <string name="restore_not_backup">This file is not a Faro backup.</string>
-    <string name="restore_too_new">This backup is from a newer Faro. Update the app first.</string>
+    <string name="restore_not_backup">This file is not a Farero backup.</string>
+    <string name="restore_too_new">This backup is from a newer Farero. Update the app first.</string>
     <string name="restore_failed">The backup could not be restored.</string>
     <string name="cancel">Cancel</string>
 

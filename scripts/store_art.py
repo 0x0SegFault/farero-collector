@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: EUPL-1.2
 """Render the store icon (512x512) and feature graphic (1024x500) from the app's own
-lighthouse geometry (the 108-unit canvas of res/drawable/ic_faro_foreground.xml), so the
+lighthouse geometry (the 108-unit canvas of res/drawable/ic_farero_foreground.xml), so the
 store art always matches the app. Needs Pillow. Run from the repository root:
 
     python3 scripts/store_art.py
@@ -73,11 +73,11 @@ def feature_graphic() -> None:
     x = w * 0.50
     # Wide letter spacing, as in the opening animation.
     cx = x
-    for ch in "FARO":
+    for ch in "FARERO":
         d.text((cx, h * 0.24), ch, font=bold, fill=(255, 255, 255))
         cx += d.textlength(ch, font=bold) + 26 * SS
-    d.text((x + 4 * SS, h * 0.60), "FORENSIC ANDROID RULE", font=small, fill=BEAM)
-    d.text((x + 4 * SS, h * 0.67), "& OBSERVABILITY", font=small, fill=BEAM)
+    d.text((x + 4 * SS, h * 0.60), "FORENSIC ANDROID RULE ENGINE", font=small, fill=BEAM)
+    d.text((x + 4 * SS, h * 0.67), "& REMOTE OBSERVABILITY", font=small, fill=BEAM)
     img.convert("RGB").resize((1024, 500), Image.LANCZOS).save(OUT / "featureGraphic.png")
 
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Platform Material theme, no non-free dependency. Compose draws the real UI. -->
-    <style name="Theme.Faro" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Farero" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

@@ -12,6 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "faro-collector"
+rootProject.name = "farero-collector"
 include(":app")
 include(":shared")

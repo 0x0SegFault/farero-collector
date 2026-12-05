@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.x0x0segfault.faro"
+    namespace = "io.github.x0x0segfault.farero"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.x0x0segfault.faro"
+        applicationId = "io.github.x0x0segfault.farero"
         minSdk = 28
         targetSdk = 36
         versionCode = 1

@@ -1,13 +1,13 @@
-# faro-collector
+# farero-collector
 
-**FARO — Forensic Android Rule & Observability.**
+**FARERO — Forensic Android Rule Engine & Remote Observability.**
 
-The on-device agent of **Faro** — a FOSS toolset to find Android spyware. Built by
-CabaneLab (`0x0SegFault`). One of three repos; see faro-detect (data model + Sigma rules)
-and faro-intel (APK → IOC analysis).
+The on-device agent of **Farero** — a FOSS toolset to find Android spyware. Built by
+CabaneLab (`0x0SegFault`). One of three repos; see farero-detect (data model + Sigma rules)
+and farero-intel (APK → IOC analysis).
 
-faro-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
-logging into the normalized [Faro event model](../faro-detect/schema/event-model.md), runs
+farero-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
+logging into the normalized [Farero event model](../farero-detect/schema/event-model.md), runs
 a small on-device rule subset for a fast "this looks weird" flag, and forwards events to a
 SIEM the user configures (Splunk HEC first) or exports them.
 
@@ -18,7 +18,7 @@ no Google services, F-Droid-ready. Full design: [`docs/design/app-design.md`](do
 
 - A normal app **cannot** read security logs. The app must be **Device Owner**:
   ```sh
-  adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver
+  adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
   ```
   one-time, on a device with **no accounts** added.
 - `onSecurityLogsAvailable` is **batched — minutes to hours late, not real time**. The
@@ -37,15 +37,15 @@ required here (disclosed as an F-Droid `NonFreeNetwork` anti-feature). See [PRIV
 
 Works today (builds, lint clean, unit-tested, runs on an AOSP emulator):
 
-- **Collection:** Device Owner `FaroAdminReceiver` enables security logging;
-  `SecurityLogMapper` turns each `SecurityEvent` into the Faro event model.
+- **Collection:** Device Owner `FareroAdminReceiver` enables security logging;
+  `SecurityLogMapper` turns each `SecurityEvent` into the Farero event model.
 - **Encrypted store:** SQLCipher database, passphrase wrapped by an Android Keystore key.
   Events wait in a queue until a server confirms them (at-least-once delivery).
-- **On-device flags:** `SigmaMatcher` runs a small rule subset (`assets/faro-rules.json`).
+- **On-device flags:** `SigmaMatcher` runs a small rule subset (`assets/farero-rules.json`).
 - **Forwarding to any SIEM:** syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or
   CEF. Optional pinned CA, client certificate (mTLS), and HTTP or SOCKS5 proxy. The server
   host name is always checked. See [docs/NETWORK.md](docs/NETWORK.md).
-- **Always-on VPN:** as Device Owner, Faro can lock traffic to a VPN app you choose.
+- **Always-on VPN:** as Device Owner, Farero can lock traffic to a VPN app you choose.
 - **Privacy UI:** consent first, app lock, screenshot blocking in release builds.
 
 Next: intro tour, encrypted backup and restore, more tests, CI.
@@ -63,4 +63,4 @@ EUPL-1.2.
 
 ## How this was made
 
-Faro is AI-assisted. The code was written with an AI coding assistant. The maintainer sets the requirements, reviews and tests every change, and is responsible for each release.
+Farero is AI-assisted. The code was written with an AI coding assistant. The maintainer sets the requirements, reviews and tests every change, and is responsible for each release.

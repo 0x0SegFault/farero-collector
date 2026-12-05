@@ -3,7 +3,7 @@
 
     <!--
       INTERNET is the ONE networking permission, and it is required here (unlike a typical
-      offline Faro/Ondea app): the collector forwards events to a SIEM the user configures.
+      offline Farero/Ondea app): the collector forwards events to a SIEM the user configures.
       It is disclosed as an F-Droid NonFreeNetwork anti-feature. Forwarding is off until the
       user sets up a sink; with no sink, nothing leaves the device.
     -->
@@ -11,7 +11,7 @@
     <!-- Re-arm security logging and recover the pre-reboot log tail after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Lets Faro list installed VPN apps for the optional always-on VPN, without the broad
+    <!-- Lets Farero list installed VPN apps for the optional always-on VPN, without the broad
          QUERY_ALL_PACKAGES permission. -->
     <queries>
         <intent>
@@ -27,7 +27,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Faro">
+        android:theme="@style/Theme.Farero">
 
         <!-- Launcher: consent, enrollment status, sink config, app lock, event/alert list. -->
         <activity
@@ -53,19 +53,19 @@
 
         <!--
           Device Owner receiver. Being Device Owner (set once via
-          `adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver`
+          `adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver`
           on a device with no accounts) is what lets the app read security logs. There is
           no runtime permission for that.
         -->
         <receiver
-            android:name=".FaroAdminReceiver"
+            android:name=".FareroAdminReceiver"
             android:description="@string/device_admin_description"
             android:label="@string/device_admin_label"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true">
             <meta-data
                 android:name="android.app.device_admin"
-                android:resource="@xml/faro_device_admin" />
+                android:resource="@xml/farero_device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>

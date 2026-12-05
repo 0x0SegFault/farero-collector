@@ -1,11 +1,11 @@
-# faro-collector — app design
+# farero-collector — app design
 
-The on-device Android agent of **Faro** (CabaneLab / 0x0SegFault). It turns
-`DevicePolicyManager` security logging into the normalized Faro event model, runs a
+The on-device Android agent of **Farero** (CabaneLab / 0x0SegFault). It turns
+`DevicePolicyManager` security logging into the normalized Farero event model, runs a
 small on-device rule subset for a fast "this looks weird" flag, and forwards or exports
-events. It couples to the other Faro repos only through shared data: it emits the model
-in `faro-detect/schema/` and evaluates a subset of the Sigma rules in
-`faro-detect/sigma/rules/`.
+events. It couples to the other Farero repos only through shared data: it emits the model
+in `farero-detect/schema/` and evaluates a subset of the Sigma rules in
+`farero-detect/sigma/rules/`.
 
 This is a **managed-device security tool**, not a Play consumer app. It is Kotlin,
 offline-capable, no Google services, F-Droid-ready.
@@ -17,14 +17,14 @@ offline-capable, no Google services, F-Droid-ready.
 A normal app **cannot** read security logs. `DevicePolicyManager.setSecurityLoggingEnabled`
 and `retrieveSecurityLogs` are gated to a **Device Owner** (DO), or the profile owner of
 an organization-owned managed profile. There is no runtime permission, no "grant" dialog:
-the app must *be* the device policy controller. So faro-collector ships a
+the app must *be* the device policy controller. So farero-collector ships a
 `DeviceAdminReceiver` and must be enrolled as DO before it can collect anything.
 
 Two enrollment paths:
 
-- **Self / single phone (the main Faro case):** on a freshly reset device with **no
+- **Self / single phone (the main Farero case):** on a freshly reset device with **no
   accounts added**, run
-  `adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver`.
+  `adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver`.
   This is one-time, cannot be done if any Google/other account exists, and makes the app
   very hard to uninstall by design.
 - **Fleet / org:** QR-code or NFC provisioning during the setup wizard
@@ -49,12 +49,12 @@ APIs, DB, UI) stay in `app/`.
 
 | Module | Role |
 |---|---|
-| `SecurityLogCollector` (`app/`) | `FaroAdminReceiver : DeviceAdminReceiver`; on `onSecurityLogsAvailable`, calls `retrieveSecurityLogs`, hands the raw `List<SecurityEvent>` to the normalizer. Also `retrievePreRebootSecurityLogs` on `onEnabled`/boot. |
-| `Normalizer` (`shared/`) | Maps each `SecurityEvent` to a `FaroEvent` (section 4). Pure, table-driven, unit-tested. |
-| `RuleEngine` (`shared/`) | Evaluates the on-device rule subset over `FaroEvent`s (section 5). |
+| `SecurityLogCollector` (`app/`) | `FareroAdminReceiver : DeviceAdminReceiver`; on `onSecurityLogsAvailable`, calls `retrieveSecurityLogs`, hands the raw `List<SecurityEvent>` to the normalizer. Also `retrievePreRebootSecurityLogs` on `onEnabled`/boot. |
+| `Normalizer` (`shared/`) | Maps each `SecurityEvent` to a `FareroEvent` (section 4). Pure, table-driven, unit-tested. |
+| `RuleEngine` (`shared/`) | Evaluates the on-device rule subset over `FareroEvent`s (section 5). |
 | `EventStore` (`app/`) | Encrypted SQLCipher DB: append-only event log + a forward queue with delivery state. |
 | `SiemForwarder` (`app/`) | Splunk HEC / syslog-over-TLS sink, batched, with backpressure (section 6). |
-| `LogExporter` (`app/`) | Writes NDJSON (one `FaroEvent` per line) to a user-chosen file via the Storage Access Framework; optional password-encrypted export (reuse Ondea `BackupCrypto`). |
+| `LogExporter` (`app/`) | Writes NDJSON (one `FareroEvent` per line) to a user-chosen file via the Storage Access Framework; optional password-encrypted export (reuse Ondea `BackupCrypto`). |
 | `Settings/Consent UI` (Compose) | Enrollment status, consent, sink config, app lock, rule toggles, a live event/alert list. |
 
 **Threading & flow.** The receiver callback runs briefly; it enqueues a one-shot
@@ -80,10 +80,10 @@ Each `SecurityEvent` gives `getTag()` (an int `TAG_*`), `getData()` (an `Object`
 position.
 
 ```kotlin
-fun normalize(e: SecurityLog.SecurityEvent, deviceId: String, ver: String): FaroEvent {
+fun normalize(e: SecurityLog.SecurityEvent, deviceId: String, ver: String): FareroEvent {
     val d = e.data as? Array<*>            // Object[] for structured tags, else scalar
     return when (e.tag) {
-        SecurityLog.TAG_CERT_AUTHORITY_INSTALLED -> FaroEvent(
+        SecurityLog.TAG_CERT_AUTHORITY_INSTALLED -> FareroEvent(
             tag = "CERT_AUTHORITY_INSTALLED", category = "admin",
             outcome = if (d!![0] == 1) "success" else "failure",
             certSubject = d[1] as String,
@@ -94,12 +94,12 @@ fun normalize(e: SecurityLog.SecurityEvent, deviceId: String, ver: String): Faro
 }
 ```
 
-### Mapping table (SecurityLog → Faro)
+### Mapping table (SecurityLog → Farero)
 
 `result`/`success` Integers (0/1) map to `outcome` (`failure`/`success`). "min API" is the
 API level at which the tag exists.
 
-| SecurityLog tag | min API | getData() layout | Faro tag / category | Faro fields | Notes / mismatch |
+| SecurityLog tag | min API | getData() layout | Farero tag / category | Farero fields | Notes / mismatch |
 |---|---|---|---|---|---|
 | `APP_PROCESS_START` | 24 | [name, startTime(Long), uid, pid, seinfo, apkSha256] | `APP_PROCESS_START` / process | process_name, uid, pid, seinfo, apk_sha256 | OK. startTime[1] ignored (envelope timestamp covers it). |
 | `PACKAGE_INSTALLED` | **34** | [name, versionCode(Long), userId] | `PACKAGE_INSTALLED` / package | package_name, version_code, (user_id) | **version_code is Long; model types it `integer`. Model has no `user_id` for package events — Android provides it. Tag is API 34+ only.** |
@@ -134,33 +134,33 @@ CA-install, verified-boot, and restriction rules work from API 28+.
 
 ## 4. On-device Sigma evaluation
 
-The device runs a **small, fixed subset** of the faro-detect rules for a low-confidence
+The device runs a **small, fixed subset** of the farero-detect rules for a low-confidence
 local flag; the SIEM runs the full set plus cross-device correlation. v1 local subset:
 CA installed, verified boot not green, unknown-sources restriction removed, and the
 keyguard brute-force correlation. (The two IOC rules — known-bad APK, known stalkerware —
-need the faro-intel feed and a current package/hash list; see sync below.)
+need the farero-intel feed and a current package/hash list; see sync below.)
 
 **Approach — a compact matcher, not a full interpreter.** Options:
 
 1. *Embed a Sigma interpreter* — too heavy; most of Sigma (backends, pipelines,
    placeholders) is irrelevant on-device, and pulling a parser bloats the APK.
 2. *Precompile rules to Kotlin predicates* — fastest, but the rules then live in two
-   places and drift from faro-detect.
+   places and drift from farero-detect.
 3. **Convert the rule subset to a compact JSON matcher** (chosen). A tiny build step in
-   faro-detect emits `faro-rules.json`: each rule as `{id, tag, level, equals{}, in{},
+   farero-detect emits `farero-rules.json`: each rule as `{id, tag, level, equals{}, in{},
    not{}, correlation{}}` — exactly the field-equality / in-list / count-over-window
    forms these rules actually use. The app ships one `SigmaMatcher` (a few hundred lines)
-   that evaluates that JSON against a `FaroEvent`'s fields. This keeps faro-detect the
+   that evaluates that JSON against a `FareroEvent`'s fields. This keeps farero-detect the
    single source of truth, keeps the APK small and deterministic (good for reproducible
    builds), and the matcher is trivially unit-tested against the atomic traces.
 
 **Correlation** (brute-force: ≥5 `KEYGUARD_DISMISS_AUTH_ATTEMPT` failures / 5 min /
 device) runs over a short in-memory + DB-backed sliding window keyed by `device_id`.
 
-**Sync from faro-detect.** The rules and the event-model field names are a build-time
-dependency, not a runtime fetch (offline-first). `faro-rules.json` and a generated
-`FaroEventFields` constant set are vendored into the app at build time, pinned to a
-faro-detect git tag recorded in `collector_version`. IOC values (`%faro_known_bad_apk%`
+**Sync from farero-detect.** The rules and the event-model field names are a build-time
+dependency, not a runtime fetch (offline-first). `farero-rules.json` and a generated
+`FareroEventFields` constant set are vendored into the app at build time, pinned to a
+farero-detect git tag recorded in `collector_version`. IOC values (`%farero_known_bad_apk%`
 etc.) are the one thing that may update out-of-band: v1 ships them bundled; a later
 version may let the user import a signed feed file (no silent network).
 
@@ -171,8 +171,8 @@ version may let the user import a signed feed file (no silent network).
 Events leave the device **only** to a sink the user explicitly configures. Two sinks:
 
 - **Splunk HEC (primary).** HTTPS POST to `/services/collector/event`, header
-  `Authorization: Splunk <token>`, body one JSON `{ "event": <FaroEvent>, "time":
-  <epoch>, "sourcetype": "faro:android", "host": <device_id> }` per line, batched (newline
+  `Authorization: Splunk <token>`, body one JSON `{ "event": <FareroEvent>, "time":
+  <epoch>, "sourcetype": "farero:android", "host": <device_id> }` per line, batched (newline
   framing). TLS required; the forwarder supports pinning a CA/cert the user supplies (so a
   self-hosted Splunk with a private CA works without trusting a rogue public CA — fitting
   for an anti-surveillance tool). Backpressure: HEC `503`/`429` or a full queue →
@@ -189,7 +189,7 @@ logs or exports.
 ## 6. Privacy and security
 
 - **What leaves the device, and where.** Nothing, unless a sink is configured. Then only
-  normalized `FaroEvent`s go to that one user-named endpoint over TLS. No telemetry, no
+  normalized `FareroEvent`s go to that one user-named endpoint over TLS. No telemetry, no
   analytics, no Google/Firebase, no account.
 - **`device_id`** is a random UUID generated at enrollment, stored locally. Never IMEI,
   serial, MAC, phone number or account — enforced in code and asserted in tests.
@@ -220,10 +220,10 @@ logs or exports.
 - **SQLCipher** (`net.zetetic:android-database-sqlcipher`) + Room.
 - **No GMS, no Firebase.** Networking via OkHttp (no Google transitive deps) or
   `HttpURLConnection`.
-- **F-Droid + reproducible builds:** deterministic `faro-rules.json` vendoring, pinned
+- **F-Droid + reproducible builds:** deterministic `farero-rules.json` vendoring, pinned
   dependency versions, no non-free libs, `verify_reproducible.sh` in CI, permissions
   allowlist (`INTERNET` is the only networking permission; it is *required* here and
-  disclosed, unlike a typical offline Faro/Ondea app). Binds `BIND_DEVICE_ADMIN` for the
+  disclosed, unlike a typical offline Farero/Ondea app). Binds `BIND_DEVICE_ADMIN` for the
   receiver.
 
 ---
@@ -231,10 +231,10 @@ logs or exports.
 ## 8. Testing
 
 - **Emulator with Device Owner.** AOSP image (no Google services); set DO with
-  `adb shell dpm set-device-owner <pkg>/.FaroAdminReceiver` on a clean user, then
+  `adb shell dpm set-device-owner <pkg>/.FareroAdminReceiver` on a clean user, then
   `setSecurityLoggingEnabled(true)`.
 - **Benign atomic trigger set** (one action → one expected event → one expected rule),
-  shared with faro-detect's planned atomic corpus:
+  shared with farero-detect's planned atomic corpus:
   - Install a test CA via Settings → expect `CERT_AUTHORITY_INSTALLED`, CA rule fires.
   - `dpm` clear `no_install_unknown_sources` → expect `USER_RESTRICTION_REMOVED`,
     unknown-sources rule fires.
@@ -258,16 +258,16 @@ device's API level provides); the 4-rule local matcher subset; SQLCipher store; 
 + syslog/HTTPS fallback; NDJSON export; app lock, consent, settings.
 
 **Later:** `logcat` source (needs adb-granted `READ_LOGS`) and Intrusion-Log / MVT JSON
-import; the two IOC rules with a signed, user-importable faro-intel feed; a richer local
+import; the two IOC rules with a signed, user-importable farero-intel feed; a richer local
 engine (more rules, in-app alert triage); KMP iOS reuse of the shared module; QR fleet
 enrollment polish.
 
 ---
 
-## Appendix — event-model corrections for faro-detect
+## Appendix — event-model corrections for farero-detect
 
 Found against the real `SecurityLog` API (verified on developer.android.com). Fix the
-model in faro-detect first, then the collector and rules.
+model in farero-detect first, then the collector and rules.
 
 1. **`version_code` must allow 64-bit.** `PACKAGE_*` version code is a `Long`; the schema
    types `version_code` as `integer`. Use int64 / long.

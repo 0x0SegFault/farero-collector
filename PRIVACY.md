@@ -1,15 +1,15 @@
 # Privacy
 
-faro-collector is built to hold sensitive security data and reveal as little as possible.
+farero-collector is built to hold sensitive security data and reveal as little as possible.
 
 ## What it reads
 
 The device's **system security log** (via Device Owner `DevicePolicyManager` security
 logging): app process starts, package install/update/removal, certificate-authority
 changes, adb commands, screen-unlock attempts, keystore events, boot integrity, and the
-other events in the [event model](../faro-detect/schema/event-model.md). It does **not**
+other events in the [event model](../farero-detect/schema/event-model.md). It does **not**
 read message bodies, files, contacts or media content. Some content-bearing fields are
-redacted by the OS on organization-owned profiles; faro-collector never tries to re-expand
+redacted by the OS on organization-owned profiles; farero-collector never tries to re-expand
 them.
 
 ## What leaves the device
@@ -31,8 +31,8 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 | `BIND_DEVICE_ADMIN` (receiver) | Required to be Device Owner, which is the only way to read security logs. |
 | `ACCESS_NETWORK_STATE` | Added by Android WorkManager: send only when a network is up. |
 | `FOREGROUND_SERVICE`, `WAKE_LOCK` | Added by Android WorkManager: finish a long send or collection run safely. |
-| `USE_BIOMETRIC`, `USE_FINGERPRINT` | App lock: unlock with your fingerprint or screen lock. Faro never sees your fingerprint. |
-| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX: keeps internal app messages private to Faro. |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | App lock: unlock with your fingerprint or screen lock. Farero never sees your fingerprint. |
+| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX: keeps internal app messages private to Farero. |
 
 CI fails if the app asks for a permission that is not in this list.
 

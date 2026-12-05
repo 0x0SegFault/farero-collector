@@ -11,5 +11,5 @@ SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 AAPT=$(ls "$SDK"/build-tools/*/aapt2 | sort -V | tail -1)
 "$AAPT" dump permissions "$APK" \
   | sed -n "s/^uses-permission: name='\(.*\)'/\1/p" \
-  | sed 's/^io\.github\.x0x0segfault\.faro\.//' \
+  | sed 's/^io\.github\.x0x0segfault\.farero\.//' \
   | sort

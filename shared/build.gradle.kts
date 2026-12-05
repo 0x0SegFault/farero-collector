@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Faro event model + on-device rule matcher, shared by the Android app and a future iOS
+// Farero event model + on-device rule matcher, shared by the Android app and a future iOS
 // app. No java.* / android.* imports here, so the jvm target runs the tests fast.
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -28,7 +28,7 @@ kotlin {
 }
 
 android {
-    namespace = "io.github.x0x0segfault.faro.shared"
+    namespace = "io.github.x0x0segfault.farero.shared"
     compileSdk = 36
     defaultConfig { minSdk = 28 }
     compileOptions {
