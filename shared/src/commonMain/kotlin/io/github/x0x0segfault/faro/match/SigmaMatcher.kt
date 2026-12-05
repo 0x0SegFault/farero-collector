@@ -34,6 +34,18 @@ class SigmaMatcher(ruleSet: RuleSet) {
         return hits
     }
 
+    /**
+     * Feeds an OLDER event (already evaluated in an earlier run) into the correlation windows
+     * only, without raising alerts. So a burst split across two log batches is still caught.
+     */
+    fun warmUp(event: FaroEvent, nowEpochSeconds: Long) {
+        for (tracker in trackers) tracker.accept(event, nowEpochSeconds)
+    }
+
+    /** Tags the correlation rules watch, and their longest window, for [warmUp]. */
+    val correlationTags: Set<String> = correlationRules.mapNotNull { it.tag }.toSet()
+    val longestWindowSeconds: Int = correlationRules.maxOfOrNull { it.correlation!!.timespanSeconds } ?: 0
+
     private fun matchesSelection(rule: RuleDef, e: FaroEvent): Boolean {
         if (rule.tag != null && e.tag != rule.tag) return false
         for ((k, v) in rule.equals) if (e.field(k) != v) return false
@@ -48,7 +60,8 @@ class SigmaMatcher(ruleSet: RuleSet) {
 
 /**
  * Counts events matching a correlation rule's base selection, per group, inside a sliding
- * time window. [accept] returns true the moment the count reaches the threshold.
+ * time window. [accept] returns true the moment the count reaches the threshold; that
+ * group's window then starts again, so one burst gives one alert, not one per extra event.
  */
 class CorrelationTracker(val rule: RuleDef) {
     private val corr = requireNotNull(rule.correlation) { "not a correlation rule" }
@@ -66,6 +79,8 @@ class CorrelationTracker(val rule: RuleDef) {
         val q = windows.getOrPut(key) { ArrayDeque() }
         q.addLast(nowEpochSeconds)
         while (q.isNotEmpty() && q.first() < cutoff) q.removeFirst()
-        return q.size >= corr.gte
+        if (q.size < corr.gte) return false
+        q.clear() // one alert per burst; the next alert needs a new full count
+        return true
     }
 }

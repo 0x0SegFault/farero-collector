@@ -204,6 +204,27 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         return sb.toString()
     }
 
+    /**
+     * The newest stored events with one of [tags], older than row [beforeRowId], newest
+     * first. Used to warm up the on-device correlation windows with the previous batch.
+     */
+    fun recentByTags(tags: Set<String>, beforeRowId: Long, limit: Int): List<FaroEvent> {
+        if (tags.isEmpty()) return emptyList()
+        val marks = tags.joinToString(",") { "?" }
+        val args = ArrayList<Any>(tags).apply { add(beforeRowId); add(limit) }
+        val out = ArrayList<FaroEvent>()
+        db.query(
+            "SELECT json FROM events WHERE tag IN ($marks) AND id < ? ORDER BY id DESC LIMIT ?",
+            args.toTypedArray(),
+        ).use { c ->
+            while (c.moveToNext()) {
+                runCatching { json.decodeFromString(FaroEvent.serializer(), c.getString(0)) }
+                    .getOrNull()?.let(out::add)
+            }
+        }
+        return out
+    }
+
     // --- backup / restore ---------------------------------------------------------
 
     /** Every stored event, oldest first, for an encrypted backup. */

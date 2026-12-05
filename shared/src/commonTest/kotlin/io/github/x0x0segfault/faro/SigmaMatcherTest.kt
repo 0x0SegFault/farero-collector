@@ -75,6 +75,50 @@ class SigmaMatcherTest {
         assertTrue(lastHits.any { it.ruleId == "bruteforce" }, "5th failure should trip the rule")
     }
 
+    @Test fun bruteForceFiresOncePerBurstNotOncePerExtraFailure() {
+        val m = matcher
+        var hits = 0
+        // 10 failures, 20 s apart: all inside one 5-minute window.
+        for (i in 0 until 10) {
+            hits += m.onEvent(ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") },
+                nowEpochSeconds = (i * 20).toLong()).count { it.ruleId == "bruteforce" }
+        }
+        assertEquals(2, hits, "10 failures = two full bursts of 5, so exactly 2 alerts")
+    }
+
+    @Test fun burstSplitAcrossTwoBatchesIsCaughtAfterWarmUp() {
+        val fail = { t: Long -> ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") } to t }
+        // Batch 1 had 3 failures (no alert then). A new run warms up with them, then batch 2
+        // brings 2 more inside the window: the 5th failure must alert.
+        val m = matcher
+        listOf(fail(0), fail(30), fail(60)).forEach { (e, t) -> m.warmUp(e, t) }
+        val hits = listOf(fail(90), fail(120)).flatMap { (e, t) -> m.onEvent(e, t) }
+        assertEquals(listOf("bruteforce"), hits.map { it.ruleId })
+        assertEquals(setOf("KEYGUARD_DISMISS_AUTH_ATTEMPT"), m.correlationTags)
+        assertEquals(300, m.longestWindowSeconds)
+    }
+
+    @Test fun warmUpAloneNeverAlerts() {
+        val m = matcher
+        // warmUp has no return value by design: it cannot raise an alert. A later single
+        // failure after a full warm-up burst starts a new count (no duplicate alert).
+        for (i in 0 until 5) m.warmUp(ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") }, i.toLong())
+        val hits = m.onEvent(ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") }, 10)
+        assertTrue(hits.isEmpty())
+    }
+
+    @Test fun bruteForceCountsPerDevice() {
+        val m = matcher
+        var hits = 0
+        // 3 failures on each of two devices: neither reaches 5.
+        for (i in 0 until 6) {
+            val device = if (i % 2 == 0) "d1" else "d2"
+            hits += m.onEvent(ev("KEYGUARD_DISMISS_AUTH_ATTEMPT", device) { copy(outcome = "failure") },
+                nowEpochSeconds = i.toLong()).count { it.ruleId == "bruteforce" }
+        }
+        assertEquals(0, hits)
+    }
+
     @Test fun bruteForceDoesNotFireWhenSpreadBeyondWindow() {
         val m = matcher
         var lastHits = emptyList<SigmaMatcher.Hit>()

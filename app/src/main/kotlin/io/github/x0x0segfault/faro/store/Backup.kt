@@ -6,6 +6,8 @@ import io.github.x0x0segfault.faro.DeviceId
 import io.github.x0x0segfault.faro.crypto.BackupCrypto
 import io.github.x0x0segfault.faro.model.FaroEvent
 import io.github.x0x0segfault.faro.net.SinkConfig
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.time.Instant
 
@@ -26,8 +28,11 @@ data class BackupAlert(
  * ([BackupCrypto]: PBKDF2-HMAC-SHA256, 600 000 rounds, AES-256-GCM).
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class FaroBackup(
-    val format: Int = FORMAT,
+    // Always written (the store's Json skips defaults): an older app must see a newer
+    // format number to refuse the file cleanly instead of misreading it.
+    @EncodeDefault val format: Int = FORMAT,
     val created: String,
     val appVersion: String,
     val deviceId: String,

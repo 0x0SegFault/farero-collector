@@ -36,8 +36,8 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         if (events.isNotEmpty()) {
             val store = EventStore.get(applicationContext)
-            store.insertPending(events)
-            evaluate(store, events)
+            val rowIds = store.insertPending(events)
+            evaluate(store, events, firstNewRowId = rowIds.minOrNull() ?: Long.MAX_VALUE)
         }
         runCatching { file.delete() }
 
@@ -51,12 +51,33 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         Result.success()
     }
 
-    private fun evaluate(store: EventStore, events: List<FaroEvent>) {
+    private fun evaluate(store: EventStore, events: List<FaroEvent>, firstNewRowId: Long) {
         val matcher = SigmaMatcher(Rules.load(applicationContext))
-        for (e in events) {
-            val now = runCatching { Instant.parse(e.timestamp).epochSecond }
-                .getOrDefault(System.currentTimeMillis() / 1000)
-            for (hit in matcher.onEvent(e, now)) store.insertAlert(hit, e)
+        val timed = events.map { it to epoch(it) }.sortedBy { it.second }
+
+        // Warm up the correlation windows with the end of the previous batch, so a burst
+        // that the log split across two batches still alerts. These events were evaluated
+        // before, so warmUp never raises an alert for them.
+        val window = matcher.longestWindowSeconds
+        val firstNew = timed.firstOrNull()?.second
+        if (window > 0 && firstNew != null) {
+            store.recentByTags(matcher.correlationTags, firstNewRowId, WARM_UP_LIMIT)
+                .map { it to epoch(it) }
+                .filter { (_, t) -> t in (firstNew - window) until firstNew }
+                .sortedBy { it.second }
+                .forEach { (e, t) -> matcher.warmUp(e, t) }
         }
+
+        for ((e, t) in timed) {
+            for (hit in matcher.onEvent(e, t)) store.insertAlert(hit, e)
+        }
+    }
+
+    /** Event time (not run time): the windows follow when things happened on the phone. */
+    private fun epoch(e: FaroEvent): Long =
+        runCatching { Instant.parse(e.timestamp).epochSecond }.getOrDefault(System.currentTimeMillis() / 1000)
+
+    private companion object {
+        const val WARM_UP_LIMIT = 500
     }
 }
