@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Device admin policies. Security logging itself is a Device Owner capability and
+     needs no <uses-policies> entry; these are declared for the lock/wipe actions the
+     settings UI may offer on a managed device. -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <force-lock />
+        <wipe-data />
+        <watch-login />
+    </uses-policies>
+</device-admin>

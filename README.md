@@ -1,0 +1,66 @@
+# faro-collector
+
+**FARO — Forensic Android Rule & Observability.**
+
+The on-device agent of **Faro** — a FOSS toolset to find Android spyware. Built by
+CabaneLab (`0x0SegFault`). One of three repos; see faro-detect (data model + Sigma rules)
+and faro-intel (APK → IOC analysis).
+
+faro-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
+logging into the normalized [Faro event model](../faro-detect/schema/event-model.md), runs
+a small on-device rule subset for a fast "this looks weird" flag, and forwards events to a
+SIEM the user configures (Splunk HEC first) or exports them.
+
+It is a **managed-device security tool, not a Play consumer app**. Kotlin, offline-capable,
+no Google services, F-Droid-ready. Full design: [`docs/design/app-design.md`](docs/design/app-design.md).
+
+## Honest limits
+
+- A normal app **cannot** read security logs. The app must be **Device Owner**:
+  ```sh
+  adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver
+  ```
+  one-time, on a device with **no accounts** added.
+- `onSecurityLogsAvailable` is **batched — minutes to hours late, not real time**. The
+  on-device flag is near-time, not an intrusion-detection alarm.
+- It is **telemetry + light detection, not full EDR** — Android gives an agent little room
+  to respond.
+
+## Privacy
+
+Nothing leaves the device unless you configure a sink; then only normalized events go to
+that one endpoint over TLS. No telemetry, no Google/Firebase, no account. `device_id` is a
+random UUID, never a hardware id. `INTERNET` is the only networking permission and is
+required here (disclosed as an F-Droid `NonFreeNetwork` anti-feature). See [PRIVACY.md](PRIVACY.md).
+
+## Status — v0.1, in progress
+
+Works today (builds, lint clean, unit-tested, runs on an AOSP emulator):
+
+- **Collection:** Device Owner `FaroAdminReceiver` enables security logging;
+  `SecurityLogMapper` turns each `SecurityEvent` into the Faro event model.
+- **Encrypted store:** SQLCipher database, passphrase wrapped by an Android Keystore key.
+  Events wait in a queue until a server confirms them (at-least-once delivery).
+- **On-device flags:** `SigmaMatcher` runs a small rule subset (`assets/faro-rules.json`).
+- **Forwarding to any SIEM:** syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or
+  CEF. Optional pinned CA, client certificate (mTLS), and HTTP or SOCKS5 proxy. The server
+  host name is always checked. See [docs/NETWORK.md](docs/NETWORK.md).
+- **Always-on VPN:** as Device Owner, Faro can lock traffic to a VPN app you choose.
+- **Privacy UI:** consent first, app lock, screenshot blocking in release builds.
+
+Next: intro tour, encrypted backup and restore, more tests, CI.
+
+## Build
+
+```sh
+./gradlew :shared:jvmTest   # run the matcher/model tests off-device
+./gradlew assembleDebug     # build the debug APK
+```
+
+## License
+
+EUPL-1.2.
+
+## How this was made
+
+Faro is AI-assisted. The code was written with an AI coding assistant. The maintainer sets the requirements, reviews and tests every change, and is responsible for each release.

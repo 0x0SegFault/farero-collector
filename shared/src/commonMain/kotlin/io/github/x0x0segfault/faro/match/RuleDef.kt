@@ -1,0 +1,42 @@
+package io.github.x0x0segfault.faro.match
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Compact on-device rule format. A build step in faro-detect converts the subset of
+ * Sigma rules the device runs into `faro-rules.json` (a [RuleSet]); faro-detect stays
+ * the single source of truth. This holds only the shapes those rules actually use:
+ * field equality, in-list, negation, and a count-over-window correlation.
+ */
+@Serializable
+data class RuleSet(
+    val version: String,
+    /** faro-detect git tag these rules were generated from; recorded in events. */
+    @SerialName("source_ref") val sourceRef: String? = null,
+    val rules: List<RuleDef>,
+)
+
+@Serializable
+data class RuleDef(
+    val id: String,
+    val level: String = "medium",
+    /** Required event `tag` for this rule to apply (null = any tag). */
+    val tag: String? = null,
+    /** field == value (all must hold). */
+    val equals: Map<String, String> = emptyMap(),
+    /** field in [values] (all must hold). */
+    @SerialName("in") val inList: Map<String, List<String>> = emptyMap(),
+    /** field != value (all must hold). */
+    @SerialName("not") val notEquals: Map<String, String> = emptyMap(),
+    /** When present, this is a count-over-window correlation on the base selection. */
+    val correlation: Correlation? = null,
+)
+
+@Serializable
+data class Correlation(
+    val type: String = "event_count",
+    @SerialName("group_by") val groupBy: String,
+    @SerialName("timespan_seconds") val timespanSeconds: Int,
+    val gte: Int,
+)

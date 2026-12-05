@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: EUPL-1.2
+package io.github.x0x0segfault.faro.store
+
+import android.content.ContentValues
+import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import io.github.x0x0segfault.faro.crypto.DbKey
+import io.github.x0x0segfault.faro.match.SigmaMatcher
+import io.github.x0x0segfault.faro.model.FaroEvent
+import kotlinx.serialization.json.Json
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+/** Delivery state of a stored event row. */
+enum class DeliveryState { PENDING, SENT, FAILED }
+
+/** One stored event: the canonical JSON plus the indexed columns the queue needs. */
+data class FaroEventRow(
+    val rowId: Long,
+    val eventId: Long,
+    val tag: String,
+    val timestamp: String,
+    val json: String,
+    val deliveryState: DeliveryState,
+    val attempts: Int,
+    val createdAt: Long,
+) {
+    fun toEvent(): FaroEvent = EventStore.json.decodeFromString(FaroEvent.serializer(), json)
+}
+
+/** One local rule hit, surfaced in the UI as a "this looks weird" flag. */
+data class AlertRow(
+    val rowId: Long,
+    val ruleId: String,
+    val level: String,
+    val eventId: Long,
+    val tag: String,
+    val timestamp: String,
+    val createdAt: Long,
+)
+
+/**
+ * The encrypted event log and forward queue. SQLCipher (AES-256); the passphrase is
+ * wrapped by a Keystore key ([DbKey]). The DB is the single source of truth: events are
+ * persisted before any forward, and a row is removed only after the sink acks it. The
+ * trim step drops only oldest FORWARDED rows past the cap, never unacked rows.
+ *
+ * Raw SupportSQLite is used instead of Room, to keep the build free of an annotation
+ * processor (KSP) and keep the APK deterministic for reproducible builds.
+ */
+class EventStore private constructor(private val db: SupportSQLiteDatabase) {
+
+    // --- events / queue -----------------------------------------------------------
+
+    /** Persist a batch as PENDING. Returns the inserted row ids. */
+    fun insertPending(events: List<FaroEvent>): List<Long> {
+        val now = System.currentTimeMillis()
+        val ids = ArrayList<Long>(events.size)
+        db.beginTransaction()
+        try {
+            for (e in events) {
+                val cv = ContentValues().apply {
+                    put("event_id", e.eventId)
+                    put("tag", e.tag)
+                    put("timestamp", e.timestamp)
+                    put("json", json.encodeToString(FaroEvent.serializer(), e))
+                    put("delivery_state", DeliveryState.PENDING.name)
+                    put("attempts", 0)
+                    put("matched", 0)
+                    put("created_at", now)
+                }
+                ids.add(db.insert("events", 0, cv))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return ids
+    }
+
+    /** Oldest PENDING rows, up to [limit], oldest first (FIFO delivery). */
+    fun selectPending(limit: Int): List<FaroEventRow> {
+        val rows = ArrayList<FaroEventRow>()
+        db.query(
+            "SELECT id, event_id, tag, timestamp, json, delivery_state, attempts, created_at " +
+                "FROM events WHERE delivery_state = ? ORDER BY id ASC LIMIT ?",
+            arrayOf<Any?>(DeliveryState.PENDING.name, limit),
+        ).use { c ->
+            while (c.moveToNext()) rows.add(readRow(c))
+        }
+        return rows
+    }
+
+    /** Rows not yet evaluated by the on-device matcher, oldest first. */
+    fun selectUnmatched(limit: Int): List<FaroEventRow> {
+        val rows = ArrayList<FaroEventRow>()
+        db.query(
+            "SELECT id, event_id, tag, timestamp, json, delivery_state, attempts, created_at " +
+                "FROM events WHERE matched = 0 ORDER BY id ASC LIMIT ?",
+            arrayOf(limit),
+        ).use { c ->
+            while (c.moveToNext()) rows.add(readRow(c))
+        }
+        return rows
+    }
+
+    fun markMatched(rowIds: List<Long>) = updateState(rowIds) { ids, args ->
+        db.execSQL("UPDATE events SET matched = 1 WHERE id IN ($ids)", args)
+    }
+
+    fun markSent(rowIds: List<Long>) = updateState(rowIds) { ids, args ->
+        db.execSQL("UPDATE events SET delivery_state = '${DeliveryState.SENT.name}' WHERE id IN ($ids)", args)
+    }
+
+    /** Mark rows FAILED and bump the attempt counter (non-retryable sink refusal). */
+    fun markFailed(rowIds: List<Long>) = updateState(rowIds) { ids, args ->
+        db.execSQL(
+            "UPDATE events SET delivery_state = '${DeliveryState.FAILED.name}', attempts = attempts + 1 " +
+                "WHERE id IN ($ids)",
+            args,
+        )
+    }
+
+    fun pendingCount(): Long = countWhere("delivery_state = ?", arrayOf(DeliveryState.PENDING.name))
+
+    fun totalCount(): Long = countWhere("1=1", emptyArray())
+
+    /**
+     * Trim the oldest FORWARDED (SENT) rows past the age/size cap. Unacked rows
+     * (PENDING / FAILED) are never dropped, so nothing is lost before it is delivered.
+     */
+    fun trimForwarded(maxAgeDays: Int, maxRows: Int) {
+        val cutoff = System.currentTimeMillis() - maxAgeDays.toLong() * 24 * 60 * 60 * 1000
+        db.execSQL(
+            "DELETE FROM events WHERE delivery_state = ? AND created_at < ?",
+            arrayOf<Any?>(DeliveryState.SENT.name, cutoff),
+        )
+        // Size cap: keep only the newest maxRows SENT rows.
+        db.execSQL(
+            "DELETE FROM events WHERE delivery_state = ? AND id NOT IN (" +
+                "SELECT id FROM events WHERE delivery_state = ? ORDER BY id DESC LIMIT ?)",
+            arrayOf<Any?>(DeliveryState.SENT.name, DeliveryState.SENT.name, maxRows),
+        )
+    }
+
+    // --- alerts -------------------------------------------------------------------
+
+    fun insertAlert(hit: SigmaMatcher.Hit, event: FaroEvent) {
+        val cv = ContentValues().apply {
+            put("rule_id", hit.ruleId)
+            put("level", hit.level)
+            put("event_id", event.eventId)
+            put("tag", event.tag)
+            put("timestamp", event.timestamp)
+            put("created_at", System.currentTimeMillis())
+        }
+        db.insert("alerts", 0, cv)
+    }
+
+    fun recentAlerts(limit: Int): List<AlertRow> {
+        val rows = ArrayList<AlertRow>()
+        db.query(
+            "SELECT id, rule_id, level, event_id, tag, timestamp, created_at " +
+                "FROM alerts ORDER BY id DESC LIMIT ?",
+            arrayOf(limit),
+        ).use { c ->
+            while (c.moveToNext()) {
+                rows.add(
+                    AlertRow(
+                        rowId = c.getLong(0), ruleId = c.getString(1), level = c.getString(2),
+                        eventId = c.getLong(3), tag = c.getString(4), timestamp = c.getString(5),
+                        createdAt = c.getLong(6),
+                    ),
+                )
+            }
+        }
+        return rows
+    }
+
+    fun alertCount(): Long = db.query("SELECT COUNT(*) FROM alerts").use { c ->
+        if (c.moveToNext()) c.getLong(0) else 0L
+    }
+
+    // --- recent events (for the UI list) ------------------------------------------
+
+    fun recentEvents(limit: Int): List<FaroEventRow> {
+        val rows = ArrayList<FaroEventRow>()
+        db.query(
+            "SELECT id, event_id, tag, timestamp, json, delivery_state, attempts, created_at " +
+                "FROM events ORDER BY id DESC LIMIT ?",
+            arrayOf(limit),
+        ).use { c ->
+            while (c.moveToNext()) rows.add(readRow(c))
+        }
+        return rows
+    }
+
+    /** All stored events as NDJSON (one event per line), oldest first. For export. */
+    fun exportNdjson(): String {
+        val sb = StringBuilder()
+        db.query("SELECT json FROM events ORDER BY id ASC").use { c ->
+            while (c.moveToNext()) sb.append(c.getString(0)).append('\n')
+        }
+        return sb.toString()
+    }
+
+    // --- config (sink; tokens live only here, in the encrypted DB) ----------------
+
+    fun saveSinkConfig(configJson: String) {
+        val cv = ContentValues().apply {
+            put("key", SINK_KEY)
+            put("value", configJson)
+        }
+        db.insert("config", 5 /* CONFLICT_REPLACE */, cv)
+    }
+
+    fun loadSinkConfigJson(): String? =
+        db.query("SELECT value FROM config WHERE key = ?", arrayOf(SINK_KEY)).use { c ->
+            if (c.moveToNext()) c.getString(0) else null
+        }
+
+    fun clearSinkConfig() {
+        db.execSQL("DELETE FROM config WHERE key = ?", arrayOf(SINK_KEY))
+    }
+
+    // --- helpers ------------------------------------------------------------------
+
+    private fun readRow(c: android.database.Cursor) = FaroEventRow(
+        rowId = c.getLong(0), eventId = c.getLong(1), tag = c.getString(2),
+        timestamp = c.getString(3), json = c.getString(4),
+        deliveryState = DeliveryState.valueOf(c.getString(5)), attempts = c.getInt(6),
+        createdAt = c.getLong(7),
+    )
+
+    private inline fun updateState(rowIds: List<Long>, body: (String, Array<Any?>) -> Unit) {
+        if (rowIds.isEmpty()) return
+        val placeholders = rowIds.joinToString(",") { "?" }
+        body(placeholders, rowIds.toTypedArray())
+    }
+
+    private fun countWhere(where: String, args: Array<Any?>): Long =
+        db.query("SELECT COUNT(*) FROM events WHERE $where", args).use { c ->
+            if (c.moveToNext()) c.getLong(0) else 0L
+        }
+
+    companion object {
+        private const val SINK_KEY = "sink"
+
+        val json = Json { encodeDefaults = false; explicitNulls = false; ignoreUnknownKeys = true }
+
+        @Volatile private var instance: EventStore? = null
+
+        /** Open (once) the encrypted DB. Safe to call from any worker/thread. */
+        fun get(context: Context): EventStore {
+            instance?.let { return it }
+            synchronized(this) {
+                instance?.let { return it }
+                val passphrase = DbKey.passphrase(context.applicationContext)
+                System.loadLibrary("sqlcipher") // sqlcipher-android does not load itself
+                val factory = SupportOpenHelperFactory(passphrase)
+                val cfg = SupportSQLiteOpenHelper.Configuration.builder(context.applicationContext)
+                    .name("faro.db")
+                    .callback(Callback())
+                    .build()
+                val helper = factory.create(cfg)
+                val store = EventStore(helper.writableDatabase)
+                instance = store
+                return store
+            }
+        }
+
+        private class Callback : SupportSQLiteOpenHelper.Callback(DB_VERSION) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE events (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "event_id INTEGER NOT NULL, " +
+                        "tag TEXT NOT NULL, " +
+                        "timestamp TEXT NOT NULL, " +
+                        "json TEXT NOT NULL, " +
+                        "delivery_state TEXT NOT NULL, " +
+                        "attempts INTEGER NOT NULL DEFAULT 0, " +
+                        "matched INTEGER NOT NULL DEFAULT 0, " +
+                        "created_at INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX idx_events_state ON events(delivery_state)")
+                db.execSQL("CREATE INDEX idx_events_created ON events(created_at)")
+                db.execSQL("CREATE INDEX idx_events_tag ON events(tag)")
+                db.execSQL("CREATE INDEX idx_events_matched ON events(matched)")
+                db.execSQL(
+                    "CREATE TABLE alerts (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "rule_id TEXT NOT NULL, " +
+                        "level TEXT NOT NULL, " +
+                        "event_id INTEGER NOT NULL, " +
+                        "tag TEXT NOT NULL, " +
+                        "timestamp TEXT NOT NULL, " +
+                        "created_at INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE TABLE config (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                // v1 only so far; future migrations go here.
+            }
+        }
+
+        private const val DB_VERSION = 1
+    }
+}

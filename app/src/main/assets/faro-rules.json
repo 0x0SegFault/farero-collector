@@ -1,0 +1,36 @@
+{
+  "version": "0.1.0",
+  "source_ref": "faro-detect@0.1.0",
+  "rules": [
+    {
+      "id": "faro_cert_authority_installed",
+      "level": "high",
+      "tag": "CERT_AUTHORITY_INSTALLED",
+      "equals": { "outcome": "success" }
+    },
+    {
+      "id": "faro_verified_boot_not_green",
+      "level": "high",
+      "tag": "OS_STARTUP",
+      "not": { "verified_boot_state": "green" }
+    },
+    {
+      "id": "faro_unknown_sources_restriction_removed",
+      "level": "medium",
+      "tag": "USER_RESTRICTION_REMOVED",
+      "equals": { "restriction": "no_install_unknown_sources" }
+    },
+    {
+      "id": "faro_keyguard_bruteforce",
+      "level": "high",
+      "tag": "KEYGUARD_DISMISS_AUTH_ATTEMPT",
+      "equals": { "outcome": "failure" },
+      "correlation": {
+        "type": "event_count",
+        "group_by": "device_id",
+        "timespan_seconds": 300,
+        "gte": 5
+      }
+    }
+  ]
+}

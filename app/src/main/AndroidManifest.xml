@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      INTERNET is the ONE networking permission, and it is required here (unlike a typical
+      offline Faro/Ondea app): the collector forwards events to a SIEM the user configures.
+      It is disclosed as an F-Droid NonFreeNetwork anti-feature. Forwarding is off until the
+      user sets up a sink; with no sink, nothing leaves the device.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Re-arm security logging and recover the pre-reboot log tail after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Lets Faro list installed VPN apps for the optional always-on VPN, without the broad
+         QUERY_ALL_PACKAGES permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.net.VpnService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Faro">
+
+        <!-- Launcher: consent, enrollment status, sink config, app lock, event/alert list. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Device Owner receiver. Being Device Owner (set once via
+          `adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver`
+          on a device with no accounts) is what lets the app read security logs. There is
+          no runtime permission for that.
+        -->
+        <receiver
+            android:name=".FaroAdminReceiver"
+            android:description="@string/device_admin_description"
+            android:label="@string/device_admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/faro_device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

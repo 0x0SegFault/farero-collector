@@ -1,0 +1,16 @@
+# Build
+.gradle/
+build/
+*.apk
+*.aab
+local.properties
+
+# Signing / secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+
+
+# Editor / OS
+.idea/
+.DS_Store

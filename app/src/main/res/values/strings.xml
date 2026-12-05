@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Faro Collector</string>
+    <string name="app_tagline">Forensic Android Rule &amp; Observability</string>
+    <string name="device_admin_label">Faro Collector</string>
+    <string name="device_admin_description">Reads this device\'s security logs to detect spyware. Set up once as device owner. Data stays on the device unless you configure a server.</string>
+
+    <!-- Consent (shown before any collection or forwarding is enabled) -->
+    <string name="consent_title">Before Faro starts</string>
+    <string name="consent_body">Faro is the device owner. It reads the system security log: app starts, installs, certificate changes, unlock attempts and more. It does not read your messages or files.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe log arrives in batches, minutes to hours late. Faro is not a live alarm.</string>
+    <string name="consent_accept">Turn on logging</string>
+    <string name="consent_decline">Not now</string>
+
+    <!-- App lock -->
+    <string name="unlock_title">Unlock Faro</string>
+
+    <!-- Enrollment -->
+    <string name="enrollment_title">Device owner</string>
+    <string name="enrollment_yes">This app is device owner. It can read the security log.</string>
+    <string name="enrollment_no">This app is not device owner yet. It cannot read the security log.</string>
+    <string name="enrollment_hint">On a device with no accounts, run once:\nadb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver</string>
+
+    <!-- Status -->
+    <string name="status_title">Store</string>
+    <plurals name="status_events">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
+    <plurals name="status_waiting">
+        <item quantity="one">%d waiting to send</item>
+        <item quantity="other">%d waiting to send</item>
+    </plurals>
+    <string name="status_forwarding_on">Forwarding is on.</string>
+    <string name="status_forwarding_off">No server set. Events stay on this device.</string>
+    <string name="status_latency">The log arrives in batches, minutes to hours late.</string>
+
+    <!-- App lock card -->
+    <string name="lock_app">App lock</string>
+    <string name="lock_secure_screen">Block screenshots</string>
+
+    <!-- Sink config -->
+    <string name="sink_title">Server</string>
+    <string name="sink_none">No server set.</string>
+    <string name="sink_set">A server is set.</string>
+    <string name="sink_edit">Set up server</string>
+    <string name="sink_hide">Hide</string>
+    <string name="sink_clear">Remove server</string>
+    <string name="sink_type">Type</string>
+    <string name="sink_format">Format</string>
+    <string name="sink_url">URL (https://…)</string>
+    <string name="sink_host">Host</string>
+    <string name="sink_port">Port</string>
+    <string name="sink_token">Token (kept encrypted)</string>
+    <string name="sink_ca">Pinned CA (PEM, optional)</string>
+    <string name="sink_batch">Batch size</string>
+    <string name="sink_save">Save server</string>
+
+    <string name="sink_saved">Server saved.</string>
+    <string name="sink_invalid">The server settings are not complete. Check the address, port and proxy.</string>
+    <string name="sink_bad_tls">The certificate could not be read: %1$s</string>
+
+    <!-- Proxy -->
+    <string name="proxy_title">Proxy (optional)</string>
+    <string name="proxy_help">Send events through your own proxy, so the server needs no public port. Use SOCKS5 with Orbot to go through Tor. The proxy only sees encrypted data.</string>
+    <string name="proxy_none">None</string>
+    <string name="proxy_host">Proxy host</string>
+    <string name="proxy_port">Proxy port</string>
+    <string name="proxy_user">Proxy user (optional)</string>
+    <string name="proxy_password">Proxy password (optional)</string>
+
+    <!-- mTLS -->
+    <string name="mtls_title">Client certificate (optional)</string>
+    <string name="mtls_help">The server can then accept only this device. Choose a .p12 file that holds the certificate and its key. It is kept encrypted.</string>
+    <string name="mtls_pick">Choose .p12 file</string>
+    <string name="mtls_password">Certificate password</string>
+    <string name="mtls_remove">Remove certificate</string>
+
+    <!-- Always-on VPN -->
+    <string name="vpn_title">Always-on VPN</string>
+    <string name="vpn_help">Faro can force all traffic through a VPN app you already use. Then events reach a server on your private network and never cross the open internet.</string>
+    <string name="vpn_needs_owner">Faro must be device owner to set this.</string>
+    <string name="vpn_no_apps">No VPN app is installed. Install one (for example WireGuard), then come back.</string>
+    <string name="vpn_off">Off</string>
+    <string name="vpn_lockdown">Block traffic without VPN</string>
+    <string name="vpn_apply">Apply VPN setting</string>
+    <string name="vpn_saved">VPN setting applied.</string>
+    <string name="vpn_failed">Could not set the VPN: %1$s</string>
+
+    <!-- Lists -->
+    <string name="alerts_title">Flags</string>
+    <string name="alerts_empty">No flags yet.</string>
+    <string name="events_title">Events</string>
+    <string name="events_empty">No events yet.</string>
+</resources>
