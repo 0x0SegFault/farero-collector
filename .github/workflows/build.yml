@@ -28,6 +28,9 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v6
       # Also caches the Gradle downloads and build cache between runs.
       - uses: gradle/actions/setup-gradle@v6
+      # Every translation and the store texts: placeholders, plurals, F-Droid limits.
+      - name: Translations
+        run: python3 scripts/check_translations.py
       - name: Unit tests
         run: ./gradlew :shared:jvmTest :app:testDebugUnitTest
       - name: Lint

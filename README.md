@@ -1,6 +1,9 @@
 # farero-collector
 
+<p align="center"><img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Farero: a lighthouse at night with its beam lit, and the name FARERO" width="720"></p>
+
 **FARERO — Forensic Android Rule Engine & Remote Observability.**
+*Farero* is Spanish for the lighthouse keeper: the one who watches the light through the night and raises the alarm.
 
 The on-device agent of **Farero** — a FOSS toolset to find Android spyware. Built by
 CabaneLab (`0x0SegFault`). One of three repos; see farero-detect (data model + Sigma rules)

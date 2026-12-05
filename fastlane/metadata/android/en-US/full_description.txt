@@ -1,0 +1,20 @@
+<p>Farero Collector watches the security log of an Android phone for signs of spyware and stalkerware. FARERO stands for Forensic Android Rule Engine &amp; Remote Observability. Farero is Spanish for lighthouse keeper.</p>
+
+<p><b>Device owner only.</b> Android lets only the device owner read the security log. You set Farero as device owner once, with adb, on a phone that has no accounts yet. This suits a phone you manage for yourself, for a person at risk, or for an organisation.</p>
+
+<p><b>What it does:</b></p>
+<ul>
+<li>Reads app starts, installs, certificate changes, unlock attempts, boot state, adb commands and more.</li>
+<li>Flags what looks wrong on the phone: a new certificate authority, a changed boot state, installs from unknown sources turned on, many failed unlock attempts.</li>
+<li>Sends events to your own SIEM with open standards: syslog (RFC 5424 over TLS), Splunk HEC, NDJSON or CEF.</li>
+<li>Optional pinned certificate authority, client certificate (mTLS), HTTP or SOCKS5 proxy (for example Tor through Orbot) and always-on VPN.</li>
+<li>The rules are Sigma rules from farero-detect, so the same detection runs in your SIEM.</li>
+</ul>
+
+<p><b>Your data stays yours.</b> Events stay on the phone in an encrypted database until you set up a server. No account, no ads, no tracking, no Google services. App lock and screenshot blocking are on by default. Encrypted backups go where you choose.</p>
+
+<p><b>Limits.</b> Android sends the security log in batches, minutes to hours late, so Farero is not a live alarm. Some events need Android 13 or 14. Farero shows what it finds; it does not remove apps.</p>
+
+<p><b>Safety.</b> If someone may watch your phone, removing spyware can warn that person. Talk to a support service before you act.</p>
+
+<p>Free and open source (EUPL-1.2). Built by CabaneLab.</p>

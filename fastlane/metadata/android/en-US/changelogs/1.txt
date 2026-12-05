@@ -1,0 +1,7 @@
+First version.
+• Reads the security log as device owner.
+• Flags certificate changes, boot state, unknown sources and unlock brute force.
+• Sends events to your SIEM: syslog over TLS, Splunk HEC, NDJSON or CEF.
+• Pinned CA, client certificate, proxy and always-on VPN.
+• Encrypted store and encrypted backups.
+• Intro tour, app lock, screenshot blocking.
