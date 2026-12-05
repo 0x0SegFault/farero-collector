@@ -51,6 +51,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import io.github.x0x0segfault.farero.hunt.Hunt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -128,7 +130,7 @@ fun BrandHeader() {
     }
 }
 
-private enum class Tab { HOME, SETTINGS }
+private enum class Tab { HOME, HUNT, SETTINGS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,6 +158,11 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
                     label = { Text(stringResource(R.string.tab_home)) },
                 )
                 NavigationBarItem(
+                    selected = tab == Tab.HUNT, onClick = { tab = Tab.HUNT },
+                    icon = { Icon(Icons.Outlined.Search, null) },
+                    label = { Text(stringResource(R.string.tab_hunt)) },
+                )
+                NavigationBarItem(
                     selected = tab == Tab.SETTINGS, onClick = { tab = Tab.SETTINGS },
                     icon = { Icon(Icons.Outlined.Settings, null) },
                     label = { Text(stringResource(R.string.tab_settings)) },
@@ -165,6 +172,7 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
     ) { pad ->
         when (tab) {
             Tab.HOME -> HomeTab(vm, state, Modifier.padding(pad))
+            Tab.HUNT -> HuntTab(vm, Modifier.padding(pad))
             Tab.SETTINGS -> SettingsTab(vm, state, Modifier.padding(pad))
         }
     }
@@ -741,3 +749,114 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
         }
     }
 }
+
+/**
+ * Hunting without a SIEM: what on this phone needs a look. Apps ranked by stalkerware
+ * traits and IOC matches, domains (known stalkerware, then new), and the apps that send most.
+ */
+@Composable
+private fun HuntTab(vm: FareroViewModel, modifier: Modifier) {
+    val h by vm.hunt.collectAsState()
+    LaunchedEffect(Unit) { vm.loadHunt() }
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.hunt_intro, h.iocCount), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(enabled = !h.loading, onClick = { vm.loadHunt() }) { Text(stringResource(R.string.hunt_refresh)) }
+            }
+        }
+        if (h.loading) {
+            item { CircularProgressIndicator() }
+            return@LazyColumn
+        }
+        item { Text(stringResource(R.string.hunt_apps_title), style = MaterialTheme.typography.titleMedium) }
+        when {
+            !h.appsScanned -> item { Text(stringResource(R.string.hunt_apps_not_scanned), style = MaterialTheme.typography.bodyMedium) }
+            h.apps.isEmpty() -> item { Text(stringResource(R.string.hunt_apps_none), style = MaterialTheme.typography.bodyMedium) }
+            else -> items(h.apps, key = { "app:" + it.app.packageName }) { f -> AppFindingCard(f) }
+        }
+
+        item { Text(stringResource(R.string.hunt_domains_title), style = MaterialTheme.typography.titleMedium) }
+        if (h.domains.isEmpty()) {
+            item { Text(stringResource(R.string.hunt_domains_none), style = MaterialTheme.typography.bodyMedium) }
+        } else {
+            items(h.domains, key = { "dns:" + it.packageName + "/" + it.domain }) { d -> DomainRow(d, h.newSince) }
+        }
+
+        item { Text(stringResource(R.string.hunt_uploads_title), style = MaterialTheme.typography.titleMedium) }
+        if (h.uploads.isEmpty()) {
+            item { Text(stringResource(R.string.hunt_uploads_none), style = MaterialTheme.typography.bodyMedium) }
+        } else {
+            items(h.uploads, key = { "up:" + it.packageName }) { u ->
+                Column {
+                    Text(u.packageName ?: "?", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.hunt_upload_line, mb(u.txBytes), mb(u.rxBytes)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (Hunt.sendsMoreThanReceives(u)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item { Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun AppFindingCard(f: Hunt.AppFinding) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(f.app.label ?: f.app.packageName, style = MaterialTheme.typography.titleSmall)
+            Text(f.app.packageName, style = MaterialTheme.typography.bodySmall)
+            f.family?.let {
+                Text(stringResource(R.string.hunt_known, it), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error)
+            }
+            for (r in f.reasons) {
+                if (r == Hunt.Reason.KNOWN_STALKERWARE) continue
+                val text = if (r == Hunt.Reason.SENSITIVE_PERMISSIONS) {
+                    stringResource(R.string.hunt_reason_permissions, f.app.permissions.joinToString(", "))
+                } else {
+                    stringResource(reasonText(r))
+                }
+                Text("• $text", style = MaterialTheme.typography.bodySmall)
+            }
+            f.app.installer?.let { Text(stringResource(R.string.hunt_installer, it), style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+@Composable
+private fun DomainRow(d: Hunt.DomainStat, newSince: Long) {
+    Column {
+        Text(
+            d.domain, style = MaterialTheme.typography.bodyMedium,
+            color = if (d.family != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        val tags = buildList {
+            d.family?.let { add(stringResource(R.string.hunt_known, it)) }
+            if (d.firstSeen >= newSince) add(stringResource(R.string.hunt_domain_new))
+        }
+        Text(
+            (listOf(d.packageName ?: "?", pluralStringResource(R.plurals.hunt_domain_count, d.count, d.count)) + tags).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+private fun reasonText(r: Hunt.Reason) = when (r) {
+    Hunt.Reason.KNOWN_STALKERWARE -> R.string.hunt_reason_known
+    Hunt.Reason.HIDDEN_ICON -> R.string.hunt_reason_hidden
+    Hunt.Reason.ACCESSIBILITY -> R.string.hunt_reason_accessibility
+    Hunt.Reason.DEVICE_ADMIN -> R.string.hunt_reason_admin
+    Hunt.Reason.NOTIFICATION_ACCESS -> R.string.hunt_reason_notifications
+    Hunt.Reason.KEYBOARD -> R.string.hunt_reason_keyboard
+    Hunt.Reason.NOT_FROM_STORE -> R.string.hunt_reason_not_store
+    Hunt.Reason.SENSITIVE_PERMISSIONS -> R.string.hunt_reason_permissions
+}
+
+private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_048_576.0)

@@ -256,6 +256,35 @@
     <string name="rule_sideloaded_admin_advice">An app that no store installed has device admin power, so it is hard to remove. Check Settings, Security, Device admin apps.</string>
     <string name="rule_adb_enabled_advice">A computer can control the phone over USB. Turn it off in Developer options if you do not use it.</string>
 
+    <!-- Hunt tab -->
+    <string name="tab_hunt">Hunt</string>
+    <string name="hunt_intro">What on this phone needs a look. Known indicators: %1$d.</string>
+    <string name="hunt_refresh">Refresh</string>
+    <string name="hunt_apps_title">Apps to check</string>
+    <string name="hunt_apps_not_scanned">No app scan yet. Turn on the app scan in Settings, then wait a minute.</string>
+    <string name="hunt_apps_none">No app shows the traits of stalkerware.</string>
+    <string name="hunt_known">Known stalkerware: %1$s</string>
+    <string name="hunt_reason_known">Matches a known stalkerware product</string>
+    <string name="hunt_reason_hidden">No icon in the app list</string>
+    <string name="hunt_reason_accessibility">Can read the screen and act for you (accessibility)</string>
+    <string name="hunt_reason_admin">Device admin: hard to remove</string>
+    <string name="hunt_reason_notifications">Reads your notifications</string>
+    <string name="hunt_reason_keyboard">Is a keyboard: can see what you type</string>
+    <string name="hunt_reason_not_store">Not installed from an app store</string>
+    <string name="hunt_reason_permissions">Asks for: %1$s</string>
+    <string name="hunt_installer">Installed by: %1$s</string>
+    <string name="hunt_domains_title">Domains contacted</string>
+    <string name="hunt_domains_none">No network log yet. It needs Device Owner and the network log switch in Settings.</string>
+    <string name="hunt_domain_new">new in the last 24 hours</string>
+    <plurals name="hunt_domain_count">
+        <item quantity="one">%1$d lookup</item>
+        <item quantity="other">%1$d lookups</item>
+    </plurals>
+    <string name="hunt_uploads_title">Data sent in 7 days</string>
+    <string name="hunt_uploads_none">No data use yet. It appears after the first full day.</string>
+    <string name="hunt_upload_line">Sent %1$s MB, received %2$s MB</string>
+    <string name="hunt_footer">One trait alone is common in good apps. Several together, on an app that no store installed, need a look. Talk to a support service before you remove an app: the person who installed it may notice.</string>
+
     <!-- Log sources -->
     <string name="sources_card_title">What Farero records</string>
     <string name="sources_card_help">Everything stays on this phone, encrypted, unless you set up a SIEM.</string>

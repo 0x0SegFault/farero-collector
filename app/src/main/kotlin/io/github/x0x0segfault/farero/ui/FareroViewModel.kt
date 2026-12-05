@@ -17,6 +17,12 @@ import java.time.LocalDate
 import androidx.lifecycle.viewModelScope
 import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.hunt.Hunt
+import io.github.x0x0segfault.farero.inventory.AppInfo
+import io.github.x0x0segfault.farero.match.IocIndex
+import io.github.x0x0segfault.farero.match.Rules
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.net.TlsFactory
@@ -157,6 +163,44 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         settings.alertMode = mode
         _state.value = _state.value.copy(alertMode = mode)
         refresh()
+    }
+
+    /** The Hunt tab: apps to check, domains, uploads. Loaded when the tab opens. */
+    data class HuntState(
+        val loading: Boolean = true,
+        val apps: List<Hunt.AppFinding> = emptyList(),
+        val appsScanned: Boolean = false,
+        val domains: List<Hunt.DomainStat> = emptyList(),
+        val newSince: Long = 0,
+        val uploads: List<Hunt.Upload> = emptyList(),
+        val iocCount: Int = 0,
+    )
+
+    val hunt = MutableStateFlow(HuntState())
+
+    fun loadHunt() = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        hunt.value = hunt.value.copy(loading = true)
+        hunt.value = withContext(Dispatchers.IO) {
+            val store = EventStore.get(ctx)
+            val index = IocIndex(Rules.iocs(ctx))
+            val apps = store.getState("inventory_v1")?.let { j ->
+                runCatching {
+                    EventStore.json.decodeFromString(MapSerializer(String.serializer(), AppInfo.serializer()), j).values.toList()
+                }.getOrNull()
+            }
+            val now = java.time.Instant.now().epochSecond
+            val newSince = now - 86_400
+            HuntState(
+                loading = false,
+                apps = apps?.let { Hunt.appsToCheck(it, index, ctx.packageName) }.orEmpty(),
+                appsScanned = apps != null,
+                domains = Hunt.rankDomains(store.domainStats(), index, newSince).take(200),
+                newSince = newSince,
+                uploads = Hunt.rankUploads(store.uploadsSince(now - 7 * 86_400)),
+                iocCount = index.size,
+            )
+        }
     }
 
     /** A report or log file ready for the share menu: the file and its MIME type. */

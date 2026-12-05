@@ -288,6 +288,57 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         }
     }
 
+    /**
+     * DNS lookups grouped by app and domain over the stored network log: count, first and
+     * last time. Grouped in SQL; falls back to reading the rows if JSON functions are missing.
+     */
+    fun domainStats(limit: Int = 3000): List<io.github.x0x0segfault.farero.hunt.Hunt.DomainStat> = runCatching {
+        val out = ArrayList<io.github.x0x0segfault.farero.hunt.Hunt.DomainStat>()
+        db.query(
+            "SELECT json_extract(json,'$.package_name'), json_extract(json,'$.dns_query'), COUNT(*), " +
+                "MIN(event_time), MAX(event_time) FROM events WHERE tag = 'DNS_QUERY' " +
+                "GROUP BY 1, 2 ORDER BY 4 DESC LIMIT ?",
+            arrayOf<Any>(limit),
+        ).use { c ->
+            while (c.moveToNext()) {
+                val domain = if (c.isNull(1)) continue else c.getString(1)
+                out += io.github.x0x0segfault.farero.hunt.Hunt.DomainStat(
+                    if (c.isNull(0)) null else c.getString(0), domain, c.getInt(2), c.getLong(3), c.getLong(4),
+                )
+            }
+        }
+        out
+    }.getOrElse {
+        eventsBetween(null, null, limit = 50_000, tags = setOf("DNS_QUERY"))
+            .filter { it.dnsQuery != null }
+            .groupBy { it.packageName to it.dnsQuery!! }
+            .map { (k, v) ->
+                val times = v.mapNotNull { e -> epochOf(e.timestamp) }
+                io.github.x0x0segfault.farero.hunt.Hunt.DomainStat(k.first, k.second, v.size, times.minOrNull() ?: 0, times.maxOrNull() ?: 0)
+            }
+            .sortedByDescending { it.firstSeen }.take(limit)
+    }
+
+    /** Bytes sent and received per app since [fromEpoch], from the data-use events. */
+    fun uploadsSince(fromEpoch: Long): List<io.github.x0x0segfault.farero.hunt.Hunt.Upload> = runCatching {
+        val out = ArrayList<io.github.x0x0segfault.farero.hunt.Hunt.Upload>()
+        db.query(
+            "SELECT json_extract(json,'$.package_name'), SUM(json_extract(json,'$.tx_bytes')), " +
+                "SUM(json_extract(json,'$.rx_bytes')) FROM events WHERE tag = 'APP_DATA_USAGE' AND event_time >= ? " +
+                "GROUP BY 1",
+            arrayOf<Any>(fromEpoch),
+        ).use { c ->
+            while (c.moveToNext()) {
+                out += io.github.x0x0segfault.farero.hunt.Hunt.Upload(if (c.isNull(0)) null else c.getString(0), c.getLong(1), c.getLong(2))
+            }
+        }
+        out
+    }.getOrElse {
+        eventsBetween(fromEpoch, null, tags = setOf("APP_DATA_USAGE")).groupBy { it.packageName }.map { (p, v) ->
+            io.github.x0x0segfault.farero.hunt.Hunt.Upload(p, v.sumOf { it.txBytes ?: 0 }, v.sumOf { it.rxBytes ?: 0 })
+        }
+    }
+
     /** Alerts whose event time is inside the period, oldest first. */
     fun alertsBetween(fromEpoch: Long?, toEpoch: Long?): List<AlertRow> =
         allAlerts().filter { a ->
