@@ -27,6 +27,10 @@ object Work {
     private const val COLLECT_WORK = "farero_collect"
     private const val HANDOFF_DIR = "handoff"
     private const val SCAN_PERIODIC = "farero_scan_periodic"
+    private const val FEEDS_PERIODIC = "farero_feeds_periodic"
+    private const val FEEDS_NOW = "farero_feeds_now_"
+    const val FEED_ID = "feed_id"
+    const val RECHECK = "recheck"
     private const val SCAN_NOW = "farero_scan_now"
 
     /** Write the mapped events to a private file and enqueue [CollectWorker]. */
@@ -58,6 +62,26 @@ object Work {
     fun scanNow(context: Context) {
         WorkManager.getInstance(context)
             .enqueueUniqueWork(SCAN_NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ScanWorker>().build())
+    }
+
+    /** Feeds once a day when a network is up. Kept if already planned. */
+    fun scheduleFeeds(context: Context) {
+        val request = PeriodicWorkRequestBuilder<FeedWorker>(1, TimeUnit.DAYS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(FEEDS_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    /** Update one feed ([feedId]) or all (null) now, then re-check the history. */
+    fun updateFeedsNow(context: Context, feedId: String? = null, recheck: Boolean = true) {
+        val data = Data.Builder().putBoolean(RECHECK, recheck).apply { feedId?.let { putString(FEED_ID, it) } }.build()
+        val request = OneTimeWorkRequestBuilder<FeedWorker>()
+            .setInputData(data)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(FEEDS_NOW + (feedId ?: "all"), ExistingWorkPolicy.REPLACE, request)
     }
 
     /** Enqueue a single forward pass. No-op schedule if no sink is configured. */

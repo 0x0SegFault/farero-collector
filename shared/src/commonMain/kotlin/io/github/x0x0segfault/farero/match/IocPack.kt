@@ -21,6 +21,16 @@ data class IocPack(
     @Serializable
     data class Attribution(val name: String, val url: String? = null, val license: String? = null, val commit: String? = null)
 
+    /** This pack plus [other]: lists with the same name are joined; the first label wins. */
+    fun merge(other: IocPack): IocPack {
+        val out = lists.toMutableMap()
+        for ((name, l) in other.lists) {
+            val mine = out[name]
+            out[name] = if (mine == null) l else mine.copy(entries = l.entries + mine.entries)
+        }
+        return copy(lists = out, attribution = attribution + other.attribution)
+    }
+
     companion object { val EMPTY = IocPack() }
 }
 
@@ -49,6 +59,13 @@ class IocIndex(pack: IocPack) {
     }
 
     val size: Int get() = lists.values.sumOf { it.size }
+
+    /**
+     * Matches [value] against every list of IOC [type] (built-in and feeds). For the Hunt
+     * view, which asks "is this domain known anywhere", not "does this rule fire".
+     */
+    fun matchType(type: String, value: String, mode: String = "exact"): String? =
+        types.entries.firstNotNullOfOrNull { (list, t) -> if (t == type) match(list, value, mode) else null }
 
     private fun normalise(type: String, v: String): String = when (type) {
         "domain" -> v.trim().lowercase().removePrefix("*.").removeSuffix(".")

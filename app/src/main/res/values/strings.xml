@@ -285,6 +285,39 @@
     <string name="hunt_upload_line">Sent %1$s MB, received %2$s MB</string>
     <string name="hunt_footer">One trait alone is common in good apps. Several together, on an app that no store installed, need a look. Talk to a support service before you remove an app: the person who installed it may notice.</string>
 
+    <!-- Threat-intel feeds -->
+    <string name="feeds_title">Threat-intel feeds</string>
+    <string name="feeds_help">Add IOCs from MISP, OpenCTI or any STIX or plain list. The phone downloads them once a day and checks the stored history again, so an old contact with a newly listed server is flagged too. Only the request leaves the phone, never your events.</string>
+    <string name="feeds_builtin">Built-in indicators: %1$d (%2$s).</string>
+    <string name="feeds_never">Not downloaded yet.</string>
+    <string name="feeds_status">Indicators: %1$d. Last update: %2$s UTC.</string>
+    <string name="feeds_error">Last update failed: %1$s</string>
+    <string name="feeds_add">Add a feed</string>
+    <string name="feeds_update">Update all now</string>
+    <string name="feeds_edit">Edit</string>
+    <string name="feeds_remove">Remove</string>
+    <string name="feeds_dialog_title">Feed</string>
+    <string name="feeds_name">Name (shown in flags)</string>
+    <string name="feeds_url">HTTPS address</string>
+    <string name="feeds_token">API key or token (optional)</string>
+    <string name="feeds_plain_type">Each line is a:</string>
+    <string name="feeds_to_ids">Only attributes marked for detection (to_ids)</string>
+    <string name="feeds_use_proxy">Use the SIEM proxy (for example Tor)</string>
+    <string name="feeds_ca">Trust only this CA (PEM, optional)</string>
+    <string name="feeds_save">Save and download</string>
+    <string name="feeds_invalid">The feed needs a name and an https:// address.</string>
+    <string name="feeds_updating">Downloading feeds. Flags appear if something matches.</string>
+    <string name="feeds_kind_misp">MISP</string>
+    <string name="feeds_kind_misp_feed">MISP feed</string>
+    <string name="feeds_kind_taxii">OpenCTI / TAXII</string>
+    <string name="feeds_kind_stix">STIX file</string>
+    <string name="feeds_kind_plain">Plain list</string>
+    <string name="feeds_kind_misp_help">Your MISP address (https://misp.example.org) and an API key. Farero asks for domains, IPs, URLs, hashes and certificates.</string>
+    <string name="feeds_kind_misp_feed_help">The folder of a MISP feed, the one that holds manifest.json.</string>
+    <string name="feeds_kind_taxii_help">The objects address of a TAXII 2.1 collection, for example https://opencti.example.org/taxii2/root/collections/ID/objects/ and a token.</string>
+    <string name="feeds_kind_stix_help">A STIX 2.1 bundle, for example an OpenCTI export or an MVT indicator file (.stix2).</string>
+    <string name="feeds_kind_plain_help">One indicator per line. Hosts-file lines and lines of the form value,name also work.</string>
+
     <!-- Log sources -->
     <string name="sources_card_title">What Farero records</string>
     <string name="sources_card_help">Everything stays on this phone, encrypted, unless you set up a SIEM.</string>

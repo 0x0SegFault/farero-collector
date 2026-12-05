@@ -42,9 +42,9 @@ object Hunt {
             .toList()
 
     fun assess(app: AppInfo, iocs: IocIndex): AppFinding? {
-        val family = iocs.match("farero_stalkerware_pkg", app.packageName, "exact")
-            ?: app.certSha1?.let { iocs.match("farero_stalkerware_cert_sha1", it, "exact") }
-            ?: app.certSha256?.let { iocs.match("farero_stalkerware_cert_sha256", it, "exact") }
+        val family = iocs.matchType("package", app.packageName)
+            ?: app.certSha1?.let { iocs.matchType("cert_sha1", it) }
+            ?: app.certSha256?.let { iocs.matchType("cert_sha256", it) }
         // System apps hold these powers by design; only a known IOC makes one worth a look.
         if (app.systemApp && family == null) return null
         val reasons = buildList {
@@ -79,7 +79,7 @@ object Hunt {
      * contacts), then the rest by count. [recentSince] is epoch seconds.
      */
     fun rankDomains(stats: List<DomainStat>, iocs: IocIndex, recentSince: Long): List<DomainStat> =
-        stats.map { it.copy(family = iocs.match("farero_stalkerware_domain", it.domain, "domain")) }
+        stats.map { it.copy(family = iocs.matchType("domain", it.domain, "domain")) }
             .sortedWith(
                 compareByDescending<DomainStat> { it.family != null }
                     .thenByDescending { it.firstSeen >= recentSince }

@@ -34,6 +34,11 @@ endpoint you named**, over TLS. No telemetry, no analytics, no crash reporting, 
 Google/Firebase, no account. With no sink, events stay on the device (encrypted) for local
 export only.
 
+**Threat-intel feeds** you add (MISP, OpenCTI/TAXII, STIX, plain lists): the phone
+downloads them once a day over HTTPS, through the SIEM proxy if you set one. The request
+carries only the API key or token you gave for that feed. Matching happens on the phone;
+no event, app list or domain from the phone goes to the feed server.
+
 `device_id` is a **random UUID** generated at enrollment. It is never the IMEI, serial,
 MAC, phone number or any account — enforced in code and asserted in tests.
 

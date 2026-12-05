@@ -17,6 +17,9 @@ import java.time.LocalDate
 import androidx.lifecycle.viewModelScope
 import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.intel.FeedConfig
+import io.github.x0x0segfault.farero.intel.FeedStatus
+import io.github.x0x0segfault.farero.intel.FeedStore
 import io.github.x0x0segfault.farero.hunt.Hunt
 import io.github.x0x0segfault.farero.inventory.AppInfo
 import io.github.x0x0segfault.farero.match.IocIndex
@@ -71,6 +74,11 @@ data class FareroUiState(
     val networkLogging: Boolean = true,
     val networkLogOn: Boolean = false,
     val appScan: Boolean = true,
+    /** Threat-intel feeds the user added, with their last update. */
+    val feeds: List<Pair<FeedConfig, FeedStatus>> = emptyList(),
+    /** IOCs that ship with the app, and their sources. */
+    val builtInIocs: Int = 0,
+    val builtInSources: String = "",
     /** Short result line for the last user action (e.g. why the VPN could not be set). */
     val message: String? = null,
 )
@@ -310,6 +318,11 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 networkLogging = settings.networkLogging,
                 networkLogOn = Logging.apply(ctx).networkLog,
                 appScan = settings.appScan,
+                feeds = FeedStore(store).let { fs -> fs.all().map { it to fs.status(it.id) } },
+                builtInIocs = Rules.builtInIocs(ctx).let { p -> p.lists.values.sumOf { it.entries.size } },
+                builtInSources = Rules.builtInIocs(ctx).attribution.joinToString(", ") { a ->
+                    listOfNotNull(a.name, a.license).joinToString(", ")
+                },
                 message = _state.value.message,
             )
         }
@@ -324,6 +337,32 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     fun setAppScan(on: Boolean) {
         settings.appScan = on
         if (on) scanNow() else refresh()
+    }
+
+    /** Adds or replaces a feed, then downloads it now and every day after. */
+    fun saveFeed(feed: FeedConfig) {
+        val ctx = getApplication<Application>()
+        if (!feed.isValid()) { say(R.string.feeds_invalid); return }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { FeedStore(EventStore.get(ctx)).save(feed) }
+            Work.scheduleFeeds(ctx)
+            Work.updateFeedsNow(ctx, feed.id)
+            say(R.string.feeds_updating)
+            refresh()
+        }
+    }
+
+    fun removeFeed(id: String) = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        withContext(Dispatchers.IO) { FeedStore(EventStore.get(ctx)).remove(id) }
+        Rules.invalidateIocs()
+        refresh()
+    }
+
+    fun updateFeeds() {
+        val ctx = getApplication<Application>()
+        Work.updateFeedsNow(ctx, null)
+        say(R.string.feeds_updating)
     }
 
     /** Reads the apps, settings and data use now; results arrive as events. */

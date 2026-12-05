@@ -53,6 +53,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import io.github.x0x0segfault.farero.hunt.Hunt
+import io.github.x0x0segfault.farero.intel.FeedConfig
+import io.github.x0x0segfault.farero.intel.FeedKind
+import io.github.x0x0segfault.farero.intel.IocType
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -187,6 +191,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Mod
     ) {
         item { SinkCard(vm, state) }
         item { SourcesCard(vm, state) }
+        item { FeedsCard(vm, state) }
         item { VpnCard(vm, state) }
         item { AlertsCard(vm, state) }
         item { LockCard(vm, state) }
@@ -860,3 +865,118 @@ private fun reasonText(r: Hunt.Reason) = when (r) {
 }
 
 private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_048_576.0)
+
+/** Threat-intel feeds: MISP, OpenCTI (TAXII), STIX files, plain lists. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FeedsCard(vm: FareroViewModel, state: FareroUiState) {
+    var editing by remember { mutableStateOf<FeedConfig?>(null) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.feeds_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.feeds_help), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.feeds_builtin, state.builtInIocs, state.builtInSources.ifBlank { "-" }),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            for ((feed, status) in state.feeds) {
+                HorizontalDivider()
+                Text(feed.name, style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(feedKindLabel(feed.kind)) + " · " + feed.url, style = MaterialTheme.typography.bodySmall)
+                val line = when {
+                    status.lastRunEpoch == null -> stringResource(R.string.feeds_never)
+                    else -> stringResource(R.string.feeds_status, status.count, java.time.Instant.ofEpochSecond(status.lastRunEpoch).toString().take(16).replace('T', ' '))
+                }
+                Text(line, style = MaterialTheme.typography.bodySmall)
+                status.error?.let { Text(stringResource(R.string.feeds_error, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { editing = feed }) { Text(stringResource(R.string.feeds_edit)) }
+                    TextButton(onClick = { vm.removeFeed(feed.id) }) { Text(stringResource(R.string.feeds_remove)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    editing = FeedConfig(id = java.util.UUID.randomUUID().toString(), name = "", kind = FeedKind.MISP_API, url = "https://")
+                }) { Text(stringResource(R.string.feeds_add)) }
+                if (state.feeds.isNotEmpty()) {
+                    TextButton(onClick = vm::updateFeeds) { Text(stringResource(R.string.feeds_update)) }
+                }
+            }
+        }
+    }
+    editing?.let { f -> FeedDialog(f, onDismiss = { editing = null }, onSave = { vm.saveFeed(it); editing = null }) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FeedDialog(initial: FeedConfig, onDismiss: () -> Unit, onSave: (FeedConfig) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial.name) }
+    var kind by rememberSaveable { mutableStateOf(initial.kind) }
+    var url by rememberSaveable { mutableStateOf(initial.url) }
+    var token by rememberSaveable { mutableStateOf(initial.token.orEmpty()) }
+    var plainType by rememberSaveable { mutableStateOf(initial.plainType ?: IocType.DOMAIN) }
+    var ca by rememberSaveable { mutableStateOf(initial.pinnedCaPem.orEmpty()) }
+    var useProxy by rememberSaveable { mutableStateOf(initial.useSinkProxy) }
+    var onlyToIds by rememberSaveable { mutableStateOf(initial.onlyToIds) }
+    fun build() = initial.copy(
+        name = name.trim(), kind = kind, url = url.trim(), token = token.trim().ifBlank { null },
+        plainType = if (kind == FeedKind.PLAIN_URL) plainType else null,
+        pinnedCaPem = ca.trim().ifBlank { null }, useSinkProxy = useProxy, onlyToIds = onlyToIds,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feeds_dialog_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FeedKind.entries.forEach { k ->
+                        FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(feedKindLabel(k))) })
+                    }
+                }
+                Text(stringResource(feedKindHelp(kind)), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.feeds_name)) }, singleLine = true)
+                OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.feeds_url)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                OutlinedTextField(token, { token = it }, label = { Text(stringResource(R.string.feeds_token)) }, singleLine = true,
+                    visualTransformation = PasswordVisualTransformation())
+                if (kind == FeedKind.PLAIN_URL) {
+                    Text(stringResource(R.string.feeds_plain_type), style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IocType.entries.forEach { t ->
+                            FilterChip(selected = plainType == t, onClick = { plainType = t }, label = { Text(t.packType) })
+                        }
+                    }
+                }
+                if (kind == FeedKind.MISP_API || kind == FeedKind.MISP_FEED) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.feeds_to_ids), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(checked = onlyToIds, onCheckedChange = { onlyToIds = it })
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.feeds_use_proxy), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = useProxy, onCheckedChange = { useProxy = it })
+                }
+                OutlinedTextField(ca, { ca = it }, label = { Text(stringResource(R.string.feeds_ca)) }, minLines = 2, maxLines = 4)
+            }
+        },
+        confirmButton = { TextButton(enabled = build().isValid(), onClick = { onSave(build()) }) { Text(stringResource(R.string.feeds_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun feedKindLabel(k: FeedKind) = when (k) {
+    FeedKind.MISP_API -> R.string.feeds_kind_misp
+    FeedKind.MISP_FEED -> R.string.feeds_kind_misp_feed
+    FeedKind.TAXII -> R.string.feeds_kind_taxii
+    FeedKind.STIX_URL -> R.string.feeds_kind_stix
+    FeedKind.PLAIN_URL -> R.string.feeds_kind_plain
+}
+
+private fun feedKindHelp(k: FeedKind) = when (k) {
+    FeedKind.MISP_API -> R.string.feeds_kind_misp_help
+    FeedKind.MISP_FEED -> R.string.feeds_kind_misp_feed_help
+    FeedKind.TAXII -> R.string.feeds_kind_taxii_help
+    FeedKind.STIX_URL -> R.string.feeds_kind_stix_help
+    FeedKind.PLAIN_URL -> R.string.feeds_kind_plain_help
+}

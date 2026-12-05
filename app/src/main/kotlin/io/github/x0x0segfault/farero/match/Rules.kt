@@ -2,6 +2,8 @@
 package io.github.x0x0segfault.farero.match
 
 import android.content.Context
+import io.github.x0x0segfault.farero.intel.FeedStore
+import io.github.x0x0segfault.farero.store.EventStore
 import kotlinx.serialization.json.Json
 
 /**
@@ -22,14 +24,23 @@ object Rules {
         return json.decodeFromString(RuleSet.serializer(), text).also { cached = it }
     }
 
-    /** The IOC lists; empty when the asset is missing, so rules without IOCs still run. */
+    /**
+     * The IOC lists: the built-in pack plus every enabled feed the user added. Empty lists
+     * when nothing is there, so rules without IOCs still run.
+     */
     fun iocs(context: Context): IocPack {
         cachedIocs?.let { return it }
-        val pack = runCatching {
-            context.applicationContext.assets.open("farero-iocs.json").bufferedReader().use { it.readText() }
-        }.map { json.decodeFromString(IocPack.serializer(), it) }.getOrDefault(IocPack.EMPTY)
-        return pack.also { cachedIocs = it }
+        val feeds = runCatching { FeedStore(EventStore.get(context)).mergedPack() }.getOrDefault(IocPack.EMPTY)
+        return builtInIocs(context).merge(feeds).also { cachedIocs = it }
     }
+
+    /** Only the pack that ships with the app (from farero-detect). */
+    fun builtInIocs(context: Context): IocPack = runCatching {
+        context.applicationContext.assets.open("farero-iocs.json").bufferedReader().use { it.readText() }
+    }.map { json.decodeFromString(IocPack.serializer(), it) }.getOrDefault(IocPack.EMPTY)
+
+    /** Call after a feed changed, so the next match uses the new IOCs. */
+    fun invalidateIocs() { cachedIocs = null }
 
     fun matcher(context: Context) = SigmaMatcher(load(context), iocs(context))
 }

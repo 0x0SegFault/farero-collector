@@ -339,6 +339,30 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         }
     }
 
+    /** Up to [limit] stored events with one of [tags] after row [afterRowId], with their row id. */
+    fun eventsPage(afterRowId: Long, tags: Set<String>, limit: Int): List<Pair<Long, FareroEvent>> {
+        if (tags.isEmpty()) return emptyList()
+        val args = ArrayList<Any>().apply { add(afterRowId); addAll(tags); add(limit) }
+        val out = ArrayList<Pair<Long, FareroEvent>>()
+        db.query(
+            "SELECT id, json FROM events WHERE id > ? AND tag IN (${tags.joinToString(",") { "?" }}) ORDER BY id ASC LIMIT ?",
+            args.toTypedArray(),
+        ).use { c ->
+            while (c.moveToNext()) {
+                runCatching { json.decodeFromString(FareroEvent.serializer(), c.getString(1)) }.getOrNull()
+                    ?.let { out += c.getLong(0) to it }
+            }
+        }
+        return out
+    }
+
+    /** True when this rule already flagged this event (so a re-check does not flag twice). */
+    fun alertExists(ruleId: String, eventId: Long, timestamp: String): Boolean =
+        db.query(
+            "SELECT 1 FROM alerts WHERE rule_id = ? AND event_id = ? AND timestamp = ? LIMIT 1",
+            arrayOf<Any>(ruleId, eventId, timestamp),
+        ).use { it.moveToNext() }
+
     /** Alerts whose event time is inside the period, oldest first. */
     fun alertsBetween(fromEpoch: Long?, toEpoch: Long?): List<AlertRow> =
         allAlerts().filter { a ->
