@@ -167,4 +167,98 @@
     <string name="alerts_empty">No flags yet.</string>
     <string name="events_title">Events</string>
     <string name="events_empty">No events yet.</string>
+
+    <!-- Reports and log export, for people without a SIEM -->
+    <string name="report_card_title">Report</string>
+    <string name="report_card_help">Make a report of the security log to read or to send to a person you trust, for example a digital-security helpline. Use the trip dates after a journey or a border check.</string>
+    <string name="report_range_day">24 hours</string>
+    <string name="report_range_week">7 days</string>
+    <string name="report_range_month">30 days</string>
+    <string name="report_range_trip">Trip…</string>
+    <string name="report_range_all">Everything</string>
+    <string name="report_trip_none">No dates chosen.</string>
+    <string name="report_trip_dates">%1$s to %2$s</string>
+    <string name="report_trip_choose">Choose dates</string>
+    <string name="report_trip_ok">OK</string>
+    <string name="report_share">Share report</string>
+    <string name="report_save">Save report</string>
+    <string name="report_raw">Export raw log (NDJSON)</string>
+    <string name="report_share_title">Send the report with</string>
+    <string name="report_saved">Report saved.</string>
+    <string name="report_log_saved">Raw log saved.</string>
+    <string name="report_failed">Could not write the file.</string>
+
+    <string name="report_title">Farero security report</string>
+    <string name="report_app_line">Made by %1$s %2$s</string>
+    <string name="report_device_line">Device id: %1$s (random, not a hardware id)</string>
+    <string name="report_period_line">Period: %1$s to %2$s (UTC)</string>
+    <string name="report_all_time">no events</string>
+    <string name="report_made_line">Made: %1$s (UTC)</string>
+    <string name="report_summary">Summary</string>
+    <string name="report_summary_line">Events: %1$d. Flags: %2$d. Notable events: %3$d.</string>
+    <string name="report_look">What to look at</string>
+    <string name="report_nothing_notable">Nothing notable in this period.</string>
+    <string name="report_flags">Flags from the rules</string>
+    <string name="report_no_flags">No rule fired in this period.</string>
+    <string name="report_timeline">Timeline of notable events</string>
+    <string name="report_notes">Notes</string>
+    <string name="report_note_batches">Android gives the security log in batches. Events from the last hours can be missing; open the app again later and make a new report.</string>
+    <string name="report_note_absence">A clean report does not prove the phone is clean. Some spyware leaves no trace in this log.</string>
+    <string name="report_note_safety">If you think someone watches your phone, send this report from a different device you trust.</string>
+
+    <string name="rule_ca_title">New trusted certificate authority</string>
+    <string name="rule_ca_advice">Someone can read encrypted traffic. Check Settings, Security, Encryption and credentials, Trusted credentials, User. Remove a certificate you did not add.</string>
+    <string name="rule_boot_title">System not verified at start</string>
+    <string name="rule_boot_advice">The system software may be changed (unlocked boot loader or a modified system). If you did not do this, ask an expert before you use the phone for sensitive work.</string>
+    <string name="rule_unknown_sources_title">Installs from unknown sources allowed</string>
+    <string name="rule_unknown_sources_advice">Apps can now be installed from outside a store. If you did not do this, check the list of apps for one you do not know.</string>
+    <string name="rule_bruteforce_title">Many wrong unlock attempts</string>
+    <string name="rule_bruteforce_advice">Someone tried to unlock the phone many times. If it was not you, change your PIN or password and use a longer one.</string>
+
+    <string name="signal_reboot">Phone restarted</string>
+    <string name="signal_reboot_meaning">Usual by itself. A restart while the phone was out of your hands can mean it was examined.</string>
+    <string name="signal_boot_not_green">Start not verified</string>
+    <string name="signal_boot_not_green_meaning">Verified boot was not green: the system may be changed.</string>
+    <string name="signal_unlock_failed">Wrong unlock attempt</string>
+    <string name="signal_unlock_failed_meaning">A wrong PIN, pattern or password. Many in a short time can mean someone tried to get in.</string>
+    <string name="signal_adb">Computer access (adb)</string>
+    <string name="signal_adb_meaning">A computer sent commands to the phone over USB or Wi-Fi debugging. Forensic tools use this.</string>
+    <string name="signal_file_copy">Files copied over adb</string>
+    <string name="signal_file_copy_meaning">A computer copied files to or from the phone.</string>
+    <string name="signal_usb_storage">USB storage or SD card</string>
+    <string name="signal_usb_storage_meaning">Storage was connected to the phone. Check that it was yours.</string>
+    <string name="signal_new_ca">New certificate authority</string>
+    <string name="signal_new_ca_meaning">A certificate that lets someone read encrypted traffic was added.</string>
+    <string name="signal_new_app">App installed</string>
+    <string name="signal_new_app_meaning">An app was installed. Check that you know each one.</string>
+    <string name="signal_password_changed">Lock changed</string>
+    <string name="signal_password_changed_meaning">The PIN, pattern or password was changed.</string>
+    <string name="signal_restriction_removed">Restriction removed</string>
+    <string name="signal_restriction_removed_meaning">A device restriction was removed, for example installs from unknown sources.</string>
+    <string name="signal_logging_gap">Gap in the log</string>
+    <string name="signal_logging_gap_meaning">The log stopped or was full. Nothing was recorded for a time.</string>
+    <string name="signal_key_tamper">Key integrity error</string>
+    <string name="signal_key_tamper_meaning">A key in the Android keystore failed its integrity check.</string>
+    <string name="signal_wipe_failed">Wipe failed</string>
+    <string name="signal_wipe_failed_meaning">A request to erase the phone did not complete.</string>
+
+    <!-- Alerts on the phone -->
+    <string name="alerts_card_title">Alerts on this phone</string>
+    <string name="alerts_card_help">Show a notice when a rule fires. Useful when there is no SIEM.</string>
+    <string name="alerts_off">Off</string>
+    <string name="alerts_discreet">Discreet</string>
+    <string name="alerts_detailed">Detailed</string>
+    <string name="alerts_off_help">No notices. Flags stay in the app and in reports.</string>
+    <string name="alerts_discreet_help">A short notice with no details, hidden on the lock screen. A person who looks at your phone learns nothing from it.</string>
+    <string name="alerts_detailed_help">The notice names the rules that fired. The lock screen shows only a short line.</string>
+    <string name="alerts_blocked">Android blocks notices from this app.</string>
+    <string name="alerts_allow">Allow notices</string>
+    <string name="alert_channel">Findings</string>
+    <string name="alert_channel_description">A security rule fired on this phone.</string>
+    <string name="alert_title">Farero</string>
+    <string name="alert_discreet_text">New findings. Open the app to see them.</string>
+    <plurals name="alert_detailed_title">
+        <item quantity="one">%1$d rule fired</item>
+        <item quantity="other">%1$d rules fired</item>
+    </plurals>
 </resources>

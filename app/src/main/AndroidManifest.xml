@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Re-arm security logging and recover the pre-reboot log tail after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Lets Farero list installed VPN apps for the optional always-on VPN, without the broad
          QUERY_ALL_PACKAGES permission. -->

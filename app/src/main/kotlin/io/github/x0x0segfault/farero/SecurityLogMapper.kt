@@ -1,5 +1,6 @@
 package io.github.x0x0segfault.farero
 
+import android.annotation.SuppressLint
 import android.app.admin.SecurityLog
 import android.app.admin.SecurityLog.SecurityEvent
 import android.os.Build
@@ -23,6 +24,7 @@ object SecurityLogMapper {
     private val RFC3339 = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
         .withZone(ZoneOffset.UTC)
 
+    @SuppressLint("InlinedApi") // Android 14 constants; the tags only arrive on Android 14+
     fun map(e: SecurityEvent, deviceId: String, version: String): FareroEvent? {
         val ts = RFC3339.format(Instant.ofEpochSecond(0).plusNanos(e.timeNanos))
         val level = if (Build.VERSION.SDK_INT >= 34) when (e.logLevel) {
@@ -102,8 +104,32 @@ object SecurityLogMapper {
             SecurityLog.TAG_LOG_BUFFER_SIZE_CRITICAL -> base("LOG_BUFFER_SIZE_CRITICAL", "system")
             SecurityLog.TAG_WIPE_FAILURE -> base("WIPE_FAILURE", "system")
 
-            else -> null // not yet modeled (incl. PACKAGE_*/WIFI_*/BLUETOOTH_* — add next)
+            // adb file transfer: the path of the file pushed to or pulled from the phone.
+            SecurityLog.TAG_SYNC_SEND_FILE -> base("SYNC_SEND_FILE", "admin").copy(path = str)
+            SecurityLog.TAG_SYNC_RECV_FILE -> base("SYNC_RECV_FILE", "admin").copy(path = str)
+
+            // Android 14+ only. On older phones these tags never arrive.
+            SecurityLog.TAG_PACKAGE_INSTALLED,
+            SecurityLog.TAG_PACKAGE_UPDATED,
+            SecurityLog.TAG_PACKAGE_UNINSTALLED -> base(packageTag(e.tag), "package").copy(
+                packageName = d?.getOrNull(0) as? String,
+                versionCode = (d?.getOrNull(1) as? Number)?.toLong(),
+                userId = d?.getOrNull(2) as? Int,
+            )
+            SecurityLog.TAG_PASSWORD_CHANGED -> base("PASSWORD_CHANGED", "auth").copy(
+                passwordComplexity = (d?.getOrNull(0) as? Int)?.toString(),
+                userId = d?.getOrNull(1) as? Int,
+            )
+
+            else -> null // not modeled yet (WIFI_*, BLUETOOTH_*, ...)
         }
+    }
+
+    @SuppressLint("InlinedApi") // Android 14 constants; the tags only arrive on Android 14+
+    private fun packageTag(tag: Int): String = when (tag) {
+        SecurityLog.TAG_PACKAGE_INSTALLED -> "PACKAGE_INSTALLED"
+        SecurityLog.TAG_PACKAGE_UPDATED -> "PACKAGE_UPDATED"
+        else -> "PACKAGE_UNINSTALLED"
     }
 
     private fun tagName(tag: Int): String = when (tag) {

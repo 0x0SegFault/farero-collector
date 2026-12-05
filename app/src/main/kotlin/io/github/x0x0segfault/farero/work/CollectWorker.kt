@@ -8,7 +8,9 @@ import io.github.x0x0segfault.farero.match.Rules
 import io.github.x0x0segfault.farero.match.SigmaMatcher
 import io.github.x0x0segfault.farero.model.FareroEvent
 import io.github.x0x0segfault.farero.net.SinkConfig
+import io.github.x0x0segfault.farero.alert.Alerts
 import io.github.x0x0segfault.farero.store.EventStore
+import io.github.x0x0segfault.farero.store.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -37,7 +39,9 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         if (events.isNotEmpty()) {
             val store = EventStore.get(applicationContext)
             val rowIds = store.insertPending(events)
-            evaluate(store, events, firstNewRowId = rowIds.minOrNull() ?: Long.MAX_VALUE)
+            val hits = evaluate(store, events, firstNewRowId = rowIds.minOrNull() ?: Long.MAX_VALUE)
+            // People without a SIEM still learn about a flag: one notice per batch.
+            Alerts.post(applicationContext, hits, Settings(applicationContext).alertMode)
         }
         runCatching { file.delete() }
 
@@ -51,7 +55,7 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         Result.success()
     }
 
-    private fun evaluate(store: EventStore, events: List<FareroEvent>, firstNewRowId: Long) {
+    private fun evaluate(store: EventStore, events: List<FareroEvent>, firstNewRowId: Long): List<SigmaMatcher.Hit> {
         val matcher = SigmaMatcher(Rules.load(applicationContext))
         val timed = events.map { it to epoch(it) }.sortedBy { it.second }
 
@@ -68,9 +72,14 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 .forEach { (e, t) -> matcher.warmUp(e, t) }
         }
 
+        val hits = ArrayList<SigmaMatcher.Hit>()
         for ((e, t) in timed) {
-            for (hit in matcher.onEvent(e, t)) store.insertAlert(hit, e)
+            for (hit in matcher.onEvent(e, t)) {
+                store.insertAlert(hit, e)
+                hits.add(hit)
+            }
         }
+        return hits
     }
 
     /** Event time (not run time): the windows follow when things happened on the phone. */

@@ -23,6 +23,13 @@ import io.github.x0x0segfault.farero.store.AlertRow
 import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.store.FareroEventRow
 import io.github.x0x0segfault.farero.store.Settings
+import io.github.x0x0segfault.farero.store.AlertMode
+import io.github.x0x0segfault.farero.alert.Alerts
+import io.github.x0x0segfault.farero.report.ReportPeriod
+import io.github.x0x0segfault.farero.report.ReportTexts
+import io.github.x0x0segfault.farero.report.ReportWriter
+import io.github.x0x0segfault.farero.model.FareroEvent
+import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.vpn.AlwaysOnVpn
 import io.github.x0x0segfault.farero.work.Work
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +57,9 @@ data class FareroUiState(
     val alwaysOnVpn: String? = null,
     /** Why forwarding is stopped (bad token, untrusted certificate, ...), or null. */
     val forwardBlocked: String? = null,
+    val alertMode: AlertMode = AlertMode.DISCREET,
+    /** Android lets the app show notices (Android 13+ asks the user). */
+    val alertsAllowed: Boolean = false,
     /** Short result line for the last user action (e.g. why the VPN could not be set). */
     val message: String? = null,
 )
@@ -138,6 +148,69 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setAlertMode(mode: AlertMode) {
+        settings.alertMode = mode
+        _state.value = _state.value.copy(alertMode = mode)
+        refresh()
+    }
+
+    /** A report or log file ready for the share menu: the file and its MIME type. */
+    val shareFile = MutableStateFlow<Pair<Uri, String>?>(null)
+
+    /** The readable report, or the raw NDJSON log, for [period]. */
+    private fun reportText(period: ReportPeriod, raw: Boolean): String {
+        val ctx = getApplication<Application>()
+        val store = EventStore.get(ctx)
+        val events = store.allEvents()
+        if (raw) {
+            return ReportWriter.rawNdjson(events, period) { EventStore.json.encodeToString(FareroEvent.serializer(), it) }
+        }
+        val version = _state.value.appVersion.ifBlank { "?" }
+        return ReportWriter.write(
+            texts = ReportTexts.fromResources(ctx, version),
+            deviceId = DeviceId.get(ctx),
+            madeAt = java.time.Instant.now(),
+            period = period,
+            events = events,
+            alerts = store.allAlerts(),
+        )
+    }
+
+    /** File name for a report: farero-report-2026-12-05.txt or farero-log-2026-12-05.ndjson. */
+    fun reportFileName(raw: Boolean) =
+        if (raw) "farero-log-${LocalDate.now()}.ndjson" else "farero-report-${LocalDate.now()}.txt"
+
+    /** Writes the report (or raw log) to a file the user picked. */
+    fun saveReport(uri: Uri, period: ReportPeriod, raw: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            withContext(Dispatchers.IO) {
+                val text = reportText(period, raw)
+                ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                    ?: throw java.io.IOException("cannot open the file")
+            }
+            say(if (raw) R.string.report_log_saved else R.string.report_saved)
+        } catch (_: Exception) {
+            say(R.string.report_failed)
+        }
+    }
+
+    /** Writes the report (or raw log) to the private cache and offers it to the share menu. */
+    fun shareReport(period: ReportPeriod, raw: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(ctx.cacheDir, "reports").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() } // keep only the newest
+                File(dir, reportFileName(raw)).apply { writeText(reportText(period, raw)) }
+            }
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
+            shareFile.value = uri to (if (raw) "application/x-ndjson" else "text/plain")
+        } catch (_: Exception) {
+            say(R.string.report_failed)
+        }
+    }
+
     fun clearMessage() {
         _state.value = _state.value.copy(message = null)
     }
@@ -178,6 +251,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 vpnApps = AlwaysOnVpn.installedVpnApps(ctx),
                 alwaysOnVpn = AlwaysOnVpn.current(ctx),
                 forwardBlocked = store.forwardBlockedReason(),
+                alertMode = settings.alertMode,
+                alertsAllowed = Alerts.allowed(ctx),
                 message = _state.value.message,
             )
         }

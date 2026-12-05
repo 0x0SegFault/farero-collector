@@ -12,7 +12,8 @@ and farero-intel (APK → IOC analysis).
 farero-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
 logging into the normalized [Farero event model](../farero-detect/schema/event-model.md), runs
 a small on-device rule subset for a fast "this looks weird" flag, and forwards events to a
-SIEM the user configures (Splunk HEC first) or exports them.
+SIEM the user configures. Without a SIEM, it alerts on the phone and writes a plain report
+(for example after a trip or a border check) that a person can send to a helpline.
 
 It is a **managed-device security tool, not a Play consumer app**. Kotlin, offline-capable,
 no Google services, F-Droid-ready. Full design: [`docs/design/app-design.md`](docs/design/app-design.md).
@@ -48,10 +49,13 @@ Works today (builds, lint clean, unit-tested, runs on an AOSP emulator):
 - **Forwarding to any SIEM:** syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or
   CEF. Optional pinned CA, client certificate (mTLS), and HTTP or SOCKS5 proxy. The server
   host name is always checked. See [docs/NETWORK.md](docs/NETWORK.md).
+- **No SIEM needed:** discreet alerts on the phone (no details, hidden on the lock
+  screen), a plain-text report for a period or for trip dates (what may need a look, flags,
+  timeline), and a raw NDJSON log export for an analyst.
 - **Always-on VPN:** as Device Owner, Farero can lock traffic to a VPN app you choose.
 - **Privacy UI:** consent first, app lock, screenshot blocking in release builds.
 
-Next: intro tour, encrypted backup and restore, more tests, CI.
+Also done: intro tour, encrypted backup and restore, tests and CI.
 
 ## Build
 

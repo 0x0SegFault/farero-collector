@@ -6,6 +6,7 @@
 <ul>
 <li>Reads app starts, installs, certificate changes, unlock attempts, boot state, adb commands and more.</li>
 <li>Flags what looks wrong on the phone: a new certificate authority, a changed boot state, installs from unknown sources turned on, many failed unlock attempts.</li>
+<li>No SIEM? Discreet alerts on the phone, and a plain report for any period or for the dates of a trip or a border check. Send it to a person you trust, for example a digital-security helpline. You can also export the raw log.</li>
 <li>Sends events to your own SIEM with open standards: syslog (RFC 5424 over TLS), Splunk HEC, NDJSON or CEF.</li>
 <li>Optional pinned certificate authority, client certificate (mTLS), HTTP or SOCKS5 proxy (for example Tor through Orbot) and always-on VPN.</li>
 <li>The rules are Sigma rules from farero-detect, so the same detection runs in your SIEM.</li>

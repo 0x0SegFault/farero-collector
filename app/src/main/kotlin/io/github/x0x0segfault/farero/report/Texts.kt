@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: EUPL-1.2
+package io.github.x0x0segfault.farero.report
+
+import android.content.Context
+import io.github.x0x0segfault.farero.R
+
+/**
+ * Every text a report or an alert needs, as plain values. The Android version comes from
+ * string resources ([fromResources]); tests pass their own, so the report layout is tested
+ * on a plain JVM.
+ */
+data class ReportTexts(
+    val title: String,
+    val appLine: String,            // "Farero Collector 0.1.0"
+    val deviceLine: String,         // "Device id: %1$s (random, not a hardware id)"
+    val periodLine: String,         // "Period: %1$s to %2$s (UTC)"
+    val allTime: String,            // "the first event" / "the last event"
+    val madeLine: String,           // "Made: %1$s (UTC)"
+    val summaryHeading: String,
+    val summaryLine: String,        // "Events: %1$d. Flags: %2$d. Notable events: %3$d."
+    val lookHeading: String,
+    val nothingNotable: String,
+    val flagsHeading: String,
+    val noFlags: String,
+    val timelineHeading: String,
+    val notesHeading: String,
+    val notes: List<String>,
+    val signalLabel: (Signal) -> String,
+    val signalMeaning: (Signal) -> String,
+    val ruleTitle: (String) -> String,
+    val ruleAdvice: (String) -> String,
+) {
+    companion object {
+        fun fromResources(c: Context, appVersion: String) = ReportTexts(
+            title = c.getString(R.string.report_title),
+            appLine = c.getString(R.string.report_app_line, c.getString(R.string.app_name), appVersion),
+            deviceLine = c.getString(R.string.report_device_line),
+            periodLine = c.getString(R.string.report_period_line),
+            allTime = c.getString(R.string.report_all_time),
+            madeLine = c.getString(R.string.report_made_line),
+            summaryHeading = c.getString(R.string.report_summary),
+            summaryLine = c.getString(R.string.report_summary_line),
+            lookHeading = c.getString(R.string.report_look),
+            nothingNotable = c.getString(R.string.report_nothing_notable),
+            flagsHeading = c.getString(R.string.report_flags),
+            noFlags = c.getString(R.string.report_no_flags),
+            timelineHeading = c.getString(R.string.report_timeline),
+            notesHeading = c.getString(R.string.report_notes),
+            notes = listOf(
+                c.getString(R.string.report_note_batches),
+                c.getString(R.string.report_note_absence),
+                c.getString(R.string.report_note_safety),
+            ),
+            signalLabel = { c.getString(signalLabelRes(it)) },
+            signalMeaning = { c.getString(signalMeaningRes(it)) },
+            ruleTitle = { id -> ruleTitleRes(id)?.let(c::getString) ?: id },
+            ruleAdvice = { id -> ruleAdviceRes(id)?.let(c::getString).orEmpty() },
+        )
+
+        fun ruleTitleRes(id: String): Int? = when (id) {
+            "farero_cert_authority_installed" -> R.string.rule_ca_title
+            "farero_verified_boot_not_green" -> R.string.rule_boot_title
+            "farero_unknown_sources_restriction_removed" -> R.string.rule_unknown_sources_title
+            "farero_keyguard_bruteforce" -> R.string.rule_bruteforce_title
+            else -> null
+        }
+
+        private fun ruleAdviceRes(id: String): Int? = when (id) {
+            "farero_cert_authority_installed" -> R.string.rule_ca_advice
+            "farero_verified_boot_not_green" -> R.string.rule_boot_advice
+            "farero_unknown_sources_restriction_removed" -> R.string.rule_unknown_sources_advice
+            "farero_keyguard_bruteforce" -> R.string.rule_bruteforce_advice
+            else -> null
+        }
+
+        private fun signalLabelRes(s: Signal) = when (s) {
+            Signal.REBOOT -> R.string.signal_reboot
+            Signal.BOOT_NOT_GREEN -> R.string.signal_boot_not_green
+            Signal.UNLOCK_FAILED -> R.string.signal_unlock_failed
+            Signal.ADB -> R.string.signal_adb
+            Signal.FILE_COPY -> R.string.signal_file_copy
+            Signal.USB_STORAGE -> R.string.signal_usb_storage
+            Signal.NEW_CA -> R.string.signal_new_ca
+            Signal.NEW_APP -> R.string.signal_new_app
+            Signal.PASSWORD_CHANGED -> R.string.signal_password_changed
+            Signal.RESTRICTION_REMOVED -> R.string.signal_restriction_removed
+            Signal.LOGGING_GAP -> R.string.signal_logging_gap
+            Signal.KEY_TAMPER -> R.string.signal_key_tamper
+            Signal.WIPE_FAILED -> R.string.signal_wipe_failed
+        }
+
+        private fun signalMeaningRes(s: Signal) = when (s) {
+            Signal.REBOOT -> R.string.signal_reboot_meaning
+            Signal.BOOT_NOT_GREEN -> R.string.signal_boot_not_green_meaning
+            Signal.UNLOCK_FAILED -> R.string.signal_unlock_failed_meaning
+            Signal.ADB -> R.string.signal_adb_meaning
+            Signal.FILE_COPY -> R.string.signal_file_copy_meaning
+            Signal.USB_STORAGE -> R.string.signal_usb_storage_meaning
+            Signal.NEW_CA -> R.string.signal_new_ca_meaning
+            Signal.NEW_APP -> R.string.signal_new_app_meaning
+            Signal.PASSWORD_CHANGED -> R.string.signal_password_changed_meaning
+            Signal.RESTRICTION_REMOVED -> R.string.signal_restriction_removed_meaning
+            Signal.LOGGING_GAP -> R.string.signal_logging_gap_meaning
+            Signal.KEY_TAMPER -> R.string.signal_key_tamper_meaning
+            Signal.WIPE_FAILED -> R.string.signal_wipe_failed_meaning
+        }
+    }
+}

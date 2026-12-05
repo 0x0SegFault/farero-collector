@@ -62,6 +62,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.x0x0segfault.farero.LockGate
 import java.time.LocalDate
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
+import io.github.x0x0segfault.farero.report.ReportPeriod
+import io.github.x0x0segfault.farero.store.AlertMode
 import io.github.x0x0segfault.farero.R
 import io.github.x0x0segfault.farero.net.ProxyConfig
 import io.github.x0x0segfault.farero.net.ProxyType
@@ -156,7 +164,7 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
         },
     ) { pad ->
         when (tab) {
-            Tab.HOME -> HomeTab(state, Modifier.padding(pad))
+            Tab.HOME -> HomeTab(vm, state, Modifier.padding(pad))
             Tab.SETTINGS -> SettingsTab(vm, state, Modifier.padding(pad))
         }
     }
@@ -171,6 +179,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Mod
     ) {
         item { SinkCard(vm, state) }
         item { VpnCard(vm, state) }
+        item { AlertsCard(vm, state) }
         item { LockCard(vm, state) }
         item { BackupCard(vm, state) }
         item { AboutCard(state) }
@@ -178,7 +187,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Mod
 }
 
 @Composable
-private fun HomeTab(state: FareroUiState, modifier: Modifier) {
+private fun HomeTab(vm: FareroViewModel, state: FareroUiState, modifier: Modifier) {
     LazyColumn(
         modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -186,6 +195,7 @@ private fun HomeTab(state: FareroUiState, modifier: Modifier) {
     ) {
         item { EnrollmentCard(state) }
         item { StatusCard(state) }
+        item { ReportCard(vm, state) }
         item { Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.titleMedium) }
         if (state.alerts.isEmpty()) {
             item { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodySmall) }
@@ -546,4 +556,160 @@ private fun AboutCard(state: FareroUiState) {
         }
     }
     if (tour) IntroDialog(onDismiss = { tour = false })
+}
+
+private enum class Range { DAY, WEEK, MONTH, TRIP, ALL }
+
+/** A readable report or the raw log for a period, for people without a SIEM. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun ReportCard(vm: FareroViewModel, state: FareroUiState) {
+    val context = LocalContext.current
+    var range by rememberSaveable { mutableStateOf(Range.WEEK) }
+    var tripFrom by rememberSaveable { mutableStateOf<Long?>(null) } // UTC midnight, epoch ms
+    var tripTo by rememberSaveable { mutableStateOf<Long?>(null) }
+    var picking by remember { mutableStateOf(false) }
+
+    fun period(): ReportPeriod {
+        val now = java.time.Instant.now().epochSecond
+        return when (range) {
+            Range.DAY -> ReportPeriod(now - DAY_SECONDS, now)
+            Range.WEEK -> ReportPeriod(now - 7 * DAY_SECONDS, now)
+            Range.MONTH -> ReportPeriod(now - 30 * DAY_SECONDS, now)
+            Range.TRIP -> ReportPeriod(tripFrom?.div(1000), tripTo?.let { it / 1000 + DAY_SECONDS - 1 })
+            Range.ALL -> ReportPeriod(null, null)
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        uri?.let { vm.saveReport(it, period(), raw = false) }
+    }
+    val saveRaw = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
+        uri?.let { vm.saveReport(it, period(), raw = true) }
+    }
+    val share by vm.shareFile.collectAsState()
+    val shareTitle = stringResource(R.string.report_share_title)
+    LaunchedEffect(share) {
+        val (uri, mime) = share ?: return@LaunchedEffect
+        vm.shareFile.value = null
+        val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        LockGate.skipNextLock() // the share menu stops this activity; do not re-lock
+        context.startActivity(Intent.createChooser(send, shareTitle))
+    }
+    val ready = !state.busy && !(range == Range.TRIP && tripFrom == null)
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.report_card_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.report_card_help), style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Range.entries.forEach { r ->
+                    FilterChip(
+                        selected = range == r, onClick = { range = r; if (r == Range.TRIP && tripFrom == null) picking = true },
+                        label = { Text(stringResource(rangeLabel(r))) },
+                    )
+                }
+            }
+            if (range == Range.TRIP) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (tripFrom == null) stringResource(R.string.report_trip_none)
+                        else stringResource(R.string.report_trip_dates, day(tripFrom!!), day(tripTo ?: tripFrom!!)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { picking = true }) { Text(stringResource(R.string.report_trip_choose)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = ready, onClick = { vm.shareReport(period(), raw = false) }) {
+                    Text(stringResource(R.string.report_share))
+                }
+                OutlinedButton(enabled = ready, onClick = { LockGate.skipNextLock(); save.launch(vm.reportFileName(false)) }) {
+                    Text(stringResource(R.string.report_save))
+                }
+            }
+            TextButton(enabled = ready, onClick = { LockGate.skipNextLock(); saveRaw.launch(vm.reportFileName(true)) }) {
+                Text(stringResource(R.string.report_raw))
+            }
+        }
+    }
+
+    if (picking) {
+        val dates = rememberDateRangePickerState()
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(enabled = dates.selectedStartDateMillis != null, onClick = {
+                    tripFrom = dates.selectedStartDateMillis
+                    tripTo = dates.selectedEndDateMillis ?: dates.selectedStartDateMillis
+                    picking = false
+                }) { Text(stringResource(R.string.report_trip_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
+        ) {
+            DateRangePicker(state = dates, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+private const val DAY_SECONDS = 86_400L
+
+private fun rangeLabel(r: Range) = when (r) {
+    Range.DAY -> R.string.report_range_day
+    Range.WEEK -> R.string.report_range_week
+    Range.MONTH -> R.string.report_range_month
+    Range.TRIP -> R.string.report_range_trip
+    Range.ALL -> R.string.report_range_all
+}
+
+private fun day(epochMs: Long): String = java.time.LocalDate.ofEpochDay(epochMs / 86_400_000L).toString()
+
+/** Alerts on the phone: off, discreet (default) or detailed. */
+@Composable
+private fun AlertsCard(vm: FareroViewModel, state: FareroUiState) {
+    val context = LocalContext.current
+    fun openSettings() {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) openSettings() // denied before: only Android settings can turn it on
+        vm.refresh()
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.alerts_card_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.alerts_card_help), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AlertMode.entries.forEach { m ->
+                    FilterChip(selected = state.alertMode == m, onClick = { vm.setAlertMode(m) },
+                        label = { Text(stringResource(alertModeLabel(m))) })
+                }
+            }
+            Text(stringResource(alertModeHelp(state.alertMode)), style = MaterialTheme.typography.bodySmall)
+            if (state.alertMode != AlertMode.OFF && !state.alertsAllowed) {
+                Text(stringResource(R.string.alerts_blocked), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    else openSettings()
+                }) { Text(stringResource(R.string.alerts_allow)) }
+            }
+        }
+    }
+}
+
+private fun alertModeLabel(m: AlertMode) = when (m) {
+    AlertMode.OFF -> R.string.alerts_off
+    AlertMode.DISCREET -> R.string.alerts_discreet
+    AlertMode.DETAILED -> R.string.alerts_detailed
+}
+
+private fun alertModeHelp(m: AlertMode) = when (m) {
+    AlertMode.OFF -> R.string.alerts_off_help
+    AlertMode.DISCREET -> R.string.alerts_discreet_help
+    AlertMode.DETAILED -> R.string.alerts_detailed_help
 }

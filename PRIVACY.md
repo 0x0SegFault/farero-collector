@@ -27,6 +27,7 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 | Permission | Why |
 |---|---|
 | `INTERNET` | Forward events to the SIEM you configure. **Off until you set up a sink.** Disclosed as the F-Droid `NonFreeNetwork` anti-feature. |
+| `POST_NOTIFICATIONS` | Alerts on the phone when a rule fires. Android asks you first. Discreet by default: no details, hidden on the lock screen. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm security logging and recover the pre-reboot log tail after a restart. |
 | `BIND_DEVICE_ADMIN` (receiver) | Required to be Device Owner, which is the only way to read security logs. |
 | `ACCESS_NETWORK_STATE` | Added by Android WorkManager: send only when a network is up. |

@@ -12,6 +12,16 @@ import androidx.core.content.edit
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("farero_settings", Context.MODE_PRIVATE)
 
+    /**
+     * Alerts on the phone when a rule flags something. DISCREET by default: the notice is
+     * hidden on the lock screen and says only "new findings", so a person who watches the
+     * phone learns nothing from it.
+     */
+    var alertMode: AlertMode
+        get() = runCatching { AlertMode.valueOf(prefs.getString(ALERTS, null) ?: AlertMode.DISCREET.name) }
+            .getOrDefault(AlertMode.DISCREET)
+        set(v) = prefs.edit { putString(ALERTS, v.name) }
+
     /** The first-run tour was shown (or skipped). */
     var introDone: Boolean
         get() = prefs.getBoolean(INTRO, false)
@@ -32,9 +42,13 @@ class Settings(context: Context) {
         set(v) = prefs.edit { putBoolean(SECURE_SCREEN, v) }
 
     private companion object {
+        const val ALERTS = "alert_mode"
         const val INTRO = "intro_done"
         const val CONSENT = "consent_given"
         const val APP_LOCK = "app_lock"
         const val SECURE_SCREEN = "secure_screen"
     }
 }
+
+/** How the phone shows a new flag. */
+enum class AlertMode { OFF, DISCREET, DETAILED }
