@@ -24,15 +24,68 @@ class DeviceRulesAssetTest {
 
     private fun firing(e: FareroEvent) = SigmaMatcher(rules).onEvent(e, 0).map { it.ruleId }
 
-    @Test fun ruleSetHasTheFourDeviceRulesAndItsSource() {
+    @Test fun ruleSetHasTheDeviceRulesAndItsSource() {
         assertEquals(
             setOf(
                 "farero_cert_authority_installed", "farero_verified_boot_not_green",
                 "farero_unknown_sources_restriction_removed", "farero_keyguard_bruteforce",
+                "farero_pkg_install_stalkerware", "farero_process_known_bad_apk",
+                "farero_dns_stalkerware_domain", "farero_connect_stalkerware_ip",
+                "farero_app_stalkerware_package", "farero_app_stalkerware_cert",
+                "farero_app_hidden_accessibility", "farero_app_sideloaded_admin", "farero_posture_adb_enabled",
+                "farero_dns_feed_domain", "farero_connect_feed_ip", "farero_dns_feed_resolved_ip",
+                "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256",
+                "farero_process_feed_apk",
             ),
             rules.rules.map { it.id }.toSet(),
         )
         assertTrue("source_ref names the farero-detect commit", rules.sourceRef!!.startsWith("farero-detect@"))
+    }
+
+    // --- with the real IOC pack (Echap stalkerware indicators) --------------------
+
+    private val iocs: IocPack = Json { ignoreUnknownKeys = true }
+        .decodeFromString(IocPack.serializer(), File("src/main/assets/farero-iocs.json").readText())
+
+    private fun entry(list: String) = iocs.lists.getValue(list).entries.entries.first()
+
+    private fun withIocs(e: FareroEvent, pack: IocPack = iocs) = SigmaMatcher(rules, pack).onEvent(e, 0)
+
+    @Test fun iocPackHasEchapDataAndAttribution() {
+        assertTrue(iocs.lists.getValue("farero_stalkerware_domain").entries.size > 100)
+        assertTrue(iocs.lists.getValue("farero_stalkerware_pkg").entries.size > 100)
+        assertEquals("CC-BY-4.0", iocs.attribution.single().license)
+    }
+
+    @Test fun subdomainOfAKnownStalkerwareDomainIsFlaggedWithItsFamily() {
+        val (domain, family) = entry("farero_stalkerware_domain")
+        val hits = withIocs(FareroEvent(timestamp = "t", eventId = 1, tag = "DNS_QUERY", category = "network",
+            deviceId = "d", dnsQuery = "api.$domain"))
+        assertEquals(listOf(SigmaMatcher.Hit("farero_dns_stalkerware_domain", "high", family)), hits)
+    }
+
+    @Test fun knownStalkerwarePackageAndCertificateInTheAppScan() {
+        val (pkg, _) = entry("farero_stalkerware_pkg")
+        val (cert, _) = entry("farero_stalkerware_cert_sha1")
+        val e = FareroEvent(timestamp = "t", eventId = 1, tag = "APP_INVENTORY", category = "package", deviceId = "d",
+            change = "new", packageName = pkg, signingCertSha1 = cert.lowercase(), systemApp = false, launcherVisible = true)
+        val ids = withIocs(e).map { it.ruleId }.toSet()
+        assertTrue(ids.toString(), "farero_app_stalkerware_package" in ids && "farero_app_stalkerware_cert" in ids)
+        assertTrue("a removed app is not flagged again", withIocs(e.copy(change = "removed")).isEmpty())
+    }
+
+    @Test fun feedListsFireWhenAFeedFillsThem() {
+        val feed = IocPack(lists = mapOf("farero_feed_domain" to IocPack.IocList("domain", mapOf("c2.example.com" to "X (My MISP)"))))
+        val e = FareroEvent(timestamp = "t", eventId = 1, tag = "DNS_QUERY", category = "network", deviceId = "d", dnsQuery = "a.c2.example.com")
+        assertTrue(withIocs(e).isEmpty())
+        assertEquals(listOf(SigmaMatcher.Hit("farero_dns_feed_domain", "high", "X (My MISP)")), withIocs(e, iocs.merge(feed)))
+    }
+
+    @Test fun hiddenAppWithAccessibilityFromTheScan() {
+        val e = FareroEvent(timestamp = "t", eventId = 1, tag = "APP_INVENTORY", category = "package", deviceId = "d",
+            change = "new", packageName = "com.unknown.helper", systemApp = false, launcherVisible = false,
+            accessibilityService = true, deviceAdmin = true)
+        assertEquals(setOf("farero_app_hidden_accessibility", "farero_app_sideloaded_admin"), withIocs(e).map { it.ruleId }.toSet())
     }
 
     @Test fun unknownSourcesFiresForBothRestrictionNames() {

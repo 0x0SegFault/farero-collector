@@ -70,6 +70,10 @@ data class ReportTexts(
             "farero_app_hidden_accessibility" -> R.string.rule_hidden_a11y_title
             "farero_app_sideloaded_admin" -> R.string.rule_sideloaded_admin_title
             "farero_posture_adb_enabled" -> R.string.rule_adb_enabled_title
+            "farero_dns_feed_domain", "farero_dns_feed_resolved_ip" -> R.string.rule_feed_domain_title
+            "farero_connect_feed_ip" -> R.string.rule_feed_ip_title
+            "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256" -> R.string.rule_feed_app_title
+            "farero_process_feed_apk" -> R.string.rule_feed_apk_title
             else -> null
         }
 
@@ -84,6 +88,9 @@ data class ReportTexts(
             "farero_app_hidden_accessibility" -> R.string.rule_hidden_a11y_advice
             "farero_app_sideloaded_admin" -> R.string.rule_sideloaded_admin_advice
             "farero_posture_adb_enabled" -> R.string.rule_adb_enabled_advice
+            "farero_dns_feed_domain", "farero_dns_feed_resolved_ip", "farero_connect_feed_ip",
+            "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256",
+            "farero_process_feed_apk" -> R.string.rule_feed_advice
             else -> null
         }
 

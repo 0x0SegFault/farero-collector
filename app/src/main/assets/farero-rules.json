@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "source_ref": "farero-detect@7c92df3",
+  "version": "0.2.0",
+  "source_ref": "farero-detect@c15791b",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -41,6 +41,204 @@
         "group_by": "device_id",
         "timespan_seconds": 300,
         "gte": 5
+      }
+    },
+    {
+      "id": "farero_pkg_install_stalkerware",
+      "level": "high",
+      "tag": "PACKAGE_INSTALLED",
+      "ioc": {
+        "package_name": {
+          "list": "farero_stalkerware_pkg",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_process_known_bad_apk",
+      "level": "high",
+      "tag": "APP_PROCESS_START",
+      "ioc": {
+        "apk_sha256": {
+          "list": "farero_known_bad_apk",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_dns_stalkerware_domain",
+      "level": "high",
+      "tag": "DNS_QUERY",
+      "ioc": {
+        "dns_query": {
+          "list": "farero_stalkerware_domain",
+          "match": "domain"
+        }
+      }
+    },
+    {
+      "id": "farero_connect_stalkerware_ip",
+      "level": "high",
+      "tag": "NETWORK_CONNECT",
+      "ioc": {
+        "dst_ip": {
+          "list": "farero_stalkerware_ip",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_stalkerware_package",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "package_name": {
+          "list": "farero_stalkerware_pkg",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_stalkerware_cert",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "signing_cert_sha1": {
+          "list": "farero_stalkerware_cert_sha1",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_hidden_accessibility",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "accessibility_service"
+      ],
+      "false": [
+        "launcher_visible",
+        "system_app"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_admin",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "device_admin"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_posture_adb_enabled",
+      "level": "low",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "adb_enabled"
+      ]
+    },
+    {
+      "id": "farero_dns_feed_domain",
+      "level": "high",
+      "tag": "DNS_QUERY",
+      "ioc": {
+        "dns_query": {
+          "list": "farero_feed_domain",
+          "match": "domain"
+        }
+      }
+    },
+    {
+      "id": "farero_connect_feed_ip",
+      "level": "high",
+      "tag": "NETWORK_CONNECT",
+      "ioc": {
+        "dst_ip": {
+          "list": "farero_feed_ip",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_dns_feed_resolved_ip",
+      "level": "high",
+      "tag": "DNS_QUERY",
+      "ioc": {
+        "resolved_ips": {
+          "list": "farero_feed_ip",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_feed_package",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "package_name": {
+          "list": "farero_feed_package",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_feed_cert_sha1",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "signing_cert_sha1": {
+          "list": "farero_feed_cert_sha1",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_feed_cert_sha256",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "signing_cert_sha256": {
+          "list": "farero_feed_cert_sha256",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_process_feed_apk",
+      "level": "high",
+      "tag": "APP_PROCESS_START",
+      "ioc": {
+        "apk_sha256": {
+          "list": "farero_feed_apk_sha256",
+          "match": "exact"
+        }
       }
     }
   ]

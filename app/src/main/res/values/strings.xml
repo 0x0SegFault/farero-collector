@@ -318,6 +318,12 @@
     <string name="feeds_kind_stix_help">A STIX 2.1 bundle, for example an OpenCTI export or an MVT indicator file (.stix2).</string>
     <string name="feeds_kind_plain_help">One indicator per line. Hosts-file lines and lines of the form value,name also work.</string>
 
+    <string name="rule_feed_domain_title">Contact with a server from your threat feed</string>
+    <string name="rule_feed_ip_title">Connection to an address from your threat feed</string>
+    <string name="rule_feed_app_title">App listed in your threat feed</string>
+    <string name="rule_feed_apk_title">App from your threat feed started</string>
+    <string name="rule_feed_advice">A feed you added lists this indicator. The name in brackets is the feed. Check the entry in that feed before you act, and talk to a support service if the phone may be watched.</string>
+
     <!-- Log sources -->
     <string name="sources_card_title">What Farero records</string>
     <string name="sources_card_help">Everything stays on this phone, encrypted, unless you set up a SIEM.</string>

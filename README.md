@@ -70,6 +70,12 @@ Also done: intro tour, encrypted backup and restore, tests and CI.
 ./gradlew assembleDebug     # build the debug APK
 ```
 
+## Data credits
+
+The app ships indicators from [Echap's stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators)
+(CC-BY 4.0), converted by farero-detect into `app/src/main/assets/farero-iocs.json`. The
+app shows this source in Settings, under threat-intel feeds.
+
 ## License
 
 EUPL-1.2.
