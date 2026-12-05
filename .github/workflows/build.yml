@@ -1,0 +1,64 @@
+name: Build & test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Workflows (including ones from forks) only get read access to the repository.
+permissions:
+  contents: read
+
+# A new push cancels the older run of the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Cancel older runs only on pull requests: a cancelled run on main shows as failing.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      # Refuses to run a tampered Gradle wrapper (supply-chain protection).
+      - uses: gradle/actions/wrapper-validation@v6
+      # Also caches the Gradle downloads and build cache between runs.
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Unit tests
+        run: ./gradlew :shared:jvmTest :app:testDebugUnitTest
+      - name: Lint
+        run: ./gradlew :app:lintDebug
+      - name: Build
+        run: ./gradlew :app:assembleDebug
+      # The merged manifest also holds permissions that libraries add (WorkManager,
+      # biometric). Any change here must also go in PRIVACY.md and the in-app list.
+      - name: Check permissions (must match PRIVACY.md)
+        run: |
+          scripts/list_permissions.sh app/build/outputs/apk/debug/app-debug.apk > found.txt
+          printf '%s\n' \
+            DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION \
+            android.permission.ACCESS_NETWORK_STATE \
+            android.permission.FOREGROUND_SERVICE \
+            android.permission.INTERNET \
+            android.permission.RECEIVE_BOOT_COMPLETED \
+            android.permission.USE_BIOMETRIC \
+            android.permission.USE_FINGERPRINT \
+            android.permission.WAKE_LOCK | sort > allowed.txt
+          diff allowed.txt found.txt || { echo "Permissions changed: update PRIVACY.md, the in-app list and this check"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            shared/build/reports/
+            shared/build/test-results/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: faro-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk

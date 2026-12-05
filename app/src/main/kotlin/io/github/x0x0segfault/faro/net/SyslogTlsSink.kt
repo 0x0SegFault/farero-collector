@@ -43,10 +43,14 @@ class SyslogTlsSink(private val config: SinkConfig) : Sink {
             }
             out.flush()
             SendResult.Ack
-        } catch (bad: javax.net.ssl.SSLPeerUnverifiedException) {
-            // Wrong host certificate: retrying will not fix it, and the config needs a fix.
-            SendResult.Fatal(bad.message ?: "server certificate does not match host")
+        } catch (auth: ProxyAuthException) {
+            SendResult.Blocked(auth.message ?: "proxy login refused")
         } catch (io: IOException) {
+            // Untrusted CA or host name mismatch: the server settings need a fix, so hold the
+            // whole queue (Blocked), never mark events failed. Other socket errors retry.
+            if (io.isCertificateProblem()) {
+                return@withContext SendResult.Blocked(io.message ?: "server certificate not accepted")
+            }
             SendResult.Retry(io.message ?: "syslog socket error")
         } catch (e: Exception) {
             SendResult.Retry(e.message ?: "syslog send failed")

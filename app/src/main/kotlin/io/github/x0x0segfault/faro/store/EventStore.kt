@@ -204,6 +204,89 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         return sb.toString()
     }
 
+    // --- backup / restore ---------------------------------------------------------
+
+    /** Every stored event, oldest first, for an encrypted backup. */
+    fun allEvents(): List<FaroEvent> {
+        val out = ArrayList<FaroEvent>()
+        db.query("SELECT json FROM events ORDER BY id ASC").use { c ->
+            while (c.moveToNext()) {
+                runCatching { json.decodeFromString(FaroEvent.serializer(), c.getString(0)) }
+                    .getOrNull()?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    /** Every alert, oldest first, for an encrypted backup. */
+    fun allAlerts(): List<AlertRow> = recentAlerts(Int.MAX_VALUE).reversed()
+
+    /**
+     * Adds events from a backup as already SENT and already matched, so they are never
+     * forwarded again and never flagged twice. An event that is already stored (same
+     * event_id, timestamp and tag) is skipped. Returns how many events were added.
+     */
+    fun importArchived(events: List<FaroEvent>): Int {
+        var added = 0
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            for (e in events) {
+                val exists = db.query(
+                    "SELECT 1 FROM events WHERE event_id = ? AND timestamp = ? AND tag = ? LIMIT 1",
+                    arrayOf<Any>(e.eventId, e.timestamp, e.tag),
+                ).use { it.moveToNext() }
+                if (exists) continue
+                val cv = ContentValues().apply {
+                    put("event_id", e.eventId)
+                    put("tag", e.tag)
+                    put("timestamp", e.timestamp)
+                    put("json", json.encodeToString(FaroEvent.serializer(), e))
+                    put("delivery_state", DeliveryState.SENT.name)
+                    put("attempts", 0)
+                    put("matched", 1)
+                    put("created_at", now)
+                }
+                db.insert("events", 0, cv)
+                added++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return added
+    }
+
+    /** Adds alerts from a backup, skipping ones already stored. Returns how many were added. */
+    fun importAlerts(alerts: List<BackupAlert>): Int {
+        var added = 0
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            for (a in alerts) {
+                val exists = db.query(
+                    "SELECT 1 FROM alerts WHERE rule_id = ? AND event_id = ? AND timestamp = ? LIMIT 1",
+                    arrayOf<Any>(a.ruleId, a.eventId, a.timestamp),
+                ).use { it.moveToNext() }
+                if (exists) continue
+                val cv = ContentValues().apply {
+                    put("rule_id", a.ruleId)
+                    put("level", a.level)
+                    put("event_id", a.eventId)
+                    put("tag", a.tag)
+                    put("timestamp", a.timestamp)
+                    put("created_at", now)
+                }
+                db.insert("alerts", 0, cv)
+                added++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return added
+    }
+
     // --- config (sink; tokens live only here, in the encrypted DB) ----------------
 
     fun saveSinkConfig(configJson: String) {
@@ -218,6 +301,24 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         db.query("SELECT value FROM config WHERE key = ?", arrayOf(SINK_KEY)).use { c ->
             if (c.moveToNext()) c.getString(0) else null
         }
+
+    /** Why forwarding is stopped (a configuration error), or null when it runs. */
+    fun forwardBlockedReason(): String? =
+        db.query("SELECT value FROM config WHERE key = ?", arrayOf(BLOCKED_KEY)).use { c ->
+            if (c.moveToNext()) c.getString(0) else null
+        }
+
+    fun setForwardBlocked(reason: String) {
+        val cv = ContentValues().apply {
+            put("key", BLOCKED_KEY)
+            put("value", reason.take(300))
+        }
+        db.insert("config", 5 /* CONFLICT_REPLACE */, cv)
+    }
+
+    fun clearForwardBlocked() {
+        db.execSQL("DELETE FROM config WHERE key = ?", arrayOf(BLOCKED_KEY))
+    }
 
     fun clearSinkConfig() {
         db.execSQL("DELETE FROM config WHERE key = ?", arrayOf(SINK_KEY))
@@ -245,6 +346,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
 
     companion object {
         private const val SINK_KEY = "sink"
+        private const val BLOCKED_KEY = "forward_blocked"
 
         val json = Json { encodeDefaults = false; explicitNulls = false; ignoreUnknownKeys = true }
 

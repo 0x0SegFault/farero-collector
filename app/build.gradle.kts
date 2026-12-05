@@ -54,6 +54,9 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.01.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
+    // Small core icon set only. Not icons-extended: release is not minified (reproducible
+    // builds), so the extended set would add many MB to the APK.
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.biometric:biometric:1.1.0")
@@ -72,4 +75,9 @@ dependencies {
 
     // SIEM forwarder (no Google transitive deps)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // JVM unit tests: a local HTTPS server, and test certificates made at run time.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
 }

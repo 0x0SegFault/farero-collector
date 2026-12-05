@@ -22,6 +22,8 @@ import java.io.IOException
  * Backpressure: HTTP 429/503 and other 5xx, plus any socket error, are retryable and keep
  * the batch unacked ([SendResult.Retry]). A 4xx (bad token/request) is [SendResult.Fatal].
  */
+private val CONFIG_ERRORS = setOf(401, 403, 404, 407)
+
 class HttpSink(
     private val config: SinkConfig,
     private val client: OkHttpClient = TlsFactory.okHttpClient(config),
@@ -49,13 +51,23 @@ class HttpSink(
             client.newCall(builder.build()).execute().use { resp ->
                 when {
                     resp.isSuccessful -> SendResult.Ack
-                    resp.code == 429 || resp.code == 503 || resp.code >= 500 ->
+                    // Temporary: rate limit, timeout, server trouble.
+                    resp.code == 408 || resp.code == 429 || resp.code >= 500 ->
                         SendResult.Retry("HTTP ${resp.code}")
+                    // Configuration: bad token, no rights, wrong endpoint, proxy login.
+                    resp.code in CONFIG_ERRORS -> SendResult.Blocked("HTTP ${resp.code}")
+                    // This batch only (bad request, too large): set it aside, go on.
                     else -> SendResult.Fatal("HTTP ${resp.code}")
                 }
             }
         } catch (io: IOException) {
-            SendResult.Retry(io.message ?: "HTTP socket error")
+            when {
+                io.isCertificateProblem() -> SendResult.Blocked(io.message ?: "server certificate not accepted")
+                // OkHttp's message when the proxy keeps refusing our credentials.
+                io.message?.contains("authenticate with proxy", ignoreCase = true) == true ->
+                    SendResult.Blocked("proxy login refused")
+                else -> SendResult.Retry(io.message ?: "HTTP socket error")
+            }
         }
     }
 }

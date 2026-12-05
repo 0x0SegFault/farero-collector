@@ -12,6 +12,11 @@ import androidx.core.content.edit
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("faro_settings", Context.MODE_PRIVATE)
 
+    /** The first-run tour was shown (or skipped). */
+    var introDone: Boolean
+        get() = prefs.getBoolean(INTRO, false)
+        set(v) = prefs.edit { putBoolean(INTRO, v) }
+
     var consentGiven: Boolean
         get() = prefs.getBoolean(CONSENT, false)
         set(v) = prefs.edit { putBoolean(CONSENT, v) }
@@ -27,6 +32,7 @@ class Settings(context: Context) {
         set(v) = prefs.edit { putBoolean(SECURE_SCREEN, v) }
 
     private companion object {
+        const val INTRO = "intro_done"
         const val CONSENT = "consent_given"
         const val APP_LOCK = "app_lock"
         const val SECURE_SCREEN = "secure_screen"

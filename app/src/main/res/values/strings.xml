@@ -32,6 +32,7 @@
     </plurals>
     <string name="status_forwarding_on">Forwarding is on.</string>
     <string name="status_forwarding_off">No server set. Events stay on this device.</string>
+    <string name="status_forwarding_blocked">Sending is stopped: %1$s. Events wait on this phone. Check the server settings.</string>
     <string name="status_latency">The log arrives in batches, minutes to hours late.</string>
 
     <!-- App lock card -->
@@ -85,6 +86,81 @@
     <string name="vpn_apply">Apply VPN setting</string>
     <string name="vpn_saved">VPN setting applied.</string>
     <string name="vpn_failed">Could not set the VPN: %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_name">FARO</string>
+    <string name="splash_skip">Skip</string>
+
+    <!-- Intro tour -->
+    <string name="intro_skip">Skip</string>
+    <string name="intro_close">Close</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_previous">Back</string>
+    <string name="intro_start">Start</string>
+    <string name="intro_what_title">Welcome to Faro</string>
+    <string name="intro_what_text">Faro watches the security log of this phone for signs of spyware and stalkerware. It is free and open source.</string>
+    <string name="intro_how_title">How Faro works</string>
+    <string name="intro_how_owner">Faro becomes the device owner. Only then can an app read the security log.</string>
+    <string name="intro_how_batches">Android sends the log in batches, minutes to hours late. Faro is not a live alarm.</string>
+    <string name="intro_how_rules">Rules flag what looks wrong: a new certificate authority, a changed boot state, many failed unlock attempts.</string>
+    <string name="intro_data_title">Your data stays yours</string>
+    <string name="intro_data_encrypted">Events stay on this phone, in an encrypted store.</string>
+    <string name="intro_data_stays">Nothing leaves the phone until you set up your own server.</string>
+    <string name="intro_data_no_account">No account. No ads. No tracking.</string>
+    <string name="intro_data_lock">App lock and screenshot blocking are on.</string>
+    <string name="intro_siem_title">Send to your SIEM</string>
+    <string name="intro_siem_text">Faro uses open standards, so it works with most SIEMs: syslog, Splunk, Elastic and more.</string>
+    <string name="intro_siem_tls">Every link uses TLS. You can pin your own certificate authority.</string>
+    <string name="intro_siem_routes">Optional proxy, Tor, always-on VPN and client certificate.</string>
+    <string name="intro_siem_backup">Encrypted backup of your settings and event log.</string>
+    <string name="intro_safety_title">If someone may watch your phone</string>
+    <string name="intro_safety_text">Removing spyware can warn the person who put it there. Talk to a support service before you act. Faro shows what it finds. You decide what to do.</string>
+    <string name="intro_safety_emergency">In danger now? Call your local emergency number.</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Backup and restore -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_help">A backup file holds your server settings, app settings and, if you want, the event log. It is encrypted with a password you choose. Without the password, nobody can open it.</string>
+    <string name="backup_make">Back up</string>
+    <string name="restore_pick">Restore</string>
+    <string name="backup_busy">Working… this takes a few seconds.</string>
+    <string name="backup_where_title">Where should the backup go?</string>
+    <string name="backup_where_intro">The file is encrypted before it leaves Faro.</string>
+    <string name="backup_to_app">Send to an app</string>
+    <string name="backup_to_app_hint">For example Proton Drive, Nextcloud or email.</string>
+    <string name="backup_to_file">Save as a file</string>
+    <string name="backup_to_file_hint">Choose a folder on this phone or a USB drive.</string>
+    <string name="backup_share_title">Send the backup to</string>
+    <string name="backup_password_title">Backup password</string>
+    <string name="backup_password_hint">Keep this password safe. Faro cannot recover it.</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_confirm">Repeat the password</string>
+    <plurals name="backup_password_short">
+        <item quantity="one">Use at least %d character.</item>
+        <item quantity="other">Use at least %d characters.</item>
+    </plurals>
+    <string name="backup_password_mismatch">The passwords are not the same.</string>
+    <string name="backup_include_events">Include the event log</string>
+    <string name="backup_go">Make backup</string>
+    <string name="backup_done">Backup saved.</string>
+    <string name="backup_failed">The backup could not be made.</string>
+    <string name="restore_title">Restore a backup</string>
+    <string name="restore_warning">This replaces the server and app settings. Events from the backup are added and are not sent again.</string>
+    <string name="restore_go">Restore</string>
+    <string name="restore_done">Restore done. Added events: %1$d, added flags: %2$d.</string>
+    <string name="restore_wrong_password">Wrong password, or the file is damaged.</string>
+    <string name="restore_not_backup">This file is not a Faro backup.</string>
+    <string name="restore_too_new">This backup is from a newer Faro. Update the app first.</string>
+    <string name="restore_failed">The backup could not be restored.</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_text">Free and open source (EUPL-1.2). No account, no tracking. Built by CabaneLab.</string>
+    <string name="about_tour">Show the tour again</string>
 
     <!-- Lists -->
     <string name="alerts_title">Flags</string>

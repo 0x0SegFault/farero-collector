@@ -45,6 +45,7 @@ object ProxyTunnel {
                 val line = readLine(input) ?: throw IOException("Proxy closed the connection")
                 if (line.isEmpty()) break
             }
+            if (code == 407) throw ProxyAuthException("Proxy login refused (HTTP 407)")
             if (code != 200) throw IOException("Proxy CONNECT refused: HTTP $code")
             return s
         } catch (e: Exception) {

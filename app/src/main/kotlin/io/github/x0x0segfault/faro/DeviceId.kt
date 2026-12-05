@@ -23,4 +23,13 @@ object DeviceId {
         prefs.edit(commit = true) { putString(KEY, id) } // stable id: write it before use
         return id
     }
+
+    /**
+     * Restores the id from a backup, so the SIEM sees one continuous device. Accepts only a
+     * UUID: a backup can never set a hardware id or any other value here.
+     */
+    fun restore(context: Context, id: String) {
+        val uuid = runCatching { UUID.fromString(id).toString() }.getOrNull() ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { putString(KEY, uuid) }
+    }
 }

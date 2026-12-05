@@ -14,3 +14,6 @@ keystore.properties
 # Editor / OS
 .idea/
 .DS_Store
+
+# Kotlin compiler caches
+.kotlin/

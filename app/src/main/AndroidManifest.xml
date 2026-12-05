@@ -40,6 +40,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Shares an encrypted backup file with an app the user picks (share menu). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.backups"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/backup_paths" />
+        </provider>
+
         <!--
           Device Owner receiver. Being Device Owner (set once via
           `adb shell dpm set-device-owner io.github.x0x0segfault.faro/.FaroAdminReceiver`

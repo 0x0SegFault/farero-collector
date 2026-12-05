@@ -29,6 +29,12 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 | `INTERNET` | Forward events to the SIEM you configure. **Off until you set up a sink.** Disclosed as the F-Droid `NonFreeNetwork` anti-feature. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm security logging and recover the pre-reboot log tail after a restart. |
 | `BIND_DEVICE_ADMIN` (receiver) | Required to be Device Owner, which is the only way to read security logs. |
+| `ACCESS_NETWORK_STATE` | Added by Android WorkManager: send only when a network is up. |
+| `FOREGROUND_SERVICE`, `WAKE_LOCK` | Added by Android WorkManager: finish a long send or collection run safely. |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | App lock: unlock with your fingerprint or screen lock. Faro never sees your fingerprint. |
+| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX: keeps internal app messages private to Faro. |
+
+CI fails if the app asks for a permission that is not in this list.
 
 ## Storage
 
@@ -37,4 +43,3 @@ database, its key wrapped by an Android Keystore key (StrongBox when available).
 from Android cloud backup (`allowBackup=false`). Optional exports are password-encrypted
 (PBKDF2-HMAC-SHA256 + AES-GCM). Tokens are never written to logs or exports.
 
-*(The encrypted store is being wired up; this file states the committed design.)*

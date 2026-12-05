@@ -21,6 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.x0x0segfault.faro.ui.BrandHeader
+import io.github.x0x0segfault.faro.ui.FaroTheme
+import io.github.x0x0segfault.faro.ui.Splash
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -51,19 +56,27 @@ class MainActivity : FragmentActivity() {
         unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: false
 
         setContent {
-            MaterialTheme {
-                if (unlocked) {
-                    AppRoot(vm)
-                } else {
-                    // Locked. Never a dead end: if the user dismissed the prompt, they can
-                    // open it again here instead of leaving and coming back.
-                    Column(
-                        Modifier.fillMaxSize().padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BrandHeader()
-                        Button(onClick = { authenticate() }) { Text(stringResource(R.string.unlock_title)) }
+            FaroTheme {
+                // Gives every screen the theme background (the tour and lock screens have no Scaffold).
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    // The lighthouse opening plays once per app start, on top of the lock or app.
+                    var splash by rememberSaveable { mutableStateOf(true) }
+                    Box {
+                        if (unlocked) {
+                            AppRoot(vm)
+                        } else {
+                            // Locked. Never a dead end: if the user dismissed the prompt, they
+                            // can open it again here instead of leaving and coming back.
+                            Column(
+                                Modifier.fillMaxSize().padding(24.dp),
+                                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                BrandHeader()
+                                Button(onClick = { authenticate() }) { Text(stringResource(R.string.unlock_title)) }
+                            }
+                        }
+                        if (splash) Splash { splash = false }
                     }
                 }
             }

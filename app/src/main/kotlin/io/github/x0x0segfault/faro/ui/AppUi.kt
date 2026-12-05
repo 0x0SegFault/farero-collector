@@ -45,6 +45,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.x0x0segfault.faro.LockGate
+import java.time.LocalDate
 import io.github.x0x0segfault.faro.R
 import io.github.x0x0segfault.faro.net.ProxyConfig
 import io.github.x0x0segfault.faro.net.ProxyType
@@ -56,12 +73,10 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun AppRoot(vm: FaroViewModel) {
     val state by vm.state.collectAsState()
-    MaterialTheme {
-        if (!state.consentGiven) {
-            ConsentScreen(onAccept = vm::giveConsent)
-        } else {
-            HomeScreen(vm, state)
-        }
+    when {
+        !state.introDone -> IntroScreen(onDone = vm::finishIntro)
+        !state.consentGiven -> ConsentScreen(onAccept = vm::giveConsent)
+        else -> MainScreen(vm, state)
     }
 }
 
@@ -71,6 +86,7 @@ private fun ConsentScreen(onAccept: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -104,45 +120,94 @@ fun BrandHeader() {
     }
 }
 
+private enum class Tab { HOME, SETTINGS }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(vm: FaroViewModel, state: FaroUiState) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { pad ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(pad)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { EnrollmentCard(state) }
-            item { StatusCard(state) }
-            item { SinkCard(vm, state) }
-            item { VpnCard(vm, state) }
-            item { LockCard(vm, state) }
-            item { Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.titleMedium) }
-            if (state.alerts.isEmpty()) {
-                item { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodySmall) }
-            } else {
-                items(state.alerts) { a ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text("${a.level.uppercase()} · ${a.ruleId}", style = MaterialTheme.typography.bodyMedium)
-                            Text("${a.tag} · ${a.timestamp}", style = MaterialTheme.typography.bodySmall)
-                        }
+private fun MainScreen(vm: FaroViewModel, state: FaroUiState) {
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    val snackbar = remember { SnackbarHostState() }
+    // Results of user actions (server saved, backup done, wrong password, ...) as a snackbar.
+    LaunchedEffect(state.message) {
+        val text = state.message ?: return@LaunchedEffect
+        vm.clearMessage()
+        snackbar.showSnackbar(text)
+    }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (tab == Tab.HOME) R.string.app_name else R.string.tab_settings)) },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = tab == Tab.HOME, onClick = { tab = Tab.HOME },
+                    icon = { Icon(Icons.Outlined.Home, null) },
+                    label = { Text(stringResource(R.string.tab_home)) },
+                )
+                NavigationBarItem(
+                    selected = tab == Tab.SETTINGS, onClick = { tab = Tab.SETTINGS },
+                    icon = { Icon(Icons.Outlined.Settings, null) },
+                    label = { Text(stringResource(R.string.tab_settings)) },
+                )
+            }
+        },
+    ) { pad ->
+        when (tab) {
+            Tab.HOME -> HomeTab(state, Modifier.padding(pad))
+            Tab.SETTINGS -> SettingsTab(vm, state, Modifier.padding(pad))
+        }
+    }
+}
+
+@Composable
+private fun SettingsTab(vm: FaroViewModel, state: FaroUiState, modifier: Modifier) {
+    LazyColumn(
+        modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 12.dp),
+    ) {
+        item { SinkCard(vm, state) }
+        item { VpnCard(vm, state) }
+        item { LockCard(vm, state) }
+        item { BackupCard(vm, state) }
+        item { AboutCard(state) }
+    }
+}
+
+@Composable
+private fun HomeTab(state: FaroUiState, modifier: Modifier) {
+    LazyColumn(
+        modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 12.dp),
+    ) {
+        item { EnrollmentCard(state) }
+        item { StatusCard(state) }
+        item { Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.titleMedium) }
+        if (state.alerts.isEmpty()) {
+            item { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodySmall) }
+        } else {
+            items(state.alerts) { a ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("${a.level.uppercase()} · ${a.ruleId}", style = MaterialTheme.typography.bodyMedium)
+                        Text("${a.tag} · ${a.timestamp}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
-            item { Text(stringResource(R.string.events_title), style = MaterialTheme.typography.titleMedium) }
-            if (state.events.isEmpty()) {
-                item { Text(stringResource(R.string.events_empty), style = MaterialTheme.typography.bodySmall) }
-            } else {
-                items(state.events) { e ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text("${e.tag} · ${e.deliveryState.name.lowercase()}", style = MaterialTheme.typography.bodyMedium)
-                        Text(e.timestamp, style = MaterialTheme.typography.bodySmall)
-                        HorizontalDivider()
-                    }
+        }
+        item { Text(stringResource(R.string.events_title), style = MaterialTheme.typography.titleMedium) }
+        if (state.events.isEmpty()) {
+            item { Text(stringResource(R.string.events_empty), style = MaterialTheme.typography.bodySmall) }
+        } else {
+            items(state.events) { e ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text("${e.tag} · ${e.deliveryState.name.lowercase()}", style = MaterialTheme.typography.bodyMedium)
+                    Text(e.timestamp, style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider()
                 }
             }
         }
@@ -175,8 +240,15 @@ private fun StatusCard(state: FaroUiState) {
                 pluralStringResource(R.plurals.status_events, total, total) + " · " +
                     pluralStringResource(R.plurals.status_waiting, pending, pending),
             )
-            val forwarding = if (state.sinkConfigured) R.string.status_forwarding_on else R.string.status_forwarding_off
-            Text(stringResource(forwarding), style = MaterialTheme.typography.bodySmall)
+            if (state.forwardBlocked != null) {
+                Text(
+                    stringResource(R.string.status_forwarding_blocked, state.forwardBlocked),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                val forwarding = if (state.sinkConfigured) R.string.status_forwarding_on else R.string.status_forwarding_off
+                Text(stringResource(forwarding), style = MaterialTheme.typography.bodySmall)
+            }
             Text(stringResource(R.string.status_latency), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -211,7 +283,7 @@ private fun SinkCard(vm: FaroViewModel, state: FaroUiState) {
             OutlinedButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.sink_hide else R.string.sink_edit))
             }
-            if (expanded) SinkForm(vm, state, onDone = { expanded = false })
+            if (expanded) SinkForm(vm, onDone = { expanded = false })
             if (state.sinkConfigured) {
                 OutlinedButton(onClick = { vm.clearSink() }) { Text(stringResource(R.string.sink_clear)) }
             }
@@ -220,7 +292,7 @@ private fun SinkCard(vm: FaroViewModel, state: FaroUiState) {
 }
 
 @Composable
-private fun SinkForm(vm: FaroViewModel, state: FaroUiState, onDone: () -> Unit) {
+private fun SinkForm(vm: FaroViewModel, onDone: () -> Unit) {
     var type by remember { mutableStateOf(SinkType.SYSLOG_TLS) }
     var format by remember { mutableStateOf(SinkFormat.SYSLOG_RFC5424) }
     var url by remember { mutableStateOf("") }
@@ -323,7 +395,6 @@ private fun SinkForm(vm: FaroViewModel, state: FaroUiState, onDone: () -> Unit) 
             }
         }
 
-        state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         Button(
             onClick = {
                 val config = SinkConfig(
@@ -383,4 +454,96 @@ private fun VpnCard(vm: FaroViewModel, state: FaroUiState) {
             }
         }
     }
+}
+
+/** What the password dialog is for. */
+private sealed interface PasswordFor {
+    data object Share : PasswordFor
+    data class File(val uri: Uri) : PasswordFor
+    data class Restore(val uri: Uri) : PasswordFor
+}
+
+@Composable
+private fun BackupCard(vm: FaroViewModel, state: FaroUiState) {
+    val context = LocalContext.current
+    var choose by remember { mutableStateOf(false) }
+    var passwordFor by remember { mutableStateOf<PasswordFor?>(null) }
+    val createFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) passwordFor = PasswordFor.File(uri)
+    }
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) passwordFor = PasswordFor.Restore(uri)
+    }
+    val shareUri by vm.shareBackupUri.collectAsState()
+    val shareTitle = stringResource(R.string.backup_share_title)
+    LaunchedEffect(shareUri) {
+        val uri = shareUri ?: return@LaunchedEffect
+        vm.shareBackupUri.value = null
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        LockGate.skipNextLock() // the share menu stops this activity; do not re-lock
+        context.startActivity(Intent.createChooser(send, shareTitle))
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.backup_help), style = MaterialTheme.typography.bodySmall)
+            if (state.busy) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.backup_busy), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !state.busy, onClick = { choose = true }) { Text(stringResource(R.string.backup_make)) }
+                OutlinedButton(enabled = !state.busy, onClick = {
+                    LockGate.skipNextLock()
+                    openFile.launch(arrayOf("application/octet-stream", "*/*"))
+                }) { Text(stringResource(R.string.restore_pick)) }
+            }
+        }
+    }
+
+    if (choose) {
+        BackupChoiceSheet(
+            onApp = { choose = false; passwordFor = PasswordFor.Share },
+            onFile = {
+                choose = false
+                LockGate.skipNextLock()
+                createFile.launch("faro-backup-${LocalDate.now()}.faro")
+            },
+            onDismiss = { choose = false },
+        )
+    }
+    passwordFor?.let { target ->
+        BackupPasswordDialog(
+            restore = target is PasswordFor.Restore,
+            onConfirm = { password, includeEvents ->
+                passwordFor = null
+                when (target) {
+                    PasswordFor.Share -> vm.shareBackup(password, includeEvents)
+                    is PasswordFor.File -> vm.backupToFile(target.uri, password, includeEvents)
+                    is PasswordFor.Restore -> vm.restoreFrom(target.uri, password)
+                }
+            },
+            onDismiss = { passwordFor = null },
+        )
+    }
+}
+
+@Composable
+private fun AboutCard(state: FaroUiState) {
+    var tour by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrandHeader()
+            Text(stringResource(R.string.about_version, state.appVersion), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { tour = true }) { Text(stringResource(R.string.about_tour)) }
+        }
+    }
+    if (tour) IntroDialog(onDismiss = { tour = false })
 }

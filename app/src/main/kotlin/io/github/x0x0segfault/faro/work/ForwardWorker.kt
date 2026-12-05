@@ -14,8 +14,10 @@ import kotlinx.coroutines.withContext
 /**
  * Drains the pending queue to the configured sink. At-least-once: a batch is marked SENT
  * only on an ack; a retryable failure returns [Result.retry] (WorkManager applies the
- * exponential backoff) and leaves the rows PENDING. A fatal refusal marks the batch FAILED
- * so it stops blocking the queue, but the row is kept for export, never silently dropped.
+ * exponential backoff) and leaves the rows PENDING. A refusal of one batch marks that batch
+ * FAILED so it stops blocking the queue (the rows are kept for export). A configuration
+ * error (bad token, untrusted certificate, ...) marks nothing: the queue waits, PENDING,
+ * until the user fixes the server settings.
  */
 class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -35,9 +37,19 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             if (batch.isEmpty()) break
             val ids = batch.map { it.rowId }
             when (val r = sink.send(batch.map { it.toEvent() })) {
-                is SendResult.Ack -> store.markSent(ids)
+                is SendResult.Ack -> {
+                    store.markSent(ids)
+                    store.clearForwardBlocked()
+                }
                 is SendResult.Retry -> { retryNeeded = true; break }
+                // Only this batch was refused: set it aside (kept), move on.
                 is SendResult.Fatal -> store.markFailed(ids)
+                // The settings are wrong: every batch would fail. Mark NOTHING, keep the whole
+                // queue pending, tell the user, and stop until the settings change.
+                is SendResult.Blocked -> {
+                    store.setForwardBlocked(r.reason)
+                    break
+                }
             }
         }
 

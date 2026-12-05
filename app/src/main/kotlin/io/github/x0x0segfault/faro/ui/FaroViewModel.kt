@@ -5,7 +5,15 @@ import android.app.Application
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
+import io.github.x0x0segfault.faro.crypto.NotABackupException
+import io.github.x0x0segfault.faro.crypto.WrongPasswordException
+import io.github.x0x0segfault.faro.store.Backup
+import io.github.x0x0segfault.faro.store.UnsupportedBackupException
+import java.io.File
+import java.time.LocalDate
 import androidx.lifecycle.viewModelScope
 import io.github.x0x0segfault.faro.FaroAdminReceiver
 import io.github.x0x0segfault.faro.R
@@ -16,6 +24,7 @@ import io.github.x0x0segfault.faro.store.EventStore
 import io.github.x0x0segfault.faro.store.FaroEventRow
 import io.github.x0x0segfault.faro.store.Settings
 import io.github.x0x0segfault.faro.vpn.AlwaysOnVpn
+import io.github.x0x0segfault.faro.work.Work
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +33,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class FaroUiState(
+    val introDone: Boolean = false,
     val consentGiven: Boolean = false,
+    /** A backup or restore is running (the PBKDF2 step takes a few seconds). */
+    val busy: Boolean = false,
+    val appVersion: String = "",
     val isDeviceOwner: Boolean = false,
     val appLock: Boolean = true,
     val secureScreen: Boolean = true,
@@ -35,6 +48,8 @@ data class FaroUiState(
     val events: List<FaroEventRow> = emptyList(),
     val vpnApps: List<AlwaysOnVpn.VpnApp> = emptyList(),
     val alwaysOnVpn: String? = null,
+    /** Why forwarding is stopped (bad token, untrusted certificate, ...), or null. */
+    val forwardBlocked: String? = null,
     /** Short result line for the last user action (e.g. why the VPN could not be set). */
     val message: String? = null,
 )
@@ -43,8 +58,98 @@ data class FaroUiState(
 class FaroViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = Settings(app)
-    private val _state = MutableStateFlow(FaroUiState(appLock = settings.appLock, secureScreen = settings.secureScreen))
+    // Read the first-run flags now, so the tour or consent does not flash for a returning user.
+    private val _state = MutableStateFlow(
+        FaroUiState(
+            introDone = settings.introDone,
+            consentGiven = settings.consentGiven,
+            appLock = settings.appLock,
+            secureScreen = settings.secureScreen,
+        ),
+    )
     val state: StateFlow<FaroUiState> = _state.asStateFlow()
+
+    /** A backup file ready for the share menu; the UI opens the chooser and clears it. */
+    val shareBackupUri = MutableStateFlow<Uri?>(null)
+
+    fun finishIntro() {
+        settings.introDone = true
+        _state.value = _state.value.copy(introDone = true)
+    }
+
+    /** Writes an encrypted backup to a file the user picked. */
+    fun backupToFile(uri: Uri, password: CharArray, includeEvents: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val blob = withContext(Dispatchers.IO) { Backup.export(ctx, password, includeEvents) }
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(blob) }
+                    ?: throw java.io.IOException("cannot open the file")
+            }
+            say(R.string.backup_done)
+        } catch (_: Exception) {
+            say(R.string.backup_failed)
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    /** Makes an encrypted backup in the private cache and offers it to the share menu. */
+    fun shareBackup(password: CharArray, includeEvents: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val blob = withContext(Dispatchers.IO) { Backup.export(ctx, password, includeEvents) }
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(ctx.cacheDir, "backups").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() } // keep only the newest
+                File(dir, "faro-backup-${LocalDate.now()}.faro").apply { writeBytes(blob) }
+            }
+            shareBackupUri.value = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
+        } catch (_: Exception) {
+            say(R.string.backup_failed)
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    /** Reads, decrypts and restores a backup file. */
+    fun restoreFrom(uri: Uri, password: CharArray) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val result = withContext(Dispatchers.IO) {
+                val blob = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw java.io.IOException("cannot open the file")
+                Backup.restore(ctx, Backup.read(blob, password))
+            }
+            _state.value = _state.value.copy(
+                message = ctx.getString(R.string.restore_done, result.events, result.alerts),
+            )
+            refresh()
+        } catch (_: WrongPasswordException) {
+            say(R.string.restore_wrong_password)
+        } catch (_: NotABackupException) {
+            say(R.string.restore_not_backup)
+        } catch (_: UnsupportedBackupException) {
+            say(R.string.restore_too_new)
+        } catch (_: Exception) {
+            say(R.string.restore_failed)
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    fun clearMessage() {
+        _state.value = _state.value.copy(message = null)
+    }
+
+    private fun say(id: Int) {
+        _state.value = _state.value.copy(message = getApplication<Application>().getString(id))
+    }
+
+    private fun busy(block: suspend () -> Unit) = viewModelScope.launch {
+        _state.value = _state.value.copy(busy = true)
+        try { block() } finally { _state.value = _state.value.copy(busy = false) }
+    }
 
     init { refresh() }
 
@@ -53,7 +158,12 @@ class FaroViewModel(app: Application) : AndroidViewModel(app) {
         val snapshot = withContext(Dispatchers.IO) {
             val store = EventStore.get(ctx)
             FaroUiState(
+                introDone = settings.introDone,
                 consentGiven = settings.consentGiven,
+                busy = _state.value.busy,
+                appVersion = runCatching {
+                    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+                }.getOrNull().orEmpty(),
                 isDeviceOwner = isDeviceOwner(ctx),
                 appLock = settings.appLock,
                 secureScreen = settings.secureScreen,
@@ -67,6 +177,7 @@ class FaroViewModel(app: Application) : AndroidViewModel(app) {
                 events = store.recentEvents(200),
                 vpnApps = AlwaysOnVpn.installedVpnApps(ctx),
                 alwaysOnVpn = AlwaysOnVpn.current(ctx),
+                forwardBlocked = store.forwardBlockedReason(),
                 message = _state.value.message,
             )
         }
@@ -114,8 +225,12 @@ class FaroViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (problem == null) {
             withContext(Dispatchers.IO) {
-                EventStore.get(ctx).saveSinkConfig(EventStore.json.encodeToString(SinkConfig.serializer(), config))
+                val store = EventStore.get(ctx)
+                store.saveSinkConfig(EventStore.json.encodeToString(SinkConfig.serializer(), config))
+                // New settings: lift a stop caused by the old ones and send the queue now.
+                store.clearForwardBlocked()
             }
+            Work.enqueueForward(ctx)
         }
         _state.value = _state.value.copy(message = problem ?: ctx.getString(R.string.sink_saved))
         refresh()

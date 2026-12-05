@@ -1,0 +1,43 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # Kotlin plugins and kotlinx libraries must move together. Separate pull requests
+      # each pass CI but leave a version mismatch.
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
+      # OkHttp and its test tools (MockWebServer, okhttp-tls) share one version.
+      okhttp:
+        patterns: ["com.squareup.okhttp3*"]
+      androidx:
+        patterns: ["androidx.*"]
+    ignore:
+      # These need Android Gradle plugin 9 (a planned migration, not an automatic update).
+      - dependency-name: "com.android.application"
+        versions: [">= 9.0.0"]
+      - dependency-name: "com.android.library"
+        versions: [">= 9.0.0"]
+      # Compose BOM 2026.11+ needs compileSdk 37 and AGP 9.1.
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">= 2026.11.01"]
+      - dependency-name: "androidx.core:*"
+        versions: [">= 1.19.0"]
+      - dependency-name: "androidx.lifecycle:*"
+        versions: [">= 2.11.0"]
+      # OkHttp 5 moves MockWebServer to a new package and API: a planned migration.
+      - dependency-name: "com.squareup.okhttp3:*"
+        update-types: ["version-update:semver-major"]
+      # Gradle 9.6+ removed an internal API that Android Gradle plugin 8 uses.
+      - dependency-name: "gradle-wrapper"
+        versions: [">= 9.6.0"]
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
