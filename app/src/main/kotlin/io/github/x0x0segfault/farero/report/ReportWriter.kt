@@ -23,6 +23,8 @@ object ReportWriter {
         period: ReportPeriod,
         events: List<FareroEvent>,
         alerts: List<AlertRow>,
+        /** All events of the period when [events] leaves out the network log; null = events.size. */
+        totalEvents: Long? = null,
     ): String {
         val summary = Findings.summarize(events, period.fromEpoch, period.toEpoch)
         val flags = alerts
@@ -43,7 +45,7 @@ object ReportWriter {
         line(texts.madeLine.format(madeAt.epochSecond.let { Instant.ofEpochSecond(it).toString() }))
 
         heading(texts.summaryHeading)
-        line(texts.summaryLine.format(summary.eventCount, flags.size, summary.timeline.size))
+        line(texts.summaryLine.format(totalEvents ?: summary.eventCount.toLong(), flags.size, summary.timeline.size))
 
         heading(texts.lookHeading)
         if (summary.counts.isEmpty()) {
@@ -61,7 +63,7 @@ object ReportWriter {
             line(texts.noFlags)
         } else {
             for (a in flags) {
-                line("${a.timestamp}  ${a.level.uppercase()}  ${texts.ruleTitle(a.ruleId)}")
+                line("${a.timestamp}  ${a.level.uppercase()}  ${texts.ruleTitle(a.ruleId)}" + (a.detail?.let { " ($it)" } ?: ""))
                 texts.ruleAdvice(a.ruleId).takeIf { it.isNotBlank() }?.let { line("  $it") }
             }
         }

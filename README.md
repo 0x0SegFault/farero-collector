@@ -43,6 +43,12 @@ Works today (builds, lint clean, unit-tested, runs on an AOSP emulator):
 
 - **Collection:** Device Owner `FareroAdminReceiver` enables security logging;
   `SecurityLogMapper` turns each `SecurityEvent` into the Farero event model.
+- **More log sources (Device Owner):** the network log (DNS lookups and TCP connections per
+  app), and a scan of installed apps (installer, signing certificate, accessibility, device
+  admin, keyboard, hidden icon), device settings and data use per app. Only changes are
+  recorded. See [docs/contract-v0.2.md](docs/contract-v0.2.md).
+- **IOC matching:** package names, signing certificates, domains (with subdomains) and IPs
+  from farero-detect, which includes Echap's stalkerware indicators (CC-BY 4.0).
 - **Encrypted store:** SQLCipher database, passphrase wrapped by an Android Keystore key.
   Events wait in a queue until a server confirms them (at-least-once delivery).
 - **On-device flags:** `SigmaMatcher` runs a small rule subset (`assets/farero-rules.json`).

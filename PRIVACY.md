@@ -12,6 +12,21 @@ read message bodies, files, contacts or media content. Some content-bearing fiel
 redacted by the OS on organization-owned profiles; farero-collector never tries to re-expand
 them.
 
+It also reads, each on by default and each with a switch in Settings:
+
+- **Network log** (Device Owner network logging): the host name of each DNS lookup, the
+  addresses returned, and the address and port of each TCP connection, with the app that
+  made it. Not the content of the traffic. Android shows that the network is monitored.
+  Kept on the phone for 30 days.
+- **App scan**: each installed app, who installed it, its signing certificate, the
+  sensitive permissions it asks for, and whether it has accessibility, device admin,
+  notification or keyboard access. Also device settings (USB debugging, developer options,
+  security patch, user certificates, screen lock set or not) and data use per app per day.
+  Only changes are recorded.
+
+Security, app and settings events are kept 365 days on the phone. With a SIEM, events that
+wait for delivery are kept until sent, up to a fixed limit, so the phone never fills up.
+
 ## What leaves the device
 
 Nothing, unless you configure a SIEM sink. Then only normalized events go to that **one
@@ -28,6 +43,7 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 |---|---|
 | `INTERNET` | Forward events to the SIEM you configure. **Off until you set up a sink.** Disclosed as the F-Droid `NonFreeNetwork` anti-feature. |
 | `POST_NOTIFICATIONS` | Alerts on the phone when a rule fires. Android asks you first. Discreet by default: no details, hidden on the lock screen. |
+| `QUERY_ALL_PACKAGES` | The app scan: see every installed app, its installer, signing certificate and powers (accessibility, device admin, keyboard). Stalkerware hides its icon, not its package. The list stays on the phone unless you set up a SIEM. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm security logging and recover the pre-reboot log tail after a restart. |
 | `BIND_DEVICE_ADMIN` (receiver) | Required to be Device Owner, which is the only way to read security logs. |
 | `ACCESS_NETWORK_STATE` | Added by Android WorkManager: send only when a network is up. |

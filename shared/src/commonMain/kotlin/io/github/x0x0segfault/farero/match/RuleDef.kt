@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
  * Compact on-device rule format. A build step in farero-detect converts the subset of
  * Sigma rules the device runs into `farero-rules.json` (a [RuleSet]); farero-detect stays
  * the single source of truth. This holds only the shapes those rules actually use:
- * field equality, in-list, negation, and a count-over-window correlation.
+ * field equality, in-list, negation, IOC lists, booleans, absent fields, string
+ * modifiers (endswith, startswith, contains) and a count-over-window correlation.
  */
 @Serializable
 data class RuleSet(
@@ -29,8 +30,25 @@ data class RuleDef(
     @SerialName("in") val inList: Map<String, List<String>> = emptyMap(),
     /** field != value (all must hold). */
     @SerialName("not") val notEquals: Map<String, String> = emptyMap(),
+    /** field matches an IOC list of the [IocPack] (all must hold). */
+    val ioc: Map<String, IocRef> = emptyMap(),
+    /** fields that must be boolean true / false / absent. */
+    @SerialName("true") val isTrue: List<String> = emptyList(),
+    @SerialName("false") val isFalse: List<String> = emptyList(),
+    @SerialName("null") val isNull: List<String> = emptyList(),
+    /** field ends with / starts with / contains any of the strings (case-insensitive; all fields must hold). */
+    val endswith: Map<String, List<String>> = emptyMap(),
+    val startswith: Map<String, List<String>> = emptyMap(),
+    val contains: Map<String, List<String>> = emptyMap(),
     /** When present, this is a count-over-window correlation on the base selection. */
     val correlation: Correlation? = null,
+)
+
+@Serializable
+data class IocRef(
+    val list: String,
+    /** `exact`, or `domain`: equal to an entry or a subdomain of it. */
+    val match: String = "exact",
 )
 
 @Serializable

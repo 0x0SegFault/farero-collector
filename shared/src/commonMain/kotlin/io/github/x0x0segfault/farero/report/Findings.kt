@@ -54,6 +54,8 @@ object Findings {
         "MEDIA_MOUNT" -> Signal.USB_STORAGE
         "CERT_AUTHORITY_INSTALLED" -> if (e.outcome == "success") Signal.NEW_CA else null
         "PACKAGE_INSTALLED" -> Signal.NEW_APP
+        // The app scan sees installs on every Android version; system updates are routine.
+        "APP_INVENTORY" -> if (e.change == "new" && e.systemApp != true) Signal.NEW_APP else null
         "PASSWORD_CHANGED" -> Signal.PASSWORD_CHANGED
         "USER_RESTRICTION_REMOVED" -> Signal.RESTRICTION_REMOVED
         "LOGGING_STOPPED", "LOG_BUFFER_SIZE_CRITICAL" -> Signal.LOGGING_GAP
@@ -70,6 +72,7 @@ object Findings {
         "MEDIA_MOUNT" -> listOfNotNull(e.mountPoint, e.volumeLabel?.takeIf { it.isNotBlank() }).joinToString(" ").ifBlank { null }
         "CERT_AUTHORITY_INSTALLED" -> e.certSubject
         "PACKAGE_INSTALLED" -> e.packageName
+        "APP_INVENTORY" -> listOfNotNull(e.appLabel, e.packageName?.let { "($it)" }).joinToString(" ").ifBlank { null }
         "USER_RESTRICTION_REMOVED" -> e.restriction
         "KEY_INTEGRITY_VIOLATION" -> e.keyAlias
         else -> null

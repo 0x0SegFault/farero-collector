@@ -42,6 +42,8 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val hits = evaluate(store, events, firstNewRowId = rowIds.minOrNull() ?: Long.MAX_VALUE)
             // People without a SIEM still learn about a flag: one notice per batch.
             Alerts.post(applicationContext, hits, Settings(applicationContext).alertMode)
+            // An install or removal in the security log: read the app list now, not in 6 hours.
+            if (events.any { it.tag.startsWith("PACKAGE_") }) Work.scanNow(applicationContext)
         }
         runCatching { file.delete() }
 
@@ -56,7 +58,7 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     }
 
     private fun evaluate(store: EventStore, events: List<FareroEvent>, firstNewRowId: Long): List<SigmaMatcher.Hit> {
-        val matcher = SigmaMatcher(Rules.load(applicationContext))
+        val matcher = Rules.matcher(applicationContext)
         val timed = events.map { it to epoch(it) }.sortedBy { it.second }
 
         // Warm up the correlation windows with the end of the previous batch, so a burst

@@ -66,7 +66,55 @@ data class FareroEvent(
     // system
     @SerialName("verified_boot_state") val verifiedBootState: String? = null,
     @SerialName("verity_mode") val verityMode: String? = null,
+
+    // network_log: DNS_QUERY, NETWORK_CONNECT
+    @SerialName("dns_query") val dnsQuery: String? = null,
+    @SerialName("resolved_ips") val resolvedIps: List<String>? = null,
+    @SerialName("resolved_count") val resolvedCount: Int? = null,
+    @SerialName("dst_ip") val dstIp: String? = null,
+    @SerialName("dst_port") val dstPort: Int? = null,
+
+    // app_inventory: APP_INVENTORY
+    val change: String? = null,
+    @SerialName("app_label") val appLabel: String? = null,
+    @SerialName("installer_package") val installerPackage: String? = null,
+    @SerialName("signing_cert_sha1") val signingCertSha1: String? = null,
+    @SerialName("signing_cert_sha256") val signingCertSha256: String? = null,
+    @SerialName("first_install_time") val firstInstallTime: String? = null,
+    @SerialName("system_app") val systemApp: Boolean? = null,
+    @SerialName("launcher_visible") val launcherVisible: Boolean? = null,
+    @SerialName("accessibility_service") val accessibilityService: Boolean? = null,
+    @SerialName("device_admin") val deviceAdmin: Boolean? = null,
+    @SerialName("notification_listener") val notificationListener: Boolean? = null,
+    @SerialName("input_method") val inputMethod: Boolean? = null,
+    val permissions: List<String>? = null,
+
+    // net_stats: APP_DATA_USAGE
+    @SerialName("network_type") val networkType: String? = null,
+    @SerialName("rx_bytes") val rxBytes: Long? = null,
+    @SerialName("tx_bytes") val txBytes: Long? = null,
+    @SerialName("period_start") val periodStart: String? = null,
+    @SerialName("period_end") val periodEnd: String? = null,
+
+    // posture: DEVICE_POSTURE
+    @SerialName("adb_enabled") val adbEnabled: Boolean? = null,
+    @SerialName("developer_options") val developerOptions: Boolean? = null,
+    @SerialName("security_patch") val securityPatch: String? = null,
+    @SerialName("user_ca_count") val userCaCount: Int? = null,
+    @SerialName("auto_time") val autoTime: Boolean? = null,
+    @SerialName("lock_secure") val lockSecure: Boolean? = null,
 ) {
+    /**
+     * Every value of a field, for matching: the elements of a list field, or the single
+     * value. A rule on a list field (for example `resolved_ips`) matches when any element
+     * matches, as in Sigma.
+     */
+    fun values(name: String): List<String> = when (name) {
+        "resolved_ips" -> resolvedIps.orEmpty()
+        "permissions" -> permissions.orEmpty()
+        else -> listOfNotNull(field(name))
+    }
+
     /**
      * Value of a field by its event-model (snake_case) name, as a string, for the
      * matcher. Returns null when the field is absent. The matcher only does string
@@ -104,6 +152,35 @@ data class FareroEvent(
         "volume_label" -> volumeLabel
         "verified_boot_state" -> verifiedBootState
         "verity_mode" -> verityMode
+        "dns_query" -> dnsQuery
+        "resolved_ips" -> resolvedIps?.joinToString(",")
+        "resolved_count" -> resolvedCount?.toString()
+        "dst_ip" -> dstIp
+        "dst_port" -> dstPort?.toString()
+        "change" -> change
+        "app_label" -> appLabel
+        "installer_package" -> installerPackage
+        "signing_cert_sha1" -> signingCertSha1
+        "signing_cert_sha256" -> signingCertSha256
+        "first_install_time" -> firstInstallTime
+        "system_app" -> systemApp?.toString()
+        "launcher_visible" -> launcherVisible?.toString()
+        "accessibility_service" -> accessibilityService?.toString()
+        "device_admin" -> deviceAdmin?.toString()
+        "notification_listener" -> notificationListener?.toString()
+        "input_method" -> inputMethod?.toString()
+        "permissions" -> permissions?.joinToString(",")
+        "network_type" -> networkType
+        "rx_bytes" -> rxBytes?.toString()
+        "tx_bytes" -> txBytes?.toString()
+        "period_start" -> periodStart
+        "period_end" -> periodEnd
+        "adb_enabled" -> adbEnabled?.toString()
+        "developer_options" -> developerOptions?.toString()
+        "security_patch" -> securityPatch
+        "user_ca_count" -> userCaCount?.toString()
+        "auto_time" -> autoTime?.toString()
+        "lock_secure" -> lockSecure?.toString()
         else -> null
     }
 }

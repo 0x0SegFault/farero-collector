@@ -17,6 +17,7 @@ import java.time.LocalDate
 import androidx.lifecycle.viewModelScope
 import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.net.TlsFactory
 import io.github.x0x0segfault.farero.store.AlertRow
@@ -60,6 +61,10 @@ data class FareroUiState(
     val alertMode: AlertMode = AlertMode.DISCREET,
     /** Android lets the app show notices (Android 13+ asks the user). */
     val alertsAllowed: Boolean = false,
+    /** Network logging wanted (setting) and really on (Android). */
+    val networkLogging: Boolean = true,
+    val networkLogOn: Boolean = false,
+    val appScan: Boolean = true,
     /** Short result line for the last user action (e.g. why the VPN could not be set). */
     val message: String? = null,
 )
@@ -157,22 +162,28 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     /** A report or log file ready for the share menu: the file and its MIME type. */
     val shareFile = MutableStateFlow<Pair<Uri, String>?>(null)
 
-    /** The readable report, or the raw NDJSON log, for [period]. */
-    private fun reportText(period: ReportPeriod, raw: Boolean): String {
+    /**
+     * Writes the readable report, or the raw NDJSON log, for [period]. The report reads the
+     * period without the network log (counted only); the raw log is streamed.
+     */
+    private fun writeReport(period: ReportPeriod, raw: Boolean, out: java.io.Writer) {
         val ctx = getApplication<Application>()
         val store = EventStore.get(ctx)
-        val events = store.allEvents()
         if (raw) {
-            return ReportWriter.rawNdjson(events, period) { EventStore.json.encodeToString(FareroEvent.serializer(), it) }
+            store.writeNdjsonBetween(period.fromEpoch, period.toEpoch, out)
+            return
         }
         val version = _state.value.appVersion.ifBlank { "?" }
-        return ReportWriter.write(
-            texts = ReportTexts.fromResources(ctx, version),
-            deviceId = DeviceId.get(ctx),
-            madeAt = java.time.Instant.now(),
-            period = period,
-            events = events,
-            alerts = store.allAlerts(),
+        out.write(
+            ReportWriter.write(
+                texts = ReportTexts.fromResources(ctx, version),
+                deviceId = DeviceId.get(ctx),
+                madeAt = java.time.Instant.now(),
+                period = period,
+                events = store.eventsBetweenExceptNetwork(period.fromEpoch, period.toEpoch),
+                alerts = store.alertsBetween(period.fromEpoch, period.toEpoch),
+                totalEvents = store.countBetween(period.fromEpoch, period.toEpoch),
+            ),
         )
     }
 
@@ -185,8 +196,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         try {
             withContext(Dispatchers.IO) {
-                val text = reportText(period, raw)
-                ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                ctx.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use { writeReport(period, raw, it) }
                     ?: throw java.io.IOException("cannot open the file")
             }
             say(if (raw) R.string.report_log_saved else R.string.report_saved)
@@ -202,7 +212,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
             val file = withContext(Dispatchers.IO) {
                 val dir = File(ctx.cacheDir, "reports").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() } // keep only the newest
-                File(dir, reportFileName(raw)).apply { writeText(reportText(period, raw)) }
+                File(dir, reportFileName(raw)).apply { bufferedWriter(Charsets.UTF_8).use { writeReport(period, raw, it) } }
             }
             val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
             shareFile.value = uri to (if (raw) "application/x-ndjson" else "text/plain")
@@ -253,10 +263,32 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 forwardBlocked = store.forwardBlockedReason(),
                 alertMode = settings.alertMode,
                 alertsAllowed = Alerts.allowed(ctx),
+                networkLogging = settings.networkLogging,
+                networkLogOn = Logging.apply(ctx).networkLog,
+                appScan = settings.appScan,
                 message = _state.value.message,
             )
         }
         _state.value = snapshot
+    }
+
+    fun setNetworkLogging(on: Boolean) {
+        settings.networkLogging = on
+        refresh() // applies it through Logging.apply
+    }
+
+    fun setAppScan(on: Boolean) {
+        settings.appScan = on
+        if (on) scanNow() else refresh()
+    }
+
+    /** Reads the apps, settings and data use now; results arrive as events. */
+    fun scanNow() {
+        val ctx = getApplication<Application>()
+        Work.schedulePeriodicScan(ctx)
+        Work.scanNow(ctx)
+        say(R.string.sources_scan_started)
+        refresh()
     }
 
     /** Sets or clears ([packageName] null) the Device Owner always-on VPN. */

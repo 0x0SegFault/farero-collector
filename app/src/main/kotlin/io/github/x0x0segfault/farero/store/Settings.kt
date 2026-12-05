@@ -22,6 +22,30 @@ class Settings(context: Context) {
             .getOrDefault(AlertMode.DISCREET)
         set(v) = prefs.edit { putString(ALERTS, v.name) }
 
+    /**
+     * Network logging (Device Owner): every DNS lookup and TCP connection, per app. ON by
+     * default: it is the best trace of spyware that calls home. Stays on the phone unless
+     * you set up a SIEM; kept [networkRetainDays] days.
+     */
+    var networkLogging: Boolean
+        get() = prefs.getBoolean(NET_LOG, true)
+        set(v) = prefs.edit { putBoolean(NET_LOG, v) }
+
+    /** Scan of installed apps, device settings and data use per app. ON by default. */
+    var appScan: Boolean
+        get() = prefs.getBoolean(APP_SCAN, true)
+        set(v) = prefs.edit { putBoolean(APP_SCAN, v) }
+
+    /** Days the phone keeps security, app and settings events. */
+    var retainDays: Int
+        get() = prefs.getInt(RETAIN, 365)
+        set(v) = prefs.edit { putInt(RETAIN, v) }
+
+    /** Days the phone keeps network and data-use events (they are many). */
+    var networkRetainDays: Int
+        get() = prefs.getInt(NET_RETAIN, 30)
+        set(v) = prefs.edit { putInt(NET_RETAIN, v) }
+
     /** The first-run tour was shown (or skipped). */
     var introDone: Boolean
         get() = prefs.getBoolean(INTRO, false)
@@ -43,6 +67,10 @@ class Settings(context: Context) {
 
     private companion object {
         const val ALERTS = "alert_mode"
+        const val NET_LOG = "network_logging"
+        const val APP_SCAN = "app_scan"
+        const val RETAIN = "retain_days"
+        const val NET_RETAIN = "network_retain_days"
         const val INTRO = "intro_done"
         const val CONSENT = "consent_given"
         const val APP_LOCK = "app_lock"

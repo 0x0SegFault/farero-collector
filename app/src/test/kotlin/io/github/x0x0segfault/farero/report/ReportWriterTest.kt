@@ -63,6 +63,13 @@ class ReportWriterTest {
         assertFalse("no timeline heading without notable events", r.contains("TIMELINE"))
     }
 
+    @Test fun flagNamesTheFamilyAndCountsTheNetworkLog() {
+        val dnsFlag = AlertRow(3, "r3", "high", 9, "DNS_QUERY", "2026-11-20T10:30:00Z", 0, detail = "TheTruthSpy")
+        val r = ReportWriter.write(texts, "d", made, nov20, events, alerts + dnsFlag, totalEvents = 5000)
+        assertTrue(r, r.contains("title:r3 (TheTruthSpy)"))
+        assertTrue(r, r.contains("5000 events, 2 flags"))
+    }
+
     @Test fun rawLogKeepsThePeriodOneLinePerEvent() {
         val raw = ReportWriter.rawNdjson(events, nov20) { "{\"tag\":\"${it.tag}\"}" }
         assertEquals(listOf("OS_STARTUP", "ADB_SHELL_CMD", "APP_PROCESS_START").map { "{\"tag\":\"$it\"}" }, raw.trimEnd().lines())

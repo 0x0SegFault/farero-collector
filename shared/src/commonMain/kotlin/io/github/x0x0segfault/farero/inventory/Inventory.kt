@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: EUPL-1.2
+package io.github.x0x0segfault.farero.inventory
+
+import io.github.x0x0segfault.farero.model.FareroEvent
+import kotlinx.serialization.Serializable
+
+/** What the collector reads about one installed app. Also its stored fingerprint. */
+@Serializable
+data class AppInfo(
+    val packageName: String,
+    val label: String? = null,
+    val versionCode: Long? = null,
+    val installer: String? = null,
+    val certSha1: String? = null,
+    val certSha256: String? = null,
+    val firstInstallTime: String? = null,
+    val systemApp: Boolean = false,
+    val launcherVisible: Boolean = true,
+    val accessibilityService: Boolean = false,
+    val deviceAdmin: Boolean = false,
+    val notificationListener: Boolean? = null,
+    val inputMethod: Boolean = false,
+    val permissions: List<String> = emptyList(),
+)
+
+/** The device settings snapshot. */
+@Serializable
+data class Posture(
+    val adbEnabled: Boolean,
+    val developerOptions: Boolean,
+    val securityPatch: String?,
+    val userCaCount: Int?,
+    val autoTime: Boolean,
+    val lockSecure: Boolean,
+)
+
+/**
+ * Turns scans into events. Only changes become events, so a phone with 300 apps does not
+ * send 300 events a day: the first scan sends a `baseline` per app, later scans send `new`,
+ * `changed` and `removed`. A label change alone is not a change (it follows the language).
+ */
+object Inventory {
+
+    fun diff(
+        previous: Map<String, AppInfo>?,
+        current: List<AppInfo>,
+        deviceId: String,
+        timestamp: String,
+        firstEventId: Long,
+    ): List<FareroEvent> {
+        val out = ArrayList<FareroEvent>()
+        var id = firstEventId
+        val now = current.associateBy { it.packageName }
+        for (app in current.sortedBy { it.packageName }) {
+            val before = previous?.get(app.packageName)
+            val change = when {
+                previous == null -> "baseline"
+                before == null -> "new"
+                before.copy(label = null) != app.copy(label = null) -> "changed"
+                else -> null
+            } ?: continue
+            out += event(app, change, deviceId, timestamp, id++)
+        }
+        previous?.values?.filter { it.packageName !in now }?.sortedBy { it.packageName }?.forEach {
+            out += event(it, "removed", deviceId, timestamp, id++)
+        }
+        return out
+    }
+
+    fun event(app: AppInfo, change: String, deviceId: String, timestamp: String, eventId: Long) = FareroEvent(
+        timestamp = timestamp, eventId = eventId, tag = "APP_INVENTORY", category = "package",
+        source = "app_inventory", deviceId = deviceId,
+        change = change, packageName = app.packageName, appLabel = app.label, versionCode = app.versionCode,
+        installerPackage = app.installer, signingCertSha1 = app.certSha1, signingCertSha256 = app.certSha256,
+        firstInstallTime = app.firstInstallTime, systemApp = app.systemApp, launcherVisible = app.launcherVisible,
+        accessibilityService = app.accessibilityService, deviceAdmin = app.deviceAdmin,
+        notificationListener = app.notificationListener, inputMethod = app.inputMethod,
+        permissions = app.permissions.ifEmpty { null },
+    )
+
+    /** A posture event when the settings changed since [previous] (or on the first scan). */
+    fun postureEvent(previous: Posture?, current: Posture, deviceId: String, timestamp: String, eventId: Long): FareroEvent? {
+        if (previous == current) return null
+        return FareroEvent(
+            timestamp = timestamp, eventId = eventId, tag = "DEVICE_POSTURE", category = "system",
+            source = "posture", deviceId = deviceId,
+            adbEnabled = current.adbEnabled, developerOptions = current.developerOptions,
+            securityPatch = current.securityPatch, userCaCount = current.userCaCount,
+            autoTime = current.autoTime, lockSecure = current.lockSecure,
+        )
+    }
+
+    /** Sensitive permissions worth showing, by their short name. */
+    val SENSITIVE = setOf(
+        "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION", "READ_CALL_LOG", "READ_CONTACTS", "READ_PHONE_STATE",
+        "PROCESS_OUTGOING_CALLS", "REQUEST_INSTALL_PACKAGES", "SYSTEM_ALERT_WINDOW",
+        "BIND_ACCESSIBILITY_SERVICE", "BIND_NOTIFICATION_LISTENER_SERVICE", "BIND_DEVICE_ADMIN",
+        "QUERY_ALL_PACKAGES", "PACKAGE_USAGE_STATS", "MANAGE_EXTERNAL_STORAGE", "READ_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "BODY_SENSORS", "RECEIVE_BOOT_COMPLETED",
+    )
+
+    /** "android.permission.READ_SMS" -> "READ_SMS" when sensitive, else null. */
+    fun shortSensitive(permission: String): String? =
+        permission.substringAfterLast('.').takeIf { permission.startsWith("android.permission.") && it in SENSITIVE }
+}

@@ -5,9 +5,11 @@ import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.Data
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import io.github.x0x0segfault.farero.model.FareroEvent
 import io.github.x0x0segfault.farero.store.EventStore
@@ -24,6 +26,8 @@ object Work {
     const val FORWARD_WORK = "farero_forward"
     private const val COLLECT_WORK = "farero_collect"
     private const val HANDOFF_DIR = "handoff"
+    private const val SCAN_PERIODIC = "farero_scan_periodic"
+    private const val SCAN_NOW = "farero_scan_now"
 
     /** Write the mapped events to a private file and enqueue [CollectWorker]. */
     fun enqueueCollect(context: Context, events: List<FareroEvent>) {
@@ -41,6 +45,19 @@ object Work {
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(COLLECT_WORK + file.name, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
+    /** The scan every 6 hours (apps, settings, data use, retention). Kept if already planned. */
+    fun schedulePeriodicScan(context: Context) {
+        val request = PeriodicWorkRequestBuilder<ScanWorker>(6, TimeUnit.HOURS).build()
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(SCAN_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    /** One scan now, for example after an app was installed or when the user asks. */
+    fun scanNow(context: Context) {
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(SCAN_NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ScanWorker>().build())
     }
 
     /** Enqueue a single forward pass. No-op schedule if no sink is configured. */

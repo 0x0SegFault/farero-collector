@@ -37,6 +37,8 @@ data class AlertRow(
     val tag: String,
     val timestamp: String,
     val createdAt: Long,
+    /** What matched, for example the stalkerware family of an IOC hit. */
+    val detail: String? = null,
 )
 
 /**
@@ -63,6 +65,8 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
                     put("event_id", e.eventId)
                     put("tag", e.tag)
                     put("timestamp", e.timestamp)
+                    put("event_time", epochOf(e.timestamp))
+                    put("source", e.source)
                     put("json", json.encodeToString(FareroEvent.serializer(), e))
                     put("delivery_state", DeliveryState.PENDING.name)
                     put("attempts", 0)
@@ -153,6 +157,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
             put("tag", event.tag)
             put("timestamp", event.timestamp)
             put("created_at", System.currentTimeMillis())
+            put("detail", hit.detail)
         }
         db.insert("alerts", 0, cv)
     }
@@ -160,7 +165,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
     fun recentAlerts(limit: Int): List<AlertRow> {
         val rows = ArrayList<AlertRow>()
         db.query(
-            "SELECT id, rule_id, level, event_id, tag, timestamp, created_at " +
+            "SELECT id, rule_id, level, event_id, tag, timestamp, created_at, detail " +
                 "FROM alerts ORDER BY id DESC LIMIT ?",
             arrayOf(limit),
         ).use { c ->
@@ -169,7 +174,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
                     AlertRow(
                         rowId = c.getLong(0), ruleId = c.getString(1), level = c.getString(2),
                         eventId = c.getLong(3), tag = c.getString(4), timestamp = c.getString(5),
-                        createdAt = c.getLong(6),
+                        createdAt = c.getLong(6), detail = if (c.isNull(7)) null else c.getString(7),
                     ),
                 )
             }
@@ -225,6 +230,98 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         return out
     }
 
+    /**
+     * Events whose event time is inside [fromEpoch]..[toEpoch] (seconds, inclusive, null =
+     * open), oldest first, at most [limit]. For reports and hunting: it reads only the
+     * period, not the whole log.
+     */
+    fun eventsBetween(fromEpoch: Long?, toEpoch: Long?, limit: Int = Int.MAX_VALUE, tags: Set<String>? = null): List<FareroEvent> {
+        val where = StringBuilder("event_time IS NOT NULL")
+        val args = ArrayList<Any>()
+        if (fromEpoch != null) { where.append(" AND event_time >= ?"); args.add(fromEpoch) }
+        if (toEpoch != null) { where.append(" AND event_time <= ?"); args.add(toEpoch) }
+        if (!tags.isNullOrEmpty()) { where.append(" AND tag IN (${tags.joinToString(",") { "?" }})"); args.addAll(tags) }
+        args.add(limit)
+        val out = ArrayList<FareroEvent>()
+        db.query("SELECT json FROM events WHERE $where ORDER BY event_time ASC, id ASC LIMIT ?", args.toTypedArray()).use { c ->
+            while (c.moveToNext()) {
+                runCatching { json.decodeFromString(FareroEvent.serializer(), c.getString(0)) }.getOrNull()?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    /** How many events are inside the period (all sources). */
+    fun countBetween(fromEpoch: Long?, toEpoch: Long?): Long {
+        val where = StringBuilder("event_time IS NOT NULL")
+        val args = ArrayList<Any>()
+        if (fromEpoch != null) { where.append(" AND event_time >= ?"); args.add(fromEpoch) }
+        if (toEpoch != null) { where.append(" AND event_time <= ?"); args.add(toEpoch) }
+        return db.query("SELECT COUNT(*) FROM events WHERE $where", args.toTypedArray()).use { c ->
+            if (c.moveToNext()) c.getLong(0) else 0L
+        }
+    }
+
+    /** Events of the period except the high-volume network sources, oldest first. */
+    fun eventsBetweenExceptNetwork(fromEpoch: Long?, toEpoch: Long?): List<FareroEvent> {
+        val where = StringBuilder("event_time IS NOT NULL AND (source IS NULL OR source NOT IN ('network_log','net_stats'))")
+        val args = ArrayList<Any>()
+        if (fromEpoch != null) { where.append(" AND event_time >= ?"); args.add(fromEpoch) }
+        if (toEpoch != null) { where.append(" AND event_time <= ?"); args.add(toEpoch) }
+        val out = ArrayList<FareroEvent>()
+        db.query("SELECT json FROM events WHERE $where ORDER BY event_time ASC, id ASC", args.toTypedArray()).use { c ->
+            while (c.moveToNext()) {
+                runCatching { json.decodeFromString(FareroEvent.serializer(), c.getString(0)) }.getOrNull()?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    /** Streams the period as NDJSON (one stored JSON event per line) without loading it all. */
+    fun writeNdjsonBetween(fromEpoch: Long?, toEpoch: Long?, out: java.io.Writer) {
+        val where = StringBuilder("event_time IS NOT NULL")
+        val args = ArrayList<Any>()
+        if (fromEpoch != null) { where.append(" AND event_time >= ?"); args.add(fromEpoch) }
+        if (toEpoch != null) { where.append(" AND event_time <= ?"); args.add(toEpoch) }
+        db.query("SELECT json FROM events WHERE $where ORDER BY event_time ASC, id ASC", args.toTypedArray()).use { c ->
+            while (c.moveToNext()) { out.write(c.getString(0)); out.write("\n") }
+        }
+    }
+
+    /** Alerts whose event time is inside the period, oldest first. */
+    fun alertsBetween(fromEpoch: Long?, toEpoch: Long?): List<AlertRow> =
+        allAlerts().filter { a ->
+            val t = epochOf(a.timestamp) ?: return@filter fromEpoch == null && toEpoch == null
+            (fromEpoch == null || t >= fromEpoch) && (toEpoch == null || t <= toEpoch)
+        }
+
+    /**
+     * Local retention, so the store never fills the phone. Drops events older than the
+     * limit for their source. With a working SIEM, PENDING rows wait for delivery and are
+     * kept, up to [hardCapRows]; past it the oldest network rows go first, then any row.
+     */
+    fun trimLocal(retainDays: Int, networkRetainDays: Int, keepPending: Boolean, hardCapRows: Int) {
+        val now = System.currentTimeMillis() / 1000
+        val pendingGuard = if (keepPending) " AND delivery_state != '${DeliveryState.PENDING.name}'" else ""
+        db.execSQL(
+            "DELETE FROM events WHERE source IN ('network_log','net_stats') AND event_time < ?$pendingGuard",
+            arrayOf<Any?>(now - networkRetainDays * 86_400L),
+        )
+        db.execSQL(
+            "DELETE FROM events WHERE (source IS NULL OR source NOT IN ('network_log','net_stats')) AND event_time < ?$pendingGuard",
+            arrayOf<Any?>(now - retainDays * 86_400L),
+        )
+        val total = totalCount()
+        if (total > hardCapRows) {
+            val excess = total - hardCapRows
+            db.execSQL(
+                "DELETE FROM events WHERE id IN (SELECT id FROM events ORDER BY " +
+                    "CASE WHEN source IN ('network_log','net_stats') THEN 0 ELSE 1 END, id ASC LIMIT ?)",
+                arrayOf<Any?>(excess),
+            )
+        }
+    }
+
     // --- backup / restore ---------------------------------------------------------
 
     /** Every stored event, oldest first, for an encrypted backup. */
@@ -262,6 +359,8 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
                     put("event_id", e.eventId)
                     put("tag", e.tag)
                     put("timestamp", e.timestamp)
+                    put("event_time", epochOf(e.timestamp))
+                    put("source", e.source)
                     put("json", json.encodeToString(FareroEvent.serializer(), e))
                     put("delivery_state", DeliveryState.SENT.name)
                     put("attempts", 0)
@@ -345,6 +444,20 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         db.execSQL("DELETE FROM config WHERE key = ?", arrayOf(SINK_KEY))
     }
 
+    /** A small private state value (scanner fingerprints, last data-use period). */
+    fun getState(key: String): String? =
+        db.query("SELECT value FROM config WHERE key = ?", arrayOf("state:$key")).use { c ->
+            if (c.moveToNext()) c.getString(0) else null
+        }
+
+    fun putState(key: String, value: String) {
+        val cv = ContentValues().apply {
+            put("key", "state:$key")
+            put("value", value)
+        }
+        db.insert("config", 5 /* CONFLICT_REPLACE */, cv)
+    }
+
     // --- helpers ------------------------------------------------------------------
 
     private fun readRow(c: android.database.Cursor) = FareroEventRow(
@@ -404,8 +517,11 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
                         "delivery_state TEXT NOT NULL, " +
                         "attempts INTEGER NOT NULL DEFAULT 0, " +
                         "matched INTEGER NOT NULL DEFAULT 0, " +
-                        "created_at INTEGER NOT NULL)",
+                        "created_at INTEGER NOT NULL, " +
+                        "event_time INTEGER, " +
+                        "source TEXT)",
                 )
+                db.execSQL("CREATE INDEX idx_events_time ON events(event_time)")
                 db.execSQL("CREATE INDEX idx_events_state ON events(delivery_state)")
                 db.execSQL("CREATE INDEX idx_events_created ON events(created_at)")
                 db.execSQL("CREATE INDEX idx_events_tag ON events(tag)")
@@ -418,16 +534,38 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
                         "event_id INTEGER NOT NULL, " +
                         "tag TEXT NOT NULL, " +
                         "timestamp TEXT NOT NULL, " +
-                        "created_at INTEGER NOT NULL)",
+                        "created_at INTEGER NOT NULL, " +
+                        "detail TEXT)",
                 )
                 db.execSQL("CREATE TABLE config (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             }
 
             override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
-                // v1 only so far; future migrations go here.
+                if (oldVersion < 2) {
+                    // v2: event time and source columns (reports by period, retention per
+                    // source) and the detail of an alert (for example the stalkerware family).
+                    db.execSQL("ALTER TABLE events ADD COLUMN event_time INTEGER")
+                    db.execSQL("ALTER TABLE events ADD COLUMN source TEXT")
+                    db.execSQL("ALTER TABLE alerts ADD COLUMN detail TEXT")
+                    db.execSQL("CREATE INDEX idx_events_time ON events(event_time)")
+                    db.query("SELECT id, timestamp, json FROM events").use { c ->
+                        while (c.moveToNext()) {
+                            val src = runCatching { json.decodeFromString(FareroEvent.serializer(), c.getString(2)).source }
+                                .getOrDefault("security_log")
+                            db.execSQL(
+                                "UPDATE events SET event_time = ?, source = ? WHERE id = ?",
+                                arrayOf<Any?>(epochOf(c.getString(1)), src, c.getLong(0)),
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
+
+        /** RFC 3339 time to epoch seconds, or null when it does not parse. */
+        fun epochOf(timestamp: String): Long? =
+            runCatching { java.time.Instant.parse(timestamp).epochSecond }.getOrNull()
     }
 }

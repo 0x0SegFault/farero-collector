@@ -62,6 +62,14 @@ data class ReportTexts(
             "farero_verified_boot_not_green" -> R.string.rule_boot_title
             "farero_unknown_sources_restriction_removed" -> R.string.rule_unknown_sources_title
             "farero_keyguard_bruteforce" -> R.string.rule_bruteforce_title
+            "farero_dns_stalkerware_domain" -> R.string.rule_dns_stalkerware_title
+            "farero_connect_stalkerware_ip" -> R.string.rule_connect_stalkerware_title
+            "farero_app_stalkerware_package", "farero_pkg_install_stalkerware" -> R.string.rule_app_stalkerware_title
+            "farero_app_stalkerware_cert" -> R.string.rule_app_cert_title
+            "farero_process_known_bad_apk" -> R.string.rule_known_bad_apk_title
+            "farero_app_hidden_accessibility" -> R.string.rule_hidden_a11y_title
+            "farero_app_sideloaded_admin" -> R.string.rule_sideloaded_admin_title
+            "farero_posture_adb_enabled" -> R.string.rule_adb_enabled_title
             else -> null
         }
 
@@ -70,6 +78,12 @@ data class ReportTexts(
             "farero_verified_boot_not_green" -> R.string.rule_boot_advice
             "farero_unknown_sources_restriction_removed" -> R.string.rule_unknown_sources_advice
             "farero_keyguard_bruteforce" -> R.string.rule_bruteforce_advice
+            "farero_dns_stalkerware_domain", "farero_connect_stalkerware_ip" -> R.string.rule_stalkerware_network_advice
+            "farero_app_stalkerware_package", "farero_pkg_install_stalkerware", "farero_app_stalkerware_cert",
+            "farero_process_known_bad_apk" -> R.string.rule_stalkerware_app_advice
+            "farero_app_hidden_accessibility" -> R.string.rule_hidden_a11y_advice
+            "farero_app_sideloaded_admin" -> R.string.rule_sideloaded_admin_advice
+            "farero_posture_adb_enabled" -> R.string.rule_adb_enabled_advice
             else -> null
         }
 

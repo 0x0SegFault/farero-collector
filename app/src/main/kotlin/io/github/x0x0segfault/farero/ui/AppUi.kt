@@ -178,6 +178,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Mod
         contentPadding = PaddingValues(vertical = 12.dp),
     ) {
         item { SinkCard(vm, state) }
+        item { SourcesCard(vm, state) }
         item { VpnCard(vm, state) }
         item { AlertsCard(vm, state) }
         item { LockCard(vm, state) }
@@ -712,4 +713,31 @@ private fun alertModeHelp(m: AlertMode) = when (m) {
     AlertMode.OFF -> R.string.alerts_off_help
     AlertMode.DISCREET -> R.string.alerts_discreet_help
     AlertMode.DETAILED -> R.string.alerts_detailed_help
+}
+
+/** The log sources: security log (always), network log, app scan. */
+@Composable
+private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.sources_card_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.sources_card_help), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.sources_security), style = MaterialTheme.typography.bodyLarge)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sources_network), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = state.networkLogging, onCheckedChange = vm::setNetworkLogging)
+            }
+            Text(stringResource(R.string.sources_network_help), style = MaterialTheme.typography.bodySmall)
+            if (state.networkLogging && !state.networkLogOn) {
+                Text(stringResource(R.string.sources_network_off), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sources_apps), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = state.appScan, onCheckedChange = vm::setAppScan)
+            }
+            Text(stringResource(R.string.sources_apps_help), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = state.appScan, onClick = vm::scanNow) { Text(stringResource(R.string.sources_scan_now)) }
+        }
+    }
 }

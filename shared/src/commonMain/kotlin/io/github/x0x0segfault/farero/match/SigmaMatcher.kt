@@ -8,13 +8,15 @@ import io.github.x0x0segfault.farero.model.FareroEvent
  * SIEM: the SIEM runs the full Sigma set and cross-device correlation. Pure and
  * deterministic, so it is unit-tested off-device and safe for reproducible builds.
  */
-class SigmaMatcher(ruleSet: RuleSet) {
+class SigmaMatcher(ruleSet: RuleSet, iocs: IocPack = IocPack.EMPTY) {
 
-    data class Hit(val ruleId: String, val level: String)
+    /** A rule that fired; [detail] names what matched, for example the stalkerware family. */
+    data class Hit(val ruleId: String, val level: String, val detail: String? = null)
 
+    private val selector = Selector(IocIndex(iocs))
     private val simpleRules = ruleSet.rules.filter { it.correlation == null }
     private val correlationRules = ruleSet.rules.filter { it.correlation != null }
-    private val trackers = correlationRules.map { CorrelationTracker(it) }
+    private val trackers = correlationRules.map { CorrelationTracker(it, selector) }
 
     /**
      * Feed one event. Returns the rules that fired on it: every simple rule that matches,
@@ -24,7 +26,8 @@ class SigmaMatcher(ruleSet: RuleSet) {
     fun onEvent(event: FareroEvent, nowEpochSeconds: Long): List<Hit> {
         val hits = ArrayList<Hit>()
         for (rule in simpleRules) {
-            if (matchesSelection(rule, event)) hits.add(Hit(rule.id, rule.level))
+            val m = selector.match(rule, event) ?: continue
+            hits.add(Hit(rule.id, rule.level, m.detail))
         }
         for (tracker in trackers) {
             if (tracker.accept(event, nowEpochSeconds)) {
@@ -46,16 +49,40 @@ class SigmaMatcher(ruleSet: RuleSet) {
     val correlationTags: Set<String> = correlationRules.mapNotNull { it.tag }.toSet()
     val longestWindowSeconds: Int = correlationRules.maxOfOrNull { it.correlation!!.timespanSeconds } ?: 0
 
-    private fun matchesSelection(rule: RuleDef, e: FareroEvent): Boolean {
-        if (rule.tag != null && e.tag != rule.tag) return false
-        for ((k, v) in rule.equals) if (e.field(k) != v) return false
-        for ((k, vs) in rule.inList) if (e.field(k) !in vs) return false
-        for ((k, v) in rule.notEquals) if (e.field(k) == v) return false
-        return true
+    /** Exposed for tests: does the base selection match, ignoring correlation? */
+    internal fun selectionMatches(rule: RuleDef, e: FareroEvent) = selector.match(rule, e) != null
+}
+
+/** The base selection of a rule. Returns null when it does not match. */
+internal class Selector(private val iocs: IocIndex) {
+
+    class Match(val detail: String?)
+
+    fun match(rule: RuleDef, e: FareroEvent): Match? {
+        if (rule.tag != null && e.tag != rule.tag) return null
+        for ((k, v) in rule.equals) if (e.field(k) != v) return null
+        for ((k, vs) in rule.inList) if (e.values(k).none { it in vs }) return null
+        for ((k, v) in rule.notEquals) if (e.field(k) == v) return null
+        for (k in rule.isTrue) if (e.field(k) != "true") return null
+        for (k in rule.isFalse) if (e.field(k) != "false") return null
+        for (k in rule.isNull) if (e.field(k) != null) return null
+        if (!strings(rule.endswith, e) { v, s -> v.endsWith(s, ignoreCase = true) }) return null
+        if (!strings(rule.startswith, e) { v, s -> v.startsWith(s, ignoreCase = true) }) return null
+        if (!strings(rule.contains, e) { v, s -> v.contains(s, ignoreCase = true) }) return null
+        var detail: String? = null
+        for ((k, ref) in rule.ioc) {
+            val family = e.values(k).firstNotNullOfOrNull { iocs.match(ref.list, it, ref.match) } ?: return null
+            detail = detail ?: family
+        }
+        return Match(detail)
     }
 
-    /** Exposed for tests: does the base selection match, ignoring correlation? */
-    internal fun selectionMatches(rule: RuleDef, e: FareroEvent) = matchesSelection(rule, e)
+    private inline fun strings(m: Map<String, List<String>>, e: FareroEvent, test: (String, String) -> Boolean): Boolean {
+        for ((k, needles) in m) {
+            if (e.values(k).none { v -> needles.any { test(v, it) } }) return false
+        }
+        return true
+    }
 }
 
 /**
@@ -63,17 +90,13 @@ class SigmaMatcher(ruleSet: RuleSet) {
  * time window. [accept] returns true the moment the count reaches the threshold; that
  * group's window then starts again, so one burst gives one alert, not one per extra event.
  */
-class CorrelationTracker(val rule: RuleDef) {
+internal class CorrelationTracker(val rule: RuleDef, private val selector: Selector) {
     private val corr = requireNotNull(rule.correlation) { "not a correlation rule" }
     // group key -> timestamps (epoch seconds) of matching events in the window
     private val windows = HashMap<String, ArrayDeque<Long>>()
 
     fun accept(e: FareroEvent, nowEpochSeconds: Long): Boolean {
-        if (rule.tag != null && e.tag != rule.tag) return false
-        for ((k, v) in rule.equals) if (e.field(k) != v) return false
-        for ((k, vs) in rule.inList) if (e.field(k) !in vs) return false
-        for ((k, v) in rule.notEquals) if (e.field(k) == v) return false
-
+        if (selector.match(rule, e) == null) return false
         val key = e.field(corr.groupBy) ?: return false
         val cutoff = nowEpochSeconds - corr.timespanSeconds
         val q = windows.getOrPut(key) { ArrayDeque() }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       INTERNET is the ONE networking permission, and it is required here (unlike a typical
@@ -11,6 +12,11 @@
     <!-- Re-arm security logging and recover the pre-reboot log tail after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The app scan must see every installed app: stalkerware hides from the launcher, not
+         from the package manager. Without it Android shows Farero only a few apps. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Lets Farero list installed VPN apps for the optional always-on VPN, without the broad
          QUERY_ALL_PACKAGES permission. -->

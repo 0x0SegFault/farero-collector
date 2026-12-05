@@ -242,6 +242,32 @@
     <string name="signal_wipe_failed">Wipe failed</string>
     <string name="signal_wipe_failed_meaning">A request to erase the phone did not complete.</string>
 
+    <string name="rule_dns_stalkerware_title">App contacted a stalkerware server</string>
+    <string name="rule_connect_stalkerware_title">Connection to a stalkerware address</string>
+    <string name="rule_app_stalkerware_title">Known stalkerware app</string>
+    <string name="rule_app_cert_title">App signed by a stalkerware maker</string>
+    <string name="rule_known_bad_apk_title">Known spyware app started</string>
+    <string name="rule_hidden_a11y_title">Hidden app with accessibility access</string>
+    <string name="rule_sideloaded_admin_title">App from outside a store is a device admin</string>
+    <string name="rule_adb_enabled_title">USB debugging is on</string>
+    <string name="rule_stalkerware_network_advice">An app on this phone talks to a server of a known stalkerware product. Someone may receive your messages, location or calls. Do not remove the app before you talk to a support service: the person who installed it may notice.</string>
+    <string name="rule_stalkerware_app_advice">This app matches a known stalkerware product. Someone may receive your messages, location or calls. Do not remove the app before you talk to a support service: the person who installed it may notice.</string>
+    <string name="rule_hidden_a11y_advice">An app with no icon can read the screen and act for you. Stalkerware does this. Check Settings, Accessibility for a service you do not know.</string>
+    <string name="rule_sideloaded_admin_advice">An app that no store installed has device admin power, so it is hard to remove. Check Settings, Security, Device admin apps.</string>
+    <string name="rule_adb_enabled_advice">A computer can control the phone over USB. Turn it off in Developer options if you do not use it.</string>
+
+    <!-- Log sources -->
+    <string name="sources_card_title">What Farero records</string>
+    <string name="sources_card_help">Everything stays on this phone, encrypted, unless you set up a SIEM.</string>
+    <string name="sources_security">Security log: always on</string>
+    <string name="sources_network">Network log: DNS lookups and connections per app</string>
+    <string name="sources_network_help">The best trace of spyware that sends your data out. Kept 30 days. Android shows that the network is monitored.</string>
+    <string name="sources_network_off">Android did not turn on the network log. It needs Device Owner.</string>
+    <string name="sources_apps">App scan: installed apps, device settings, data use per app</string>
+    <string name="sources_apps_help">Every 6 hours and after each install. Only changes are recorded.</string>
+    <string name="sources_scan_now">Scan now</string>
+    <string name="sources_scan_started">Scan started. Results show as events.</string>
+
     <!-- Alerts on the phone -->
     <string name="alerts_card_title">Alerts on this phone</string>
     <string name="alerts_card_help">Show a notice when a rule fires. Useful when there is no SIEM.</string>

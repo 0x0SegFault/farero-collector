@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import io.github.x0x0segfault.farero.collect.Logging
+import io.github.x0x0segfault.farero.collect.NetworkLogMapper
 import io.github.x0x0segfault.farero.work.Work
 
 /**
@@ -19,9 +21,10 @@ class FareroAdminReceiver : DeviceAdminReceiver() {
     override fun onEnabled(context: Context, intent: Intent) {
         val dpm = dpm(context)
         if (dpm.isDeviceOwnerApp(context.packageName)) {
-            runCatching { dpm.setSecurityLoggingEnabled(admin(context), true) }
-                .onSuccess { Log.i(TAG, "Security logging enabled") }
-                .onFailure { Log.w(TAG, "Could not enable security logging", it) }
+            val state = Logging.apply(context)
+            Log.i(TAG, "Logging: security=${state.securityLog} network=${state.networkLog}")
+            Work.schedulePeriodicScan(context)
+            Work.scanNow(context)
         } else {
             Log.w(TAG, "Not device owner; security logging unavailable. " +
                 "Run: adb shell dpm set-device-owner $PKG/.FareroAdminReceiver")
@@ -39,6 +42,16 @@ class FareroAdminReceiver : DeviceAdminReceiver() {
         // The callback must return quickly: hand the mapped events to a WorkManager job
         // that persists them to the encrypted store, runs the on-device matcher and
         // enqueues forwarding. No work is done inline here.
+        Work.enqueueCollect(context, mapped)
+    }
+
+    override fun onNetworkLogsAvailable(context: Context, intent: Intent, batchToken: Long, networkLogsCount: Int) {
+        // Null when the batch expired or logging was turned off: wait for the next batch.
+        val events = runCatching { dpm(context).retrieveNetworkLogs(admin(context), batchToken) }
+            .getOrElse { Log.w(TAG, "retrieveNetworkLogs denied", it); return } ?: return
+        val deviceId = DeviceId.get(context)
+        val mapped = events.mapNotNull { NetworkLogMapper.map(it, deviceId, COLLECTOR_VERSION) }
+        Log.i(TAG, "Network logs available: ${events.size} raw, ${mapped.size} normalized")
         Work.enqueueCollect(context, mapped)
     }
 
