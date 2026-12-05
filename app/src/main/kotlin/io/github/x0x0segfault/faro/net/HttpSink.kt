@@ -62,10 +62,8 @@ class HttpSink(
             }
         } catch (io: IOException) {
             when {
-                io.isCertificateProblem() -> SendResult.Blocked(io.message ?: "server certificate not accepted")
-                // OkHttp's message when the proxy keeps refusing our credentials.
-                io.message?.contains("authenticate with proxy", ignoreCase = true) == true ->
-                    SendResult.Blocked("proxy login refused")
+                io.isCertificateProblem() -> SendResult.Blocked("server certificate not accepted")
+                io.isProxyAuthRefused() -> SendResult.Blocked("proxy login refused")
                 else -> SendResult.Retry(io.message ?: "HTTP socket error")
             }
         }

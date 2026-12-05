@@ -43,14 +43,12 @@ class SyslogTlsSink(private val config: SinkConfig) : Sink {
             }
             out.flush()
             SendResult.Ack
-        } catch (auth: ProxyAuthException) {
-            SendResult.Blocked(auth.message ?: "proxy login refused")
         } catch (io: IOException) {
-            // Untrusted CA or host name mismatch: the server settings need a fix, so hold the
-            // whole queue (Blocked), never mark events failed. Other socket errors retry.
-            if (io.isCertificateProblem()) {
-                return@withContext SendResult.Blocked(io.message ?: "server certificate not accepted")
-            }
+            // Untrusted CA, host name mismatch or a refused proxy login: the server settings
+            // need a fix, so hold the whole queue (Blocked), never mark events failed.
+            // Other socket errors retry.
+            if (io.isProxyAuthRefused()) return@withContext SendResult.Blocked("proxy login refused")
+            if (io.isCertificateProblem()) return@withContext SendResult.Blocked("server certificate not accepted")
             SendResult.Retry(io.message ?: "syslog socket error")
         } catch (e: Exception) {
             SendResult.Retry(e.message ?: "syslog send failed")
