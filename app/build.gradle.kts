@@ -58,7 +58,7 @@ dependencies {
     // builds), so the extended set would add many MB to the APK.
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.fragment:fragment-ktx:1.9.1")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
@@ -67,7 +67,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     // Work + storage (encrypted store wiring comes next)
-    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // sqlcipher-android (successor of android-database-sqlcipher): 16 KB page-aligned native
     // libs, needed on Android 15+ devices with 16 KB pages. Same SQLCipher 4 file format.
     implementation("net.zetetic:sqlcipher-android:4.21.0")
