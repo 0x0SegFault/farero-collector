@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@7358101",
+  "source_ref": "farero-detect@45b2dbc",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -154,6 +154,61 @@
       "true": [
         "adb_enabled"
       ]
+    },
+    {
+      "id": "farero_removed_stalkerware",
+      "level": "high",
+      "tag": "APP_REMOVED",
+      "ioc": {
+        "package_name": {
+          "list": "farero_stalkerware_pkg",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_removed_feed_package",
+      "level": "high",
+      "tag": "APP_REMOVED",
+      "ioc": {
+        "package_name": {
+          "list": "farero_feed_package",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_posture_boot_not_green",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "in": {
+        "verified_boot_state": [
+          "yellow",
+          "orange",
+          "red"
+        ]
+      }
+    },
+    {
+      "id": "farero_app_root_manager",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "in": {
+        "package_name": [
+          "com.topjohnwu.magisk",
+          "io.github.vvb2060.magisk",
+          "me.weishu.kernelsu",
+          "me.bmax.apatch",
+          "eu.chainfire.supersu",
+          "com.koushikdutta.superuser",
+          "com.noshufou.android.su",
+          "com.kingroot.kinguser",
+          "com.kingo.root"
+        ]
+      },
+      "not": {
+        "change": "removed"
+      }
     },
     {
       "id": "farero_app_sideloaded_install_apps",

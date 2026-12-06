@@ -41,6 +41,9 @@ class CaptureReportTest {
         assertEquals(CaptureFindings.PrivateOp.MICROPHONE, s.opUses.first().op)
         assertTrue(s.opUses.first().background)
         assertEquals(listOf("system_server_native_crash", "SYSTEM_TOMBSTONE"), s.crashes.map { it.crashTag })
+        assertEquals(listOf("com.example.oldspy"), s.removed)
+        assertEquals(listOf("com.example.helper", "com.example.notes"), s.battery.map { it.packageName })
+        assertEquals("12.5", CaptureFindings.mah(s.battery.first().powerMah))
     }
 
     @Test fun ownAppIsLeftOut() {

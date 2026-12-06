@@ -78,6 +78,14 @@ object CaptureReport {
             }
         }
 
+        heading(str(R.string.capture_removed))
+        if (sum.removed.isEmpty()) line(str(R.string.capture_no_removed))
+        for (pkg in sum.removed) line("• $pkg")
+
+        heading(str(R.string.capture_battery))
+        if (sum.battery.isEmpty()) line(str(R.string.capture_no_battery))
+        for (b in sum.battery) line("• " + str(R.string.capture_battery_row, b.packageName ?: "?", CaptureFindings.mah(b.powerMah)))
+
         heading(str(R.string.capture_crashes))
         if (sum.crashes.isEmpty()) line(str(R.string.capture_no_crashes))
         for (c in sum.crashes) {
@@ -96,6 +104,7 @@ object CaptureReport {
         val patch = p?.securityPatch ?: str(R.string.capture_unknown)
         line(if (p?.securityPatchOutdated == true) str(R.string.capture_patch_old, patch) else str(R.string.capture_patch, patch))
         p?.buildDate?.let { line(str(R.string.capture_update, it.take(10))) }
+        p?.buildType?.takeIf { it != "user" }?.let { line(str(R.string.capture_build_type, it)) }
         line(p?.lastBackup?.let { str(R.string.capture_backup, time(it)) } ?: str(R.string.capture_backup_none))
         line(str(R.string.capture_boot, p?.verifiedBootState ?: str(R.string.capture_unknown)))
         line(str(R.string.capture_adb, onOff(p?.adbEnabled)))

@@ -93,6 +93,19 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
         Section(stringResource(R.string.capture_private), stringResource(R.string.capture_private_help),
             stringResource(R.string.capture_no_private), byApp) { (pkg, uses) -> OpRow(pkg, uses) }
     }
+    item(key = "capture:removed") {
+        Section(stringResource(R.string.capture_removed), stringResource(R.string.capture_removed_help),
+            stringResource(R.string.capture_no_removed), s.removed) { pkg ->
+            Text(pkg, style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+        }
+    }
+    item(key = "capture:battery") {
+        Section(stringResource(R.string.capture_battery), stringResource(R.string.capture_battery_help),
+            stringResource(R.string.capture_no_battery), s.battery) { b ->
+            Text(stringResource(R.string.capture_battery_row, b.packageName ?: "?", CaptureFindings.mah(b.powerMah)),
+                style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+        }
+    }
     item(key = "capture:crashes") {
         Section(stringResource(R.string.capture_crashes), stringResource(R.string.capture_crashes_help),
             stringResource(R.string.capture_no_crashes), s.crashes) { c -> CrashRow(c) }
@@ -331,6 +344,10 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
                     color = if (p?.securityPatchOutdated == true) MaterialTheme.colorScheme.error else Color.Unspecified,
                 )
                 p?.buildDate?.let { Text(stringResource(R.string.capture_update, it.take(10)), style = MaterialTheme.typography.bodyMedium) }
+                p?.buildType?.takeIf { it != "user" }?.let {
+                    Text(stringResource(R.string.capture_build_type, it), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error)
+                }
                 Text(p?.lastBackup?.let { stringResource(R.string.capture_backup, time(it)) } ?: stringResource(R.string.capture_backup_none),
                     style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.capture_boot, p?.verifiedBootState ?: unknown), style = MaterialTheme.typography.bodyMedium)

@@ -149,7 +149,7 @@ class CaptureParser(parsersJson: String) {
         }
         for ((e, j) in joins) {
             val by = j.str("by")!!
-            val other = rows.firstOrNull { it["tag"]?.jsonPrimitive?.content == j.str("tag") && it[by] == e[by] } ?: continue
+            val other = rows.lastOrNull { it["tag"]?.jsonPrimitive?.content == j.str("tag") && it[by] == e[by] } ?: continue
             for (f in j["fields"]!!.jsonArray) {
                 val name = f.jsonPrimitive.content
                 other[name]?.let { e[name] = it }
@@ -213,12 +213,14 @@ class CaptureParser(parsersJson: String) {
     private fun runLines(p: JsonObject, data: FileData?): List<Map<String, JsonElement>> {
         val rx = Regex(p.str("line")!!)
         val groups = p["groups"]!!.jsonArray
-        return block(data?.lines(p.str("section")).orEmpty(), p.obj("block")).mapNotNull { line ->
+        val rows = block(data?.lines(p.str("section")).orEmpty(), p.obj("block")).mapNotNull { line ->
             val m = rx.find(line) ?: return@mapNotNull null
             val row = LinkedHashMap<String, JsonElement>()
             groups.forEachIndexed { i, g -> row[groupName(g)] = convert(groupSpec(g), m.groupValues.getOrNull(i + 1)) }
             row.takeIf { wanted(it, p.obj("only")) }
         }
+        val distinct = p["distinct"]?.jsonArray?.map { it.jsonPrimitive.content } ?: return rows
+        return rows.distinctBy { row -> distinct.map { row[it] } }
     }
 
     private fun runProperties(p: JsonObject, format: String, file: String, files: Map<String, FileData>): List<Map<String, JsonElement>> {
@@ -286,6 +288,10 @@ class CaptureParser(parsersJson: String) {
         if (raw in nullIf) return JsonNull
         return when (spec.str("type") ?: "str") {
             "int" -> raw.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonNull
+            "float" -> raw.toDoubleOrNull()?.let { JsonPrimitive(it) } ?: JsonNull
+            "android_uid" -> APP_UID.matchEntire(raw)?.let { m ->
+                JsonPrimitive(m.groupValues[1].toLong() * 100000 + 10000 + m.groupValues[2].toLong())
+            } ?: raw.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonNull
             "bool01" -> JsonPrimitive(raw == "1" || raw.equals("true", ignoreCase = true))
             "contains" -> JsonPrimitive(spec.str("value") in raw.split(Regex("\\s+")))
             "datetime" -> LOCAL_TIME.find(raw)?.let { JsonPrimitive("${it.groupValues[1]}T${it.groupValues[2]}") } ?: JsonNull
@@ -365,6 +371,7 @@ class CaptureParser(parsersJson: String) {
         private val DURATION = Regex("^------ [\\d.]+s was the duration of ")
         private val DUMPSTATE_TIME = Regex("^== dumpstate: (\\d{4}-\\d\\d-\\d\\d) (\\d\\d:\\d\\d:\\d\\d)")
         private val LOCAL_TIME = Regex("^(\\d{4}-\\d\\d-\\d\\d)[ T](\\d\\d:\\d\\d:\\d\\d)")
+        private val APP_UID = Regex("u(\\d+)a(\\d+)")
         private val DATE = Regex("^\\d{4}-\\d\\d-\\d\\d")
         private val TZ_PROP = Regex("^\\[persist\\.sys\\.timezone\\]: \\[([^\\]]+)\\]")
         private val JSON = Json { ignoreUnknownKeys = true }

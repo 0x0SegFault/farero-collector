@@ -117,6 +117,8 @@ data class FareroEvent(
     @SerialName("background_access") val backgroundAccess: Boolean? = null,
     @SerialName("crash_tag") val crashTag: String? = null,
     @SerialName("system_process") val systemProcess: Boolean? = null,
+    @SerialName("power_mah") val powerMah: Double? = null,
+    @SerialName("build_type") val buildType: String? = null,
     @SerialName("crash_signal") val crashSignal: String? = null,
     @SerialName("crash_code") val crashCode: String? = null,
     @SerialName("crash_cause") val crashCause: String? = null,
@@ -220,6 +222,8 @@ data class FareroEvent(
         "background_access" -> backgroundAccess?.toString()
         "crash_tag" -> crashTag
         "system_process" -> systemProcess?.toString()
+        "power_mah" -> powerMah?.toString()
+        "build_type" -> buildType
         "crash_signal" -> crashSignal
         "crash_code" -> crashCode
         "crash_cause" -> crashCause

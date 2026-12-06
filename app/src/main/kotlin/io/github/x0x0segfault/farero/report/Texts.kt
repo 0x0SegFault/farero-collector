@@ -91,6 +91,10 @@ data class ReportTexts(
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_title
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_title
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_title
+            "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_title
+            "farero_removed_feed_package" -> R.string.rule_removed_feed_title
+            "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_title
+            "farero_app_root_manager" -> R.string.rule_root_manager_title
             "farero_posture_patch_outdated" -> R.string.rule_patch_old_title
             "farero_app_known_bad_apk" -> R.string.rule_known_apk_title
             "farero_app_feed_apk" -> R.string.rule_feed_apk_inventory_title
@@ -127,6 +131,10 @@ data class ReportTexts(
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_advice
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_advice
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_advice
+            "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_advice
+            "farero_removed_feed_package" -> R.string.rule_removed_feed_advice
+            "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_advice
+            "farero_app_root_manager" -> R.string.rule_root_manager_advice
             "farero_posture_patch_outdated" -> R.string.rule_patch_old_advice
             "farero_app_known_bad_apk" -> R.string.rule_stalkerware_app_advice
             "farero_app_feed_apk" -> R.string.rule_feed_advice

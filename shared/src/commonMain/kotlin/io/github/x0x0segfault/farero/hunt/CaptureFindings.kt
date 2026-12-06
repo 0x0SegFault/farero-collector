@@ -155,9 +155,18 @@ object CaptureFindings {
         val crashes: List<FareroEvent>,
         val posture: FareroEvent?,
         val checked: Checked? = null,
+        /** Apps the battery history saw removed and that are not installed now. */
+        val removed: List<String> = emptyList(),
+        /** User apps with the highest battery use, highest first (at most [TOP_BATTERY]). */
+        val battery: List<FareroEvent> = emptyList(),
     ) {
         val highest: String? get() = flags.firstOrNull()?.level
     }
+
+    const val TOP_BATTERY = 5
+
+    /** Battery use in mAh with one decimal, the same in every language. */
+    fun mah(value: Double?): String = ((value ?: 0.0) * 10).let { kotlin.math.round(it) / 10 }.toString()
 
     private val LEVELS = listOf("critical", "high", "medium", "low", "informational")
 
@@ -170,6 +179,7 @@ object CaptureFindings {
     ): Summary {
         val apps = events.filter { it.tag == "APP_INVENTORY" && it.packageName != selfPackage }
         val user = apps.filter { it.systemApp != true }
+        val installed = events.filter { it.tag == "APP_INVENTORY" }.mapNotNull { it.packageName }.toSet()
         fun fromStore(installer: String?) = installer != null && installer in Hunt.STORES
         val flaggedApps = flags.mapNotNull { it.packageName }.toSet()
         val powers = user
@@ -207,6 +217,12 @@ object CaptureFindings {
             crashes = events.filter { it.tag == "SYSTEM_CRASH" }.sortedBy { it.timestamp },
             posture = events.firstOrNull { it.tag == "DEVICE_POSTURE" },
             checked = checked,
+            removed = events.filter { it.tag == "APP_REMOVED" }.mapNotNull { it.packageName }
+                .filter { it !in installed }.distinct().sorted(),
+            battery = events
+                .filter { it.tag == "APP_BATTERY_USE" && it.systemApp == false && it.packageName != null && it.packageName != selfPackage }
+                .sortedByDescending { it.powerMah ?: 0.0 }
+                .take(TOP_BATTERY),
         )
     }
 }
