@@ -89,6 +89,15 @@ object CaptureFindings {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
 
+    /** Crashes of one process (or one DropBox tag): how many, the last one first. */
+    data class CrashGroup(val what: String, val count: Int, val last: FareroEvent, val first: FareroEvent)
+
+    /** [crashes] grouped by what crashed, the group with the latest crash first. */
+    fun crashGroups(crashes: List<FareroEvent>): List<CrashGroup> =
+        crashes.groupBy { crashWhat(it) }
+            .map { (what, list) -> CrashGroup(what, list.size, list.maxBy { it.timestamp }, list.minBy { it.timestamp }) }
+            .sortedByDescending { it.last.timestamp }
+
     /** What crashed: the process from a crash file, or the DropBox tag. */
     fun crashWhat(e: FareroEvent): String = e.processName ?: e.crashTag ?: "?"
 

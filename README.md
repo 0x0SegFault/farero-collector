@@ -78,7 +78,7 @@ Events and alerts go to your SIEM, or stay on the phone.
 4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.2.5.apk
+   adb install farero-collector-0.2.6.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
    ```
@@ -124,7 +124,7 @@ python3 farero-detect/scripts/hunt.py farero-check.zip --iocs my-iocs.json   # p
 AndroidQF archives work the same way.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_bugreport_check.png" width="180" alt="Hunt: result of a bug report, 2 flags need a look, with the counts of flags, apps with powers and private-data uses">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_bugreport_check.png" width="180" alt="Hunt: result of a bug report, 2 flags need a look, with the counts of flags, apps with powers and private data uses">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7_bugreport_flags.png" width="180" alt="Hunt: the flags of a bug report, an app from outside a store that is a device admin, and USB debugging on">
 </p>
 
@@ -233,8 +233,8 @@ and turn on **Include prereleases** (0.x versions are pre-releases):
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.2.5.apk.sha256
-apksigner verify --print-certs farero-collector-0.2.5.apk
+sha256sum -c farero-collector-0.2.6.apk.sha256
+apksigner verify --print-certs farero-collector-0.2.6.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:

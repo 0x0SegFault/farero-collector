@@ -515,7 +515,7 @@
     <string name="capture_verdict_clean">Nothing known was found. This does not prove that the phone is clean.</string>
     <string name="capture_tile_flags">Flags</string>
     <string name="capture_tile_powers">Apps with powers</string>
-    <string name="capture_tile_private">Private-data uses</string>
+    <string name="capture_tile_private">Private data uses</string>
     <string name="capture_apps_line">Apps: %1$d. Installed by the user: %2$d. Not from a store: %3$d.</string>
     <string name="capture_flags">Flags</string>
     <string name="capture_no_flags">No rule fired.</string>
@@ -537,6 +537,7 @@
     <string name="capture_crashes_help">Crash records of system processes, and crash files of native processes (system and apps). Android keeps the last 30 or so crash files, sometimes for months. A failed attack can crash the process it attacks. Bugs crash processes too: look for many crashes of one process at the time of a strange message or call.</string>
     <string name="capture_no_crashes">No crash found.</string>
     <string name="capture_crash_system">system process</string>
+    <string name="capture_crash_count">Crashes: %1$d, from %2$s to %3$s</string>
     <string name="capture_crash_app">app</string>
     <string name="capture_settings">Phone settings</string>
     <string name="capture_limits">A bug report has no security log and no network log. It cannot show unlocks, restarts, adb use or the domains apps call. For those, use the always-on watch. Neither reads SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>

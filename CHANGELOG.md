@@ -3,6 +3,26 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.6 (experimental)
+
+- **MVT indicators built in.** 1,507 indicators of mercenary spyware (Predator, Candiru,
+  RCS Lab, Cellebrite, BTMOB, Spyrtacus and others) from mvt-indicators (MIT). The feed
+  rules check them live and in Hunt, with no setup.
+- **New rules for apps not from a store:** the app receives incoming SMS (medium), watches
+  calls (low), can install other apps (low). The live scan counts a receiver also when it
+  is turned off: the app can turn it on at any time.
+- **Hunt: apps removed before the check.** The battery history keeps the names of removed
+  apps. New rules: known stalkerware removed (high), an app from an indicator feed removed
+  (high).
+- **Hunt: battery use** of the 5 user apps that use the most.
+- **New rules:** a root manager app is installed (medium), verified boot is not green
+  (medium). Phone settings show a test or changed system build.
+- **Crashes grouped by process**, with the count and the dates. A crash flag names the
+  process.
+- **Security:** a shared file must come from another app (no file:// path, no Farero
+  uri). The bug report reader cuts very long lines.
+- 40 rules now.
+
 ## 0.2.5 (experimental)
 
 - **Hunt reads the crash files** (tombstones) in the bug report zip. Android keeps the last

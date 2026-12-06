@@ -1,0 +1,5 @@
+- Built-in MVT indicators for mercenary spyware (1,507, MIT).
+- New rules: apps not from a store that receive SMS, watch calls or can install apps.
+- Hunt: apps removed before the check, with indicator checks; battery use per app.
+- New rules: root manager app, verified boot not green.
+- Crashes grouped by process. Security fixes.

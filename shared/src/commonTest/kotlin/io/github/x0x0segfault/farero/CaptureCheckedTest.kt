@@ -57,4 +57,16 @@ class CaptureCheckedTest {
         assertEquals(1, seen[CaptureFindings.DataPart.PRIVATE_DATA])
         assertEquals(0, seen[CaptureFindings.DataPart.CRASHES])
     }
+
+    @Test fun crashesGroupByProcessLatestFirst() {
+        fun crash(p: String, t: String) = io.github.x0x0segfault.farero.model.FareroEvent(
+            timestamp = t, eventId = 1, tag = "SYSTEM_CRASH", category = "system", source = "bugreport",
+            deviceId = "d", crashTag = "tombstone", processName = p)
+        val groups = io.github.x0x0segfault.farero.hunt.CaptureFindings.crashGroups(listOf(
+            crash("cnss-daemon", "2026-01-01T00:00:00Z"), crash("media.extractor", "2026-01-03T00:00:00Z"),
+            crash("cnss-daemon", "2026-01-02T00:00:00Z")))
+        kotlin.test.assertEquals(listOf("media.extractor", "cnss-daemon"), groups.map { it.what })
+        kotlin.test.assertEquals(2, groups[1].count)
+        kotlin.test.assertEquals("2026-01-02T00:00:00Z", groups[1].last.timestamp)
+    }
 }

@@ -84,7 +84,7 @@ object CaptureReader {
         val matcher = Rules.matcher(context)
         val flags = events.flatMap { e ->
             matcher.onEvent(e, 0).map { h ->
-                CaptureFindings.Flag(h.ruleId, h.level, h.detail, e.packageName, e.timestamp, e.tag)
+                CaptureFindings.Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName, e.timestamp, e.tag)
             }
         }
         return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))

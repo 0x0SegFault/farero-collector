@@ -43,7 +43,6 @@ import io.github.x0x0segfault.farero.R
 import io.github.x0x0segfault.farero.hunt.BugReportRequest
 import androidx.compose.ui.graphics.Color
 import io.github.x0x0segfault.farero.hunt.CaptureFindings
-import io.github.x0x0segfault.farero.model.FareroEvent
 import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.LockGate
@@ -108,7 +107,7 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
     }
     item(key = "capture:crashes") {
         Section(stringResource(R.string.capture_crashes), stringResource(R.string.capture_crashes_help),
-            stringResource(R.string.capture_no_crashes), s.crashes) { c -> CrashRow(c) }
+            stringResource(R.string.capture_no_crashes), CaptureFindings.crashGroups(s.crashes)) { g -> CrashRow(g) }
     }
     item(key = "capture:settings") { SettingsSection(s) }
     item(key = "capture:export") { ExportCard(vm) }
@@ -310,14 +309,20 @@ private fun OpRow(pkg: String, uses: List<CaptureFindings.OpUse>) {
 }
 
 @Composable
-private fun CrashRow(c: FareroEvent) {
+private fun CrashRow(g: CaptureFindings.CrashGroup) {
+    val c = g.last
     Column {
         val kind = when (c.systemProcess) {
             true -> " · " + stringResource(R.string.capture_crash_system)
             false -> " · " + stringResource(R.string.capture_crash_app)
             null -> ""
         }
-        Text("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind", style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+        Text("${g.what}$kind", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+        Text(
+            if (g.count == 1) time(c.timestamp)
+            else stringResource(R.string.capture_crash_count, g.count, time(g.first.timestamp), time(c.timestamp)),
+            style = MaterialTheme.typography.bodySmall,
+        )
         CaptureFindings.crashHow(c)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
