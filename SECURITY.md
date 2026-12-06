@@ -3,7 +3,8 @@
 ## Report a problem
 
 Do not open a public issue for a security problem. Use GitHub's private reporting:
-**Security** tab, **Report a vulnerability**, in this repository.
+**Security** tab, **Report a vulnerability**, in this repository. If you cannot use
+GitHub, write to [lacabanelab@farero.org](mailto:lacabanelab@farero.org).
 
 Tell us:
 
