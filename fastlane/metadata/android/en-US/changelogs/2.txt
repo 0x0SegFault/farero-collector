@@ -1,0 +1,3 @@
+- Hunt: check a bug report or an AndroidQF archive on the phone. Share the file to Farero or pick it. No log rights needed. See the flags with advice, apps with special powers, apps that used the mic, camera or location, crashes and settings. Share a findings-only report or export the events.
+- 5 new rules: mic or camera use by apps not from a store, background use, core service crashes, known-bad APK hashes.
+- Deploy with an MDM.

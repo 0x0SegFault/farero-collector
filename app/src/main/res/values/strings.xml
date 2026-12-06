@@ -447,7 +447,7 @@
     <string name="capture_made">Bug report from %1$s (UTC)</string>
     <string name="capture_format_bugreport">Android bug report</string>
     <string name="capture_format_androidqf">AndroidQF archive</string>
-    <string name="capture_verdict_flags">%1$d flags need a look. Start with the first.</string>
+    <string name="capture_verdict_flags">Flags that need a look: %1$d. Start with the first.</string>
     <string name="capture_verdict_clean">Nothing known was found. This does not prove that the phone is clean.</string>
     <string name="capture_tile_flags">Flags</string>
     <string name="capture_tile_powers">Apps with powers</string>
@@ -469,7 +469,7 @@
     <string name="capture_share_hint">The report holds only the findings, not the full app list.</string>
     <string name="capture_export_events">Export all events</string>
     <string name="capture_export_hint">For an analyst. It holds the full app list of the phone.</string>
-    <string name="capture_show_more">Show %1$d more</string>
+    <string name="capture_show_more">Show more (%1$d)</string>
     <string name="capture_show_less">Show less</string>
     <string name="capture_what_to_do">What it means</string>
     <string name="capture_from_store">from %1$s</string>
@@ -507,7 +507,6 @@
     <string name="capture_report_title">Farero check of a bug report</string>
     <string name="capture_report_source">Source: %1$s, made %2$s (UTC)</string>
     <string name="capture_report_result">Result</string>
-    <string name="capture_report_flag_count">Flags: %1$d.</string>
     <string name="capture_report_cannot">What this check cannot see</string>
     <string name="capture_report_note_findings">This report holds only the findings, not the full app list or other personal data from the bug report. Read it before you share it.</string>
     <string name="capture_report_note_last">Android keeps only the last uses of private data, not a full history.</string>

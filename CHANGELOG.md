@@ -3,7 +3,7 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
-## Unreleased (0.2)
+## 0.2.0 (experimental)
 
 - **Check a bug report (Hunt).** Share an Android bug report or an AndroidQF archive to
   Farero, or pick the file. Farero reads it on the phone, with no rights, and runs the same

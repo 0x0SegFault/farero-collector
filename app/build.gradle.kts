@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.x0x0segfault.farero"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -93,7 +93,7 @@ dependencies {
     // sqlcipher-android (successor of android-database-sqlcipher): 16 KB page-aligned native
     // libs, needed on Android 15+ devices with 16 KB pages. Same SQLCipher 4 file format.
     implementation("net.zetetic:sqlcipher-android:4.21.0")
-    implementation("androidx.sqlite:sqlite:2.7.0")
+    implementation("androidx.sqlite:sqlite-ktx:2.7.0")
 
     // SIEM forwarder (no Google transitive deps)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
