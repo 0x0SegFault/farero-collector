@@ -94,7 +94,7 @@ indicator feed changes. You do nothing.
 
 ### 3. One-time check of a bug report (Hunt)
 
-In the app (from 0.2):
+In the app (main branch now, release 0.2):
 
 1. Install Farero and open it. No setup, no rights.
 2. Turn on Developer options: **Settings → About phone → tap Build number 7 times**.
@@ -113,6 +113,11 @@ python3 farero-detect/scripts/hunt.py farero-check.zip --iocs my-iocs.json   # p
 ```
 
 AndroidQF archives work the same way.
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_bugreport_check.png" width="180" alt="Hunt: result of a bug report, 2 flags need a look, with the counts of flags, apps with powers and private-data uses">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7_bugreport_flags.png" width="180" alt="Hunt: the flags of a bug report, an app from outside a store that is a device admin, and USB debugging on">
+</p>
 
 **What you get:** a result with
 - the flags, each with what it means and what to check;

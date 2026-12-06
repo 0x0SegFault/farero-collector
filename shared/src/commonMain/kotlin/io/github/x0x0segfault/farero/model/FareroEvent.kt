@@ -104,6 +104,13 @@ data class FareroEvent(
     @SerialName("auto_time") val autoTime: Boolean? = null,
     @SerialName("lock_secure") val lockSecure: Boolean? = null,
 
+    // bugreport / androidqf: APP_OP_USED, SYSTEM_CRASH
+    @SerialName("app_op") val appOp: String? = null,
+    @SerialName("app_op_mode") val appOpMode: String? = null,
+    @SerialName("last_access_time") val lastAccessTime: String? = null,
+    @SerialName("background_access") val backgroundAccess: Boolean? = null,
+    @SerialName("crash_tag") val crashTag: String? = null,
+
     // farero_alert: FARERO_ALERT, a hit of an on-phone rule, shipped like any event
     @SerialName("rule_id") val ruleId: String? = null,
     @SerialName("rule_level") val ruleLevel: String? = null,
@@ -189,6 +196,11 @@ data class FareroEvent(
         "user_ca_count" -> userCaCount?.toString()
         "auto_time" -> autoTime?.toString()
         "lock_secure" -> lockSecure?.toString()
+        "app_op" -> appOp
+        "app_op_mode" -> appOpMode
+        "last_access_time" -> lastAccessTime
+        "background_access" -> backgroundAccess?.toString()
+        "crash_tag" -> crashTag
         "rule_id" -> ruleId
         "rule_level" -> ruleLevel
         "rule_detail" -> ruleDetail

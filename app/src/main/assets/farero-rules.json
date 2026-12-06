@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@c15791b",
+  "source_ref": "farero-detect@d0dd8dd",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -303,6 +303,80 @@
       "id": "farero_logging_stopped",
       "level": "medium",
       "tag": "LOGGING_STOPPED"
+    },
+    {
+      "id": "farero_appop_sideloaded_mic_camera",
+      "level": "medium",
+      "tag": "APP_OP_USED",
+      "in": {
+        "app_op": [
+          "RECORD_AUDIO",
+          "CAMERA"
+        ]
+      },
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_appop_background_mic_camera",
+      "level": "low",
+      "tag": "APP_OP_USED",
+      "in": {
+        "app_op": [
+          "RECORD_AUDIO",
+          "CAMERA"
+        ]
+      },
+      "true": [
+        "background_access"
+      ],
+      "false": [
+        "system_app"
+      ]
+    },
+    {
+      "id": "farero_crash_system_server",
+      "level": "low",
+      "tag": "SYSTEM_CRASH",
+      "in": {
+        "crash_tag": [
+          "system_server_crash",
+          "system_server_native_crash",
+          "system_server_watchdog"
+        ]
+      }
+    },
+    {
+      "id": "farero_app_known_bad_apk",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "apk_sha256": {
+          "list": "farero_known_bad_apk",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "farero_app_feed_apk",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "ioc": {
+        "apk_sha256": {
+          "list": "farero_feed_apk_sha256",
+          "match": "exact"
+        }
+      }
     }
   ]
 }

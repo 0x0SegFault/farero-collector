@@ -3,6 +3,22 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## Unreleased (0.2)
+
+- **Check a bug report (Hunt).** Share an Android bug report or an AndroidQF archive to
+  Farero, or pick the file. Farero reads it on the phone, with no rights, and runs the same
+  rules and indicators. The result shows the flags with advice, the apps with special
+  powers, the apps that used the microphone, camera, location or other private data, the
+  crashes of core services and the phone settings. Share a findings-only report, save it,
+  or export all events as NDJSON. The parsers come from farero-detect as data.
+- **5 new rules:** an app not from a store used the microphone or camera, background
+  microphone or camera use, a crash of the core Android service, and known-bad or feed APK
+  hashes on the app list.
+- **Deploy with an MDM:** the MDM gives Farero the log rights (delegated scopes) and pushes
+  its settings as managed configuration, locked if wanted. See docs/MDM.md.
+- **Hunt** says that rules run on each log batch by themselves when Farero has log access.
+- **Releases** also have an Android App Bundle (.aab), signed with the same key.
+
 ## 0.1.0 (experimental)
 
 First version. Everything is experimental: rules can change and the report format can change.

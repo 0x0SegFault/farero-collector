@@ -2,6 +2,9 @@
 package io.github.x0x0segfault.farero
 
 import android.os.Build
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.IntentCompat
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -51,12 +54,32 @@ class MainActivity : FragmentActivity() {
     private val vm: FareroViewModel by viewModels()
     private var unlocked by mutableStateOf(false)
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSharedCapture(intent)
+    }
+
+    /**
+     * A bug report shared to Farero (from the "bug report ready" notice, or a file app).
+     * Android's notice shares the zip, and sometimes a screenshot, with ACTION_SEND_MULTIPLE.
+     */
+    private fun takeSharedCapture(intent: Intent?) {
+        val uri: Uri? = when (intent?.action) {
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.let { list -> list.firstOrNull { it.lastPathSegment.orEmpty().endsWith(".zip") } ?: list.firstOrNull() }
+            else -> null
+        }
+        uri?.let(vm::checkCapture)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Let the sea run under the 3-button bar too; the buttons stay readable on its pale or dark tone.
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: false
+        if (savedInstanceState == null) takeSharedCapture(intent)
 
         setContent {
             FareroTheme {

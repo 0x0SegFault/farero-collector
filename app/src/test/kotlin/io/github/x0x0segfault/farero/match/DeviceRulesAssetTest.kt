@@ -39,6 +39,8 @@ class DeviceRulesAssetTest {
                 "farero_process_feed_apk",
             "farero_app_installed_by_browser", "farero_restart_burst", "farero_key_integrity_violation",
             "farero_crypto_self_test_failed", "farero_logging_stopped",
+            "farero_appop_sideloaded_mic_camera", "farero_appop_background_mic_camera", "farero_crash_system_server",
+            "farero_app_known_bad_apk", "farero_app_feed_apk",
             ),
             rules.rules.map { it.id }.toSet(),
         )

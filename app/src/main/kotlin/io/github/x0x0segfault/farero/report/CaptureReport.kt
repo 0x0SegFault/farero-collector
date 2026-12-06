@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: EUPL-1.2
+package io.github.x0x0segfault.farero.report
+
+import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.hunt.CaptureFindings
+import io.github.x0x0segfault.farero.hunt.CaptureFindings.PrivateOp
+
+/**
+ * The plain-text report of a one-time check of a bug report. It holds only the findings:
+ * the flags, the apps with powers, the private-data uses, the crashes and the settings. It
+ * does not hold the full app list or anything else from the bug report, so a person can
+ * share it with a helpline. [s] resolves a string resource (tests pass their own).
+ */
+object CaptureReport {
+
+    fun write(
+        sum: CaptureFindings.Summary,
+        appLine: String,
+        madeAt: String,
+        s: (Int, Array<out Any>) -> String,
+        ruleTitle: (String) -> String,
+        ruleAdvice: (String) -> String,
+    ): String {
+        fun str(id: Int, vararg a: Any) = s(id, a)
+        val out = StringBuilder()
+        fun line(x: String = "") = out.append(x).append('\n')
+        fun heading(x: String) { line(); line(x.uppercase()); line("-".repeat(x.length)) }
+        fun time(t: String) = t.removeSuffix("Z").replace('T', ' ').take(16)
+
+        line(str(R.string.capture_report_title).uppercase())
+        line(appLine)
+        line(str(R.string.capture_report_source, formatName(sum.format, s), time(sum.capturedAt)))
+        line(str(R.string.report_made_line, madeAt))
+
+        heading(str(R.string.capture_report_result))
+        line(if (sum.flags.isEmpty()) str(R.string.capture_verdict_clean) else str(R.string.capture_verdict_flags, sum.flags.size))
+        line(str(R.string.capture_apps_line, sum.apps, sum.userApps, sum.notFromStore))
+
+        heading(str(R.string.capture_flags))
+        if (sum.flags.isEmpty()) line(str(R.string.capture_no_flags))
+        for (f in sum.flags) {
+            val what = listOfNotNull(f.packageName, f.detail).joinToString(" · ")
+            line("${f.level.uppercase()}  ${ruleTitle(f.ruleId)}" + (if (what.isNotEmpty()) "  ($what)" else ""))
+            ruleAdvice(f.ruleId).takeIf { it.isNotBlank() }?.let { line("  $it") }
+        }
+
+        heading(str(R.string.capture_powers))
+        line(str(R.string.capture_powers_help))
+        if (sum.powers.isEmpty()) line(str(R.string.capture_no_powers))
+        for (a in sum.powers) {
+            val powers = listOfNotNull(
+                str(R.string.capture_power_admin).takeIf { a.deviceAdmin },
+                str(R.string.capture_power_a11y).takeIf { a.accessibility },
+                str(R.string.capture_power_notif).takeIf { a.notifications },
+            ).joinToString(", ")
+            line("• ${a.packageName}" + (if (a.flagged) "  [${str(R.string.capture_flagged)}]" else ""))
+            line("  $powers · ${origin(a.fromStore, a.installer, s)}")
+        }
+
+        heading(str(R.string.capture_private))
+        line(str(R.string.capture_private_help))
+        if (sum.opUses.isEmpty()) line(str(R.string.capture_no_private))
+        for ((pkg, uses) in sum.opUses.groupBy { it.packageName }) {
+            val first = uses.first()
+            line("• $pkg · ${origin(first.fromStore, first.installer, s)}")
+            for (u in uses) {
+                line("  ${opName(u.op, s)}: " + str(R.string.capture_last_use, time(u.lastUse)) +
+                    (if (u.background) " · " + str(R.string.capture_background) else ""))
+            }
+        }
+
+        heading(str(R.string.capture_crashes))
+        if (sum.crashes.isEmpty()) line(str(R.string.capture_no_crashes))
+        for (c in sum.crashes) line("${time(c.timestamp)}  ${c.crashTag}")
+
+        heading(str(R.string.capture_settings))
+        val p = sum.posture
+        fun onOff(b: Boolean?) = when (b) { true -> str(R.string.capture_on); false -> str(R.string.capture_off); null -> str(R.string.capture_unknown) }
+        line(str(R.string.capture_patch, p?.securityPatch ?: str(R.string.capture_unknown)))
+        line(str(R.string.capture_boot, p?.verifiedBootState ?: str(R.string.capture_unknown)))
+        line(str(R.string.capture_adb, onOff(p?.adbEnabled)))
+        line(str(R.string.capture_devopts, onOff(p?.developerOptions)))
+
+        heading(str(R.string.capture_report_cannot))
+        line("• " + str(R.string.capture_limits))
+        line("• " + str(R.string.capture_report_note_last))
+        line("• " + str(R.string.report_note_absence))
+
+        heading(str(R.string.report_notes))
+        line("• " + str(R.string.capture_report_note_findings))
+        line("• " + str(R.string.report_note_safety))
+        return out.toString()
+    }
+
+    fun formatName(format: String, s: (Int, Array<out Any>) -> String) =
+        s(if (format == "androidqf") R.string.capture_format_androidqf else R.string.capture_format_bugreport, emptyArray())
+
+    fun origin(fromStore: Boolean, installer: String?, s: (Int, Array<out Any>) -> String) = when {
+        fromStore -> s(R.string.capture_from_store, arrayOf(installer.orEmpty()))
+        installer == null -> s(R.string.capture_not_from_store, emptyArray()) + ", " + s(R.string.capture_installer_unknown, emptyArray())
+        else -> s(R.string.capture_not_from_store, emptyArray()) + " ($installer)"
+    }
+
+    fun opRes(op: PrivateOp): Int = when (op) {
+        PrivateOp.MICROPHONE -> R.string.op_microphone
+        PrivateOp.CAMERA -> R.string.op_camera
+        PrivateOp.LOCATION -> R.string.op_location
+        PrivateOp.SMS -> R.string.op_sms
+        PrivateOp.CONTACTS -> R.string.op_contacts
+        PrivateOp.CALL_LOG -> R.string.op_call_log
+        PrivateOp.CLIPBOARD -> R.string.op_clipboard
+        PrivateOp.SCREEN -> R.string.op_screen
+        PrivateOp.OVERLAY -> R.string.op_overlay
+        PrivateOp.USAGE -> R.string.op_usage
+        PrivateOp.NOTIFICATIONS -> R.string.op_notifications
+        PrivateOp.FILES -> R.string.op_files
+    }
+
+    private fun opName(op: PrivateOp, s: (Int, Array<out Any>) -> String) = s(opRes(op), emptyArray())
+}

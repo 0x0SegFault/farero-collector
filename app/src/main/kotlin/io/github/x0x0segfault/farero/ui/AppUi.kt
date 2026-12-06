@@ -212,6 +212,11 @@ private fun TabList(content: androidx.compose.foundation.lazy.LazyListScope.() -
 @Composable
 private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    // A bug report shared to Farero opens the Hunt tab, where its result shows.
+    val openHunt by vm.openHunt.collectAsState()
+    LaunchedEffect(openHunt) {
+        if (openHunt) { tab = Tab.HUNT; vm.openHunt.value = false }
+    }
     val snackbar = remember { SnackbarHostState() }
     // Results of user actions (server saved, backup done, wrong password, ...) as a snackbar.
     LaunchedEffect(state.message) {
@@ -910,9 +915,15 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
 @Composable
 private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
     val h by vm.hunt.collectAsState()
+    val cap by vm.capture.collectAsState()
     val sea = LocalSea.current
     LaunchedEffect(Unit) { vm.loadHunt() }
     val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    // With log access, rules run on each batch by themselves; the bug-report check is for
+    // phones without it, so it comes first there and last here.
+    val live = state.logAccess
+    // A report being read, or its result, always comes first.
+    val captureFirst = !live || cap.reading || cap.result != null || cap.error != null
     TabList {
         item {
             ScreenHeader(
@@ -925,11 +936,20 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
                 },
             )
         }
+        if (captureFirst) {
+            captureItems(vm, cap)
+            item { Eyebrow(stringResource(R.string.hunt_live_title), modifier = Modifier.padding(top = 20.dp)) }
+        }
+        if (live) {
+            item {
+                GlassPane { Text(stringResource(R.string.hunt_live_status), style = MaterialTheme.typography.bodySmall) }
+            }
+        }
         if (h.loading) {
             item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             return@TabList
         }
-        item {
+        if (live) item {
             val newDomains = h.domains.count { it.firstSeen >= h.newSince }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(h.apps.size, stringResource(R.string.hunt_tile_apps), if (h.apps.isNotEmpty()) sea.warn else null, Modifier.weight(1f))
@@ -944,6 +964,13 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
             else -> items(h.apps, key = { "app:" + it.app.packageName }) { f -> AppFindingCard(f) }
         }
 
+        if (!live) {
+            item {
+                Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            return@TabList
+        }
         item { Eyebrow(stringResource(R.string.hunt_domains_title), modifier = Modifier.padding(top = 12.dp)) }
         item {
             GlassPane(padding = 0.dp) {
@@ -980,12 +1007,16 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
             Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
+        if (!captureFirst) {
+            item { Eyebrow(stringResource(R.string.capture_title), modifier = Modifier.padding(top = 20.dp)) }
+            captureItems(vm, cap)
+        }
     }
 }
 
 /** A number with its label, in a small glass tile. */
 @Composable
-private fun Tile(value: Int, label: String, accent: Color?, modifier: Modifier) {
+internal fun Tile(value: Int, label: String, accent: Color?, modifier: Modifier) {
     GlassPane(modifier, shape = MaterialTheme.shapes.medium, padding = 12.dp) {
         Text(java.text.NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.headlineMedium,
             color = accent ?: MaterialTheme.colorScheme.onSurface)

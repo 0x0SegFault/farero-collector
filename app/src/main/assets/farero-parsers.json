@@ -1,0 +1,335 @@
+{
+  "version": "0.2.0",
+  "source_ref": "farero-detect@d0dd8dd",
+  "parsers": [
+    {
+      "id": "bugreport_accessibility",
+      "title": "Enabled accessibility services",
+      "description": "Apps with an enabled accessibility service. Stalkerware uses it to read the screen. Fills accessibility_service.",
+      "section": "DUMP OF SERVICE accessibility:",
+      "kind": "set",
+      "name": "accessibility_services",
+      "line": "^\\s*Enabled services:\\{(.*)\\}\\s*$",
+      "item": "([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_device_admins",
+      "title": "Active device admins",
+      "description": "Apps that are an active device admin for the main user. Used to fill device_admin on APP_INVENTORY.",
+      "section": "DUMP OF SERVICE device_policy:",
+      "block": {
+        "start": "^\\s+Enabled Device Admins \\(User 0\\b",
+        "end": "^\\s{0,2}\\S"
+      },
+      "kind": "set",
+      "name": "device_admins",
+      "item": "^\\s{4}([A-Za-z0-9_.]+)/\\S+:\\s*$",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_notification_listeners",
+      "title": "Apps with notification access",
+      "description": "Apps that read all notifications (messages, 2FA codes). Fills notification_listener.",
+      "section": "DUMP OF SERVICE notification:",
+      "block": {
+        "start": "^\\s+All notification listeners \\(\\d+\\) enabled",
+        "end": "^\\s{0,4}\\S"
+      },
+      "kind": "set",
+      "name": "notification_listeners",
+      "item": "ComponentInfo\\{([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "androidqf_packages",
+      "title": "Installed apps (AndroidQF)",
+      "description": "One APP_INVENTORY event per app, from the packages.json file of an AndroidQF archive. It has the SHA-256 of the APK and the signing certificate, so APK-hash and certificate indicators work. AndroidQF writes the certificate with the field names of the Go apkverifier library; both spellings are read.\n",
+      "kind": "json_records",
+      "files": {
+        "androidqf": "packages.json"
+      },
+      "key": {
+        "path": "name",
+        "field": "package_name"
+      },
+      "fields": {
+        "installer_package": {
+          "path": "installer",
+          "null_if": [
+            "",
+            "null"
+          ]
+        },
+        "system_app": {
+          "path": "system",
+          "type": "bool01"
+        },
+        "apk_sha256": {
+          "path": "files.0.sha256"
+        },
+        "signing_cert_sha1": {
+          "path": [
+            "files.0.certificate.Sha1",
+            "files.0.certificate.sha1"
+          ]
+        },
+        "signing_cert_sha256": {
+          "path": [
+            "files.0.certificate.Sha256",
+            "files.0.certificate.sha256"
+          ]
+        }
+      },
+      "lookups": {
+        "device_admin": "device_admins",
+        "accessibility_service": "accessibility_services",
+        "notification_listener": "notification_listeners"
+      },
+      "emit": {
+        "tag": "APP_INVENTORY",
+        "category": "package",
+        "set": {
+          "change": "baseline"
+        }
+      }
+    },
+    {
+      "id": "androidqf_posture",
+      "title": "Device settings (AndroidQF)",
+      "description": "One DEVICE_POSTURE event from getprop.txt and settings_global.txt of an AndroidQF archive.",
+      "kind": "properties",
+      "files": {
+        "androidqf": "getprop.txt"
+      },
+      "fields": {
+        "security_patch": "^\\[ro\\.build\\.version\\.security_patch\\]: \\[([^\\]]*)\\]",
+        "verified_boot_state": "^\\[ro\\.boot\\.verifiedbootstate\\]: \\[([^\\]]*)\\]",
+        "adb_enabled": {
+          "file": {
+            "androidqf": "settings_global.txt"
+          },
+          "regex": "^adb_enabled=(\\d)",
+          "type": "bool01"
+        },
+        "developer_options": {
+          "file": {
+            "androidqf": "settings_global.txt"
+          },
+          "regex": "^development_settings_enabled=(\\d)",
+          "type": "bool01"
+        },
+        "auto_time": {
+          "file": {
+            "androidqf": "settings_global.txt"
+          },
+          "regex": "^auto_time=(\\d)",
+          "type": "bool01"
+        }
+      },
+      "emit": {
+        "tag": "DEVICE_POSTURE",
+        "category": "system"
+      }
+    },
+    {
+      "id": "bugreport_appops",
+      "title": "Apps that used private data",
+      "description": "One APP_OP_USED event per app and private-data app-op, from \"dumpsys appops\": the microphone, camera, location, SMS, contacts, call log, clipboard, screen capture, draw over apps and usage stats. Android keeps the last uses and the app state at each use. The app list adds system_app and installer_package, so a rule can ask \"an app not from a store used the microphone\".\n",
+      "section": "DUMP OF SERVICE appops:",
+      "kind": "records",
+      "record": "^    Package (\\S+):\\s*$",
+      "key": "package_name",
+      "end": "^  \\S",
+      "items": {
+        "start": "^      ([A-Z_]+) \\(([a-z]+)",
+        "groups": [
+          "app_op",
+          "app_op_mode"
+        ],
+        "only": {
+          "app_op": [
+            "RECORD_AUDIO",
+            "CAMERA",
+            "FINE_LOCATION",
+            "COARSE_LOCATION",
+            "READ_SMS",
+            "RECEIVE_SMS",
+            "SEND_SMS",
+            "READ_CONTACTS",
+            "READ_CALL_LOG",
+            "READ_CLIPBOARD",
+            "PROJECT_MEDIA",
+            "SYSTEM_ALERT_WINDOW",
+            "GET_USAGE_STATS",
+            "ACCESS_NOTIFICATIONS",
+            "MANAGE_EXTERNAL_STORAGE",
+            "READ_EXTERNAL_STORAGE",
+            "READ_MEDIA_IMAGES",
+            "READ_MEDIA_VIDEO",
+            "PHONE_CALL_MICROPHONE",
+            "PHONE_CALL_CAMERA"
+          ]
+        },
+        "require": [
+          "last_access_time"
+        ],
+        "fields": {
+          "last_access_time": {
+            "regex": "Access: \\[[a-z-]+\\]\\s*(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)",
+            "type": "datetime",
+            "pick": "max"
+          },
+          "background_access": {
+            "regex": "Access: \\[(?:bg|cch)-",
+            "type": "present"
+          }
+        }
+      },
+      "join": {
+        "tag": "APP_INVENTORY",
+        "by": "package_name",
+        "fields": [
+          "system_app",
+          "installer_package"
+        ]
+      },
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      },
+      "emit": {
+        "tag": "APP_OP_USED",
+        "category": "privacy"
+      }
+    },
+    {
+      "id": "bugreport_dropbox",
+      "title": "Crashes of system processes",
+      "description": "One SYSTEM_CRASH event per crash record in \"dumpsys dropbox\" that is a crash of the system server, a native crash (tombstone), a kernel or watchdog event, or a crash of a system app. The timestamp is the crash time. App crashes of user apps are left out.\n",
+      "section": "DUMP OF SERVICE dropbox:",
+      "kind": "lines",
+      "line": "^(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d) (\\S+) \\(",
+      "groups": [
+        {
+          "name": "timestamp",
+          "type": "datetime"
+        },
+        "crash_tag"
+      ],
+      "only": {
+        "crash_tag": [
+          "system_server_crash",
+          "system_server_native_crash",
+          "system_server_watchdog",
+          "system_server_anr",
+          "system_app_crash",
+          "system_app_native_crash",
+          "SYSTEM_TOMBSTONE",
+          "SYSTEM_LAST_KMSG",
+          "SYSTEM_RESTART",
+          "SYSTEM_FSCK",
+          "data_app_native_crash"
+        ]
+      },
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      },
+      "emit": {
+        "tag": "SYSTEM_CRASH",
+        "category": "system"
+      }
+    },
+    {
+      "id": "bugreport_packages",
+      "title": "Installed apps",
+      "description": "One APP_INVENTORY event per installed app, from \"dumpsys package\". The same Sigma rules as the live app scan apply: known stalkerware, sideloaded device admin, app installed by a browser, and the indicator feeds.\n",
+      "section": "DUMP OF SERVICE package:",
+      "block": {
+        "start": "^Packages:",
+        "end": "^\\S"
+      },
+      "kind": "records",
+      "record": "^  Package \\[([^\\]]+)\\]",
+      "key": "package_name",
+      "fields": {
+        "version_code": {
+          "regex": "^\\s+versionCode=(\\d+)",
+          "type": "int"
+        },
+        "installer_package": {
+          "regex": "^\\s+installerPackageName=(\\S+)",
+          "null_if": [
+            "null"
+          ]
+        },
+        "first_install_time": {
+          "regex": "^\\s+firstInstallTime=(.+?)\\s*$",
+          "type": "datetime"
+        },
+        "system_app": {
+          "regex": "^\\s+flags=\\[([^\\]]*)\\]",
+          "type": "contains",
+          "value": "SYSTEM"
+        }
+      },
+      "lookups": {
+        "device_admin": "device_admins",
+        "accessibility_service": "accessibility_services",
+        "notification_listener": "notification_listeners"
+      },
+      "emit": {
+        "tag": "APP_INVENTORY",
+        "category": "package",
+        "set": {
+          "change": "baseline"
+        }
+      }
+    },
+    {
+      "id": "bugreport_posture",
+      "title": "Device settings",
+      "description": "One DEVICE_POSTURE event from system properties and global settings.",
+      "kind": "properties",
+      "fields": {
+        "security_patch": {
+          "section": "SYSTEM PROPERTIES",
+          "regex": "^\\[ro\\.build\\.version\\.security_patch\\]: \\[([^\\]]*)\\]"
+        },
+        "verified_boot_state": {
+          "section": "SYSTEM PROPERTIES",
+          "regex": "^\\[ro\\.boot\\.verifiedbootstate\\]: \\[([^\\]]*)\\]"
+        },
+        "adb_enabled": {
+          "section": "DUMP OF SERVICE settings:",
+          "regex": "^_id:\\d+ name:adb_enabled \\S* ?value:(\\d)",
+          "type": "bool01"
+        },
+        "developer_options": {
+          "section": "DUMP OF SERVICE settings:",
+          "regex": "^_id:\\d+ name:development_settings_enabled \\S* ?value:(\\d)",
+          "type": "bool01"
+        },
+        "auto_time": {
+          "section": "DUMP OF SERVICE settings:",
+          "regex": "^_id:\\d+ name:auto_time \\S* ?value:(\\d)",
+          "type": "bool01"
+        }
+      },
+      "emit": {
+        "tag": "DEVICE_POSTURE",
+        "category": "system"
+      }
+    }
+  ]
+}

@@ -18,6 +18,8 @@ import io.github.x0x0segfault.farero.intel.FeedConfig
 import io.github.x0x0segfault.farero.intel.FeedStatus
 import io.github.x0x0segfault.farero.intel.FeedStore
 import io.github.x0x0segfault.farero.hunt.Hunt
+import io.github.x0x0segfault.farero.hunt.CaptureReader
+import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.inventory.AppInfo
 import io.github.x0x0segfault.farero.match.IocIndex
 import io.github.x0x0segfault.farero.match.Rules
@@ -218,6 +220,95 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A report or log file ready for the share menu: the file and its MIME type. */
     val shareFile = MutableStateFlow<Pair<Uri, String>?>(null)
+
+    // ---------------------------------------------------------------- bug-report check
+
+    /** A one-time check of a bug report or an AndroidQF archive. Held in memory only. */
+    data class CaptureState(
+        val reading: Boolean = false,
+        val result: CaptureReader.Result? = null,
+        val error: Int? = null,
+    )
+
+    val capture = MutableStateFlow(CaptureState())
+
+    /** Set when a bug report was shared to Farero: the UI opens the Hunt tab. */
+    val openHunt = MutableStateFlow(false)
+
+    /** A file for the share menu from the bug-report check (uri, mime type). */
+    val captureShare = MutableStateFlow<Pair<Uri, String>?>(null)
+
+    fun checkCapture(uri: Uri) = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        openHunt.value = true
+        capture.value = CaptureState(reading = true)
+        capture.value = withContext(Dispatchers.Default) {
+            try {
+                CaptureState(result = CaptureReader.read(ctx, uri))
+            } catch (_: CaptureReader.NotACapture) {
+                CaptureState(error = R.string.capture_error)
+            } catch (e: Exception) {
+                android.util.Log.w("FareroCapture", "cannot read the capture", e)
+                CaptureState(error = R.string.capture_error_read)
+            } catch (_: OutOfMemoryError) {
+                CaptureState(error = R.string.capture_error_read)
+            }
+        }
+    }
+
+    fun clearCapture() { capture.value = CaptureState() }
+
+    private fun captureText(): String? {
+        val r = capture.value.result ?: return null
+        val ctx = getApplication<Application>()
+        val version = _state.value.appVersion.ifBlank { "?" }
+        return CaptureReport.write(
+            sum = r.summary,
+            appLine = ctx.getString(R.string.report_app_line, ctx.getString(R.string.app_name), version),
+            madeAt = java.time.Instant.now().toString().take(16).replace('T', ' '),
+            s = { id, args -> ctx.getString(id, *args) },
+            ruleTitle = { id -> ReportTexts.ruleTitleRes(id)?.let(ctx::getString) ?: id },
+            ruleAdvice = { id -> ReportTexts.ruleAdviceRes(id)?.let(ctx::getString).orEmpty() },
+        )
+    }
+
+    private fun captureNdjson(): String? =
+        capture.value.result?.events?.joinToString("") { EventStore.json.encodeToString(FareroEvent.serializer(), it) + "\n" }
+
+    fun captureFileName(raw: Boolean) =
+        if (raw) "farero-bugreport-events-${LocalDate.now()}.ndjson" else "farero-bugreport-check-${LocalDate.now()}.txt"
+
+    /** Shares the findings-only report, or (raw) all events, through the share menu. */
+    fun shareCapture(raw: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val text = withContext(Dispatchers.Default) { if (raw) captureNdjson() else captureText() } ?: return@busy
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(ctx.cacheDir, "reports").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() }
+                File(dir, captureFileName(raw)).apply { writeText(text, Charsets.UTF_8) }
+            }
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
+            captureShare.value = uri to (if (raw) "application/x-ndjson" else "text/plain")
+        } catch (_: Exception) {
+            say(R.string.report_failed)
+        }
+    }
+
+    /** Saves the report, or (raw) all events, to a file the user picked. */
+    fun saveCapture(uri: Uri, raw: Boolean) = busy {
+        val ctx = getApplication<Application>()
+        try {
+            val text = withContext(Dispatchers.Default) { if (raw) captureNdjson() else captureText() } ?: return@busy
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) }
+                    ?: throw java.io.IOException("cannot open the file")
+            }
+            say(if (raw) R.string.report_log_saved else R.string.report_saved)
+        } catch (_: Exception) {
+            say(R.string.report_failed)
+        }
+    }
 
     /**
      * Writes the readable report, or the raw NDJSON log, for [period]. The report reads the

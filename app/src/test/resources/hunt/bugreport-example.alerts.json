@@ -1,0 +1,47 @@
+[
+  {
+    "rule_id": "farero_appop_sideloaded_mic_camera",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 1,
+    "matched_tag": "APP_OP_USED",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_appop_background_mic_camera",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 1,
+    "matched_tag": "APP_OP_USED",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_crash_system_server",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 3,
+    "matched_tag": "SYSTEM_CRASH",
+    "package_name": null,
+    "timestamp": "2026-01-02T00:22:00Z"
+  },
+  {
+    "rule_id": "farero_app_sideloaded_admin",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 5,
+    "matched_tag": "APP_INVENTORY",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_posture_adb_enabled",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 8,
+    "matched_tag": "DEVICE_POSTURE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  }
+]

@@ -83,10 +83,15 @@ data class ReportTexts(
             "farero_restart_burst" -> R.string.rule_restart_burst_title
             "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_title
             "farero_logging_stopped" -> R.string.rule_logging_stopped_title
+            "farero_appop_sideloaded_mic_camera" -> R.string.rule_appop_sideloaded_title
+            "farero_appop_background_mic_camera" -> R.string.rule_appop_background_title
+            "farero_crash_system_server" -> R.string.rule_crash_system_title
+            "farero_app_known_bad_apk" -> R.string.rule_known_apk_title
+            "farero_app_feed_apk" -> R.string.rule_feed_apk_inventory_title
             else -> null
         }
 
-        private fun ruleAdviceRes(id: String): Int? = when (id) {
+        fun ruleAdviceRes(id: String): Int? = when (id) {
             "farero_cert_authority_installed" -> R.string.rule_ca_advice
             "farero_verified_boot_not_green" -> R.string.rule_boot_advice
             "farero_unknown_sources_restriction_removed" -> R.string.rule_unknown_sources_advice
@@ -108,6 +113,11 @@ data class ReportTexts(
             "farero_restart_burst" -> R.string.rule_restart_burst_advice
             "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_advice
             "farero_logging_stopped" -> R.string.rule_logging_stopped_advice
+            "farero_appop_sideloaded_mic_camera" -> R.string.rule_appop_sideloaded_advice
+            "farero_appop_background_mic_camera" -> R.string.rule_appop_background_advice
+            "farero_crash_system_server" -> R.string.rule_crash_system_advice
+            "farero_app_known_bad_apk" -> R.string.rule_stalkerware_app_advice
+            "farero_app_feed_apk" -> R.string.rule_feed_advice
             else -> null
         }
 
