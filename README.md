@@ -1,89 +1,140 @@
 # farero-collector
 
-<p align="center"><img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Farero: a lighthouse at night with its beam lit, and the name FARERO" width="720"></p>
+<p align="center"><img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="The Farero badge, a lighthouse in a brass ring, next to the name FARERO and the words: keep watch on every Android phone" width="720"></p>
+
+<p align="center">
+  <a href="https://github.com/0x0SegFault/farero-collector/actions/workflows/build.yml"><img alt="Build" src="https://github.com/0x0SegFault/farero-collector/actions/workflows/build.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: EUPL-1.2" src="https://img.shields.io/badge/licence-EUPL--1.2-1E2A3A?style=flat-square"></a>
+  <img alt="Android 9 or later" src="https://img.shields.io/badge/Android-9%2B%20(API%2028)-1E2A3A?style=flat-square&logo=android&logoColor=white">
+  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-1E2A3A?style=flat-square&logo=kotlin&logoColor=white">
+  <img alt="No Google services" src="https://img.shields.io/badge/Google%20services-none-C9A15A?style=flat-square">
+  <img alt="Device Owner, no root" src="https://img.shields.io/badge/Device%20Owner-no%20root-C9A15A?style=flat-square">
+  <img alt="Sigma rules" src="https://img.shields.io/badge/rules-Sigma-C9A15A?style=flat-square">
+  <img alt="Status: v0.1 in progress" src="https://img.shields.io/badge/status-v0.1%20in%20progress-A8382C?style=flat-square">
+  <a href="https://farero.org"><img alt="Website: farero.org" src="https://img.shields.io/badge/web-farero.org-1E2A3A?style=flat-square"></a>
+</p>
 
 **FARERO — Forensic Android Rule Engine & Remote Observability.**
 *Farero* is Spanish for the lighthouse keeper: the one who watches the light through the night and raises the alarm.
 
-The on-device agent of **Farero** — a FOSS toolset to find Android spyware. Built by
-CabaneLab (`0x0SegFault`). One of three repos; see farero-detect (data model + Sigma rules)
-and farero-intel (APK → IOC analysis).
+farero-collector is the Android app of **Farero**, free and open-source threat detection
+and logging for Android phones. As **Device Owner** it reads the security log, the network
+log and the list of apps. It flags tampering, exploit traces, malware and spyware on the
+phone with Sigma rules and threat indicators. It ships the raw log and its own alerts
+(`FARERO_ALERT`) to your SIEM, or works alone with alerts and a report on the phone.
 
-farero-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
-logging into the normalized [Farero event model](../farero-detect/schema/event-model.md), runs
-a small on-device rule subset for a fast "this looks weird" flag, and forwards events to a
-SIEM the user configures. Farero does both: it ships the raw log, and on top of it its own
-low-signal and IOC detections, as `FARERO_ALERT` events the SIEM can alert on directly.
-Without a SIEM, it alerts on the phone and writes a plain report
-(for example after a trip or a border check) that a person can send to a helpline.
+No root, no account, no Google services, no telemetry. Built by CabaneLab (`0x0SegFault`).
 
-It is a **managed-device security tool, not a Play consumer app**. Kotlin, offline-capable,
-no Google services, F-Droid-ready. Full design: [`docs/design/app-design.md`](docs/design/app-design.md).
+## Screenshots
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_opening.png" width="150" alt="Opening screen: the Farero badge over a drawn sea">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_home.png" width="150" alt="Home: the flags and the report card">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_hunt.png" width="150" alt="Hunt: apps to check and new domains, without a SIEM">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_home-night.png" width="150" alt="Home at night">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings.png" width="150" alt="Settings: the server and what Farero records">
+</p>
+
+## The Farero project
+
+| Repository | What it is |
+|---|---|
+| **farero-collector** (this one) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
+| [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines for Splunk and Elastic, the indicator pack and feed importers. The app's rules are exported from here. |
+| [farero-intel](https://github.com/0x0SegFault/farero-intel) | Static analysis of malicious APKs, to turn them into indicators (design stage) |
+| [farero.org](https://farero.org) | The website: how it works, a story of one phone over one week, the status |
+
+The repositories share data models, not code: the event model and the indicator pack are
+defined in farero-detect.
+
+## What it does
+
+- **Collect.** The security log (app starts with APK hash, installs, CA certificates,
+  unlock attempts, boot state, adb, USB storage, restarts, log gaps), including the part
+  Android keeps from just before a restart. The network log (DNS lookups and connections
+  per app). A scan of installed apps (installer, signer, accessibility, device admin,
+  keyboard, hidden icon), device settings and data use per app. Only changes are recorded.
+  See [docs/contract-v0.2.md](docs/contract-v0.2.md).
+- **Detect on the phone.** 25 Sigma rules exported from farero-detect
+  (`app/src/main/assets/farero-rules.json`), and 4 exploit-trace rules in code: an unlock
+  with no PIN after a restart, adb used before the owner unlocked, a restart with no clean
+  shutdown, and a browser that loads a plain-HTTP page and then a never-seen domain. They
+  follow public cases from Amnesty International, Citizen Lab and Google.
+- **Indicators.** Packages, signing certificates, APK hashes, domains (with subdomains) and
+  IP addresses. Bundled: Echap's stalkerware indicators. Yours: MISP (API or feed), OpenCTI
+  over TAXII 2.1, STIX 2.1 files (for example MVT indicators) or plain lists. When a feed
+  changes, stored events are checked again.
+- **Forward.** Syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or CEF. Optional
+  pinned CA, client certificate (mTLS), HTTP or SOCKS5 proxy (Tor through Orbot) and
+  always-on VPN. Events wait in an encrypted queue until the server confirms them. See
+  [docs/NETWORK.md](docs/NETWORK.md).
+- **Without a SIEM.** Discreet alerts on the phone, a Hunt tab, a plain-text report for a
+  period or for trip dates, and a raw NDJSON export for an analyst.
+- **Protect the data.** SQLCipher store with a key in the Android Keystore, encrypted
+  backup and restore, app lock with fingerprint or PIN, screenshot blocking in release
+  builds, consent first, intro tour with a safety page.
 
 ## Honest limits
 
-- A normal app **cannot** read security logs. The app must be **Device Owner**:
+- A normal app **cannot** read these logs. The app must be **Device Owner**, set once with
+  adb on a phone with **no accounts**:
   ```sh
   adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
   ```
-  one-time, on a device with **no accounts** added.
-- `onSecurityLogsAvailable` is **batched — minutes to hours late, not real time**. The
-  on-device flag is near-time, not an intrusion-detection alarm.
-- It is **telemetry + light detection, not full EDR** — Android gives an agent little room
-  to respond.
+- Android hands over the security log in **batches, minutes to hours late**. Farero is not
+  a live alarm.
+- No app can see an exploit in memory or in the kernel. Farero sees the traces around it.
+  A clean report does not prove a clean phone.
+- It is **telemetry and light detection, not a full EDR**. Android gives an agent little
+  room to respond.
 
 ## Privacy
 
-Nothing leaves the device unless you configure a sink; then only normalized events go to
-that one endpoint over TLS. No telemetry, no Google/Firebase, no account. `device_id` is a
-random UUID, never a hardware id. `INTERNET` is the only networking permission and is
-required here (disclosed as an F-Droid `NonFreeNetwork` anti-feature). See [PRIVACY.md](PRIVACY.md).
-
-## Status — v0.1, in progress
-
-Works today (builds, lint clean, unit-tested, runs on an AOSP emulator):
-
-- **Collection:** Device Owner `FareroAdminReceiver` enables security logging;
-  `SecurityLogMapper` turns each `SecurityEvent` into the Farero event model.
-- **More log sources (Device Owner):** the network log (DNS lookups and TCP connections per
-  app), and a scan of installed apps (installer, signing certificate, accessibility, device
-  admin, keyboard, hidden icon), device settings and data use per app. Only changes are
-  recorded. See [docs/contract-v0.2.md](docs/contract-v0.2.md).
-- **IOC matching:** package names, signing certificates, domains (with subdomains) and IPs
-  from farero-detect, which includes Echap's stalkerware indicators (CC-BY 4.0).
-- **Encrypted store:** SQLCipher database, passphrase wrapped by an Android Keystore key.
-  Events wait in a queue until a server confirms them (at-least-once delivery).
-- **On-device flags:** `SigmaMatcher` runs a small rule subset (`assets/farero-rules.json`).
-- **Forwarding to any SIEM:** syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or
-  CEF. Optional pinned CA, client certificate (mTLS), and HTTP or SOCKS5 proxy. The server
-  host name is always checked. See [docs/NETWORK.md](docs/NETWORK.md).
-- **No SIEM needed:** discreet alerts on the phone (no details, hidden on the lock
-  screen), a plain-text report for a period or for trip dates (what may need a look, flags,
-  timeline), and a raw NDJSON log export for an analyst.
-- **Always-on VPN:** as Device Owner, Farero can lock traffic to a VPN app you choose.
-- **Privacy UI:** consent first, app lock, screenshot blocking in release builds.
-
-Also done: intro tour, encrypted backup and restore, tests and CI.
+Nothing leaves the phone unless you set a server; then events go only to that server over
+TLS. No telemetry, no Google or Firebase, no account. `device_id` is a random UUID, never a
+hardware id. `INTERNET` is needed for forwarding and feeds (disclosed as an F-Droid
+`NonFreeNetwork` anti-feature). See [PRIVACY.md](PRIVACY.md).
 
 ## Build
 
 ```sh
-./gradlew :shared:jvmTest   # run the matcher/model tests off-device
-./gradlew assembleDebug     # build the debug APK
+./gradlew :shared:jvmTest :app:testDebugUnitTest   # tests (rules, model, report, wire formats)
+./gradlew :app:lintDebug                           # lint: no warnings allowed
+./gradlew :app:assembleDebug                       # debug APK
+python3 scripts/check_translations.py              # strings and store texts
 ```
 
-## Data credits
+There is no release yet. The first signed release comes with v0.1.
 
-The app ships indicators from [Echap's stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators)
-(CC-BY 4.0), converted by farero-detect into `app/src/main/assets/farero-iocs.json`. The
-app shows this source in Settings, under threat-intel feeds.
+## Contributing
 
-Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and
-[IBM Plex Sans and Plex Mono](https://github.com/IBM/plex), under the SIL Open Font License
-1.1 ([`docs/fonts/`](docs/fonts/)). The app ships static Latin subsets of them in
-`app/src/main/res/font/`.
+Contributions are welcome: code, rules, translations, tests on real phones and bug reports.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short:
 
-## License
+- Detection rules go to [farero-detect](https://github.com/0x0SegFault/farero-detect), then
+  are exported to this app. Do not edit `farero-rules.json` by hand.
+- Every change keeps the tests, lint and the translation check green.
+- Write docs and app text in plain English (short sentences, active voice).
+- Never put real victim data, real indicators of a private case, or personal details in an
+  issue, a test or a commit.
+
+Security problems: do not open a public issue. See [SECURITY.md](SECURITY.md).
+
+If someone may be watching your phone, read the safety page first:
+[Coalition Against Stalkerware](https://stopstalkerware.org/) or the
+[Access Now Digital Security Helpline](https://www.accessnow.org/help/).
+
+## Credits
+
+- Indicators: [Echap's stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators)
+  (CC-BY 4.0), converted by farero-detect into `app/src/main/assets/farero-iocs.json`. The
+  app shows this source in Settings, under threat-intel feeds.
+- Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and
+  [IBM Plex Sans and Plex Mono](https://github.com/IBM/plex), under the SIL Open Font
+  License 1.1 ([`docs/fonts/`](docs/fonts/)). The app ships static Latin subsets in
+  `app/src/main/res/font/`.
+
+## Licence
 
 EUPL-1.2.
 
