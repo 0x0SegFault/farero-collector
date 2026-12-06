@@ -1,0 +1,3 @@
+- The Hunt report starts with what was checked, then the result.
+- The file picker opens in Bug reports and shows only ZIP files.
+- One line per app and sense in private data use.

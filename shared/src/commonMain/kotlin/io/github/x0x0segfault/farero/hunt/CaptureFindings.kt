@@ -173,6 +173,8 @@ object CaptureFindings {
                 OpUse(e.packageName!!, op, e.lastAccessTime.orEmpty(), e.backgroundAccess == true,
                     fromStore(e.installerPackage), e.installerPackage)
             }
+            // One line per app and sense: images and videos are both "files", keep the latest use.
+            .groupBy { it.packageName to it.op }.map { (_, same) -> same.maxBy { it.lastUse } }
             // The most worrying first: not from a store, then used in the background, then by sense.
             .sortedWith(compareBy<OpUse>({ it.fromStore }, { !it.background }, { it.op.ordinal }, { it.packageName }))
         return Summary(

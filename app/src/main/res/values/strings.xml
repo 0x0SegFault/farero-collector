@@ -427,6 +427,7 @@
     <string name="rule_appop_sms_title">App from outside a store read or sent SMS</string>
     <string name="rule_appop_sms_advice">A phishing SMS often leads to an APK file. Malware installed this way reads SMS to steal login codes, and can send SMS to your contacts. Is this your messaging app? If not, do not open it again and ask for help before you remove it.</string>
     <string name="capture_checked_title">What was checked</string>
+    <string name="capture_checked_help">Rules look for the patterns of stalkerware and spyware: hidden apps with spy powers, apps from outside a store that use the microphone, camera or SMS, crashes of core services, risky settings. Indicators are the names, signing certificates and file hashes of known bad apps. A rule that needs a log the bug report does not have cannot fire here.</string>
     <string name="capture_rules_applied">Rules: %1$d. Rules that can apply to a bug report: %2$d. The others need the always-on watch.</string>
     <string name="capture_rule_type_line">%1$s: %2$d / %3$d</string>
     <string name="rule_type_apps">Apps and their powers</string>
@@ -452,13 +453,6 @@
     <string name="ioc_apk_sha256">APK hashes</string>
     <string name="ioc_domain">Domains (always-on only)</string>
     <string name="ioc_ip">IP addresses (always-on only)</string>
-    <string name="capture_yourself_title">Check these yourself</string>
-    <string name="capture_yourself_help">Farero cannot see inside other apps. An account takeover often adds a linked device. Look for a device you do not know, and remove it.</string>
-    <string name="capture_yourself_whatsapp">WhatsApp: Settings, Linked devices.</string>
-    <string name="capture_yourself_signal">Signal: Settings, Linked devices.</string>
-    <string name="capture_yourself_telegram">Telegram: Settings, Devices.</string>
-    <string name="capture_yourself_google">Google account: Security, Your devices.</string>
-    <string name="capture_yourself_more">Also turn on two-step verification (a PIN) in WhatsApp and Signal. Never share a code you get by SMS.</string>
     <string name="capture_export_which">Which to use: for a helpline or a person you trust, share the report. It holds only the findings. For an analyst, export the events. They hold the full app list: send them only to a person you trust.</string>
     <string name="rule_appop_sideloaded_advice">Stalkerware is installed from a file and records sound or takes pictures. Did the owner install this app and use it to record? Check Settings, Apps, the app, Permissions.</string>
     <string name="rule_appop_background_title">App used the microphone or camera in the background</string>
@@ -477,7 +471,8 @@
     <string name="capture_step_report">In Developer options, tap Take bug report, then Full report.</string>
     <string name="capture_open_dev">Open Developer options</string>
     <string name="capture_step_share">Wait 1 to 5 minutes. When the notice says the report is ready, tap it, then Share, then Farero.</string>
-    <string name="capture_which">Which report: choose Full report. It has all the data Farero reads. Interactive report also works, but it asks more questions. Android saves several files: pick the ZIP file (the biggest, about 10 to 50 MB). Farero does not read the .txt files or the screenshot. Android takes a screenshot of your screen with each report: delete it after the check.</string>
+    <string name="capture_which">Which report: choose Full report. It has all the data Farero reads. Interactive report also works, but it asks more questions. Android takes a screenshot of your screen with each report: delete it after the check.</string>
+    <string name="capture_pick_help">The ZIP file appears 1 to 5 minutes after you start the report. The picker opens in Bug reports: pick the ZIP (the biggest file, 10 to 50 MB). If it is not there yet, wait. If the picker opens somewhere else, search for bugreport.</string>
     <string name="capture_owner_help">Farero is device owner, so it can ask Android for a full bug report. Android shows a notice: tap Share to give the report to Farero. It takes 1 to 5 minutes.</string>
     <string name="capture_request">Make a bug report now</string>
     <string name="capture_waiting">Android makes the bug report. This takes 1 to 5 minutes. When the notice comes, tap Share. Farero then checks it here.</string>

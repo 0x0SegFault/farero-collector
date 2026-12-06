@@ -3,6 +3,15 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.4 (experimental)
+
+- **Hunt report starts with what was checked:** what rules and indicators look for, how
+  many apply to a bug report, the data read, then the result.
+- **The file picker opens in Bug reports** and shows only ZIP files. It says the ZIP
+  appears 1 to 5 minutes after you start the report.
+- **One line per app and sense:** images and videos no longer show "files and photos" twice.
+- **Removed "Check these yourself":** Farero cannot check other apps, so the list did not help.
+
 ## 0.2.3 (experimental)
 
 - **Hunt:** says which file to pick: the bug report ZIP, not the .txt files or the

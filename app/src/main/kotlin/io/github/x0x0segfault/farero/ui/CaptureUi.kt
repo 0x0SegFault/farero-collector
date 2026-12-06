@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.ui
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,10 +47,18 @@ import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.LockGate
 
 /** File types a bug report or an AndroidQF archive can have in the file picker. */
+/** ZIP files only: Android saves a .txt summary and a screenshot next to the bug report. */
 private val CAPTURE_TYPES = arrayOf(
-    "application/zip", "application/x-zip-compressed", "application/vnd.android.bugreport",
-    "application/octet-stream", "text/plain",
+    "application/zip", "application/x-zip-compressed", "application/vnd.android.bugreport", "application/octet-stream",
 )
+
+/** The picker opens in Android's "Bug reports" folder when the phone has it. */
+private val BUG_REPORTS_ROOT: Uri = DocumentsContract.buildRootUri("com.android.shell.documents", "bugreport")
+
+private class OpenBugReport : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent =
+        super.createIntent(context, input).putExtra(DocumentsContract.EXTRA_INITIAL_URI, BUG_REPORTS_ROOT)
+}
 
 /** Rows shown before "Show more" in a long list. */
 private const val FIRST_ROWS = 5
@@ -64,6 +75,7 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
     }
     val s = r.summary
     item(key = "capture:head") { CaptureHead(vm, s) }
+    s.checked?.let { c -> item(key = "capture:checked") { CheckedCard(c) } }
     item(key = "capture:flags-t") { Eyebrow(stringResource(R.string.capture_flags), modifier = Modifier.padding(top = 12.dp)) }
     if (s.flags.isEmpty()) {
         item(key = "capture:flags-none") { GlassPane { Text(stringResource(R.string.capture_no_flags), style = MaterialTheme.typography.bodyMedium) } }
@@ -85,15 +97,13 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
         }
     }
     item(key = "capture:settings") { SettingsSection(s) }
-    item(key = "capture:yourself") { YourselfCard() }
-    s.checked?.let { c -> item(key = "capture:checked") { CheckedCard(c) } }
     item(key = "capture:export") { ExportCard(vm) }
 }
 
 @Composable
 private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState) {
     val ctx = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::checkCapture) }
+    val pick = rememberLauncherForActivityResult(OpenBugReport()) { uri -> uri?.let(vm::checkCapture) }
     var devOn by remember { mutableStateOf(BugReportRequest.developerOptionsOn(ctx)) }
     val owner = remember { BugReportRequest.canRequest(ctx) }
     // The user comes back from Settings: check again if Developer options are on.
@@ -141,6 +151,8 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
                         Step(3, stringResource(R.string.capture_step_share), done = false)
                     }
                     Text(stringResource(R.string.capture_which), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.capture_pick_help), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = {
                         LockGate.skipNextLock() // the picker stops this activity; do not re-lock
@@ -303,21 +315,6 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
 }
 
 @Composable
-private fun YourselfCard() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Eyebrow(stringResource(R.string.capture_yourself_title), modifier = Modifier.padding(top = 12.dp))
-        GlassPane {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.capture_yourself_help), style = MaterialTheme.typography.bodySmall)
-                CaptureReport.YOURSELF.forEach { Text("• " + stringResource(it), style = MaterialTheme.typography.bodySmall) }
-                Text(stringResource(R.string.capture_yourself_more), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
 private fun CheckedCard(c: CaptureFindings.Checked) {
     val res = LocalContext.current.resources
     var open by rememberSaveable { mutableStateOf(false) }
@@ -325,6 +322,8 @@ private fun CheckedCard(c: CaptureFindings.Checked) {
         Eyebrow(stringResource(R.string.capture_checked_title), modifier = Modifier.padding(top = 12.dp))
         GlassPane {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.capture_checked_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!open) {
                     Text(stringResource(R.string.capture_rules_applied, c.rules, c.applied), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.capture_not_in_report), style = MaterialTheme.typography.bodySmall,

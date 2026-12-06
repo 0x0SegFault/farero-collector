@@ -32,6 +32,12 @@ object CaptureReport {
         line(str(R.string.capture_report_source, formatName(sum.format, s), time(sum.capturedAt)))
         line(str(R.string.report_made_line, madeAt))
 
+        sum.checked?.let { c ->
+            heading(str(R.string.capture_checked_title))
+            line(str(R.string.capture_checked_help))
+            checkedLines(c, s).forEach { line(it) }
+        }
+
         heading(str(R.string.capture_report_result))
         line(if (sum.flags.isEmpty()) str(R.string.capture_verdict_clean) else str(R.string.capture_verdict_flags, sum.flags.size))
         line(str(R.string.capture_apps_line, sum.apps, sum.userApps, sum.notFromStore))
@@ -80,16 +86,6 @@ object CaptureReport {
         line(str(R.string.capture_boot, p?.verifiedBootState ?: str(R.string.capture_unknown)))
         line(str(R.string.capture_adb, onOff(p?.adbEnabled)))
         line(str(R.string.capture_devopts, onOff(p?.developerOptions)))
-
-        heading(str(R.string.capture_yourself_title))
-        line(str(R.string.capture_yourself_help))
-        YOURSELF.forEach { line("• " + str(it)) }
-        line(str(R.string.capture_yourself_more))
-
-        sum.checked?.let { c ->
-            heading(str(R.string.capture_checked_title))
-            checkedLines(c, s).forEach { line(it) }
-        }
 
         heading(str(R.string.capture_report_cannot))
         line("• " + str(R.string.capture_limits))
@@ -154,11 +150,6 @@ object CaptureReport {
         "ip" -> R.string.ioc_ip
         else -> null
     }
-
-    val YOURSELF = listOf(
-        R.string.capture_yourself_whatsapp, R.string.capture_yourself_signal,
-        R.string.capture_yourself_telegram, R.string.capture_yourself_google,
-    )
 
     /** The "what was checked" lines, shared by the screen and the text report. */
     fun checkedLines(c: CaptureFindings.Checked, s: (Int, Array<out Any>) -> String): List<String> = buildList {
