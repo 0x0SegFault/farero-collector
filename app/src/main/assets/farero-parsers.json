@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@d0dd8dd",
+  "source_ref": "farero-detect@fa5f2a1",
   "parsers": [
     {
       "id": "bugreport_accessibility",
@@ -164,6 +164,8 @@
             "COARSE_LOCATION",
             "READ_SMS",
             "RECEIVE_SMS",
+            "RECEIVE_MMS",
+            "READ_ICC_SMS",
             "SEND_SMS",
             "READ_CONTACTS",
             "READ_CALL_LOG",

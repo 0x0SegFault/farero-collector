@@ -72,14 +72,8 @@ object CaptureReader {
             }
         }
         val events = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
-        val ruleSet = Rules.load(context)
-        val pack = Rules.iocs(context)
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
-        val checked = CaptureFindings.Checked(
-            rules = ruleSet.rules.size,
-            indicators = pack.lists.values.sumOf { it.entries.size },
-            sources = (pack.attribution.map { it.name } + feeds).distinct(),
-        )
+        val checked = CaptureFindings.checked(Rules.load(context).rules, Rules.iocs(context), feeds, events)
         val matcher = Rules.matcher(context)
         val flags = events.flatMap { e ->
             matcher.onEvent(e, 0).map { h ->

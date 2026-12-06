@@ -35,10 +35,6 @@ object CaptureReport {
         heading(str(R.string.capture_report_result))
         line(if (sum.flags.isEmpty()) str(R.string.capture_verdict_clean) else str(R.string.capture_verdict_flags, sum.flags.size))
         line(str(R.string.capture_apps_line, sum.apps, sum.userApps, sum.notFromStore))
-        sum.checked?.let { c ->
-            line(str(R.string.capture_checked, c.rules, c.indicators))
-            if (c.sources.isNotEmpty()) line(str(R.string.capture_sources, c.sources.joinToString(", ")))
-        }
 
         heading(str(R.string.capture_flags))
         if (sum.flags.isEmpty()) line(str(R.string.capture_no_flags))
@@ -85,6 +81,16 @@ object CaptureReport {
         line(str(R.string.capture_adb, onOff(p?.adbEnabled)))
         line(str(R.string.capture_devopts, onOff(p?.developerOptions)))
 
+        heading(str(R.string.capture_yourself_title))
+        line(str(R.string.capture_yourself_help))
+        YOURSELF.forEach { line("• " + str(it)) }
+        line(str(R.string.capture_yourself_more))
+
+        sum.checked?.let { c ->
+            heading(str(R.string.capture_checked_title))
+            checkedLines(c, s).forEach { line(it) }
+        }
+
         heading(str(R.string.capture_report_cannot))
         line("• " + str(R.string.capture_limits))
         line("• " + str(R.string.capture_report_note_last))
@@ -118,6 +124,54 @@ object CaptureReport {
         PrivateOp.USAGE -> R.string.op_usage
         PrivateOp.NOTIFICATIONS -> R.string.op_notifications
         PrivateOp.FILES -> R.string.op_files
+    }
+
+    fun ruleTypeRes(t: CaptureFindings.RuleType): Int = when (t) {
+        CaptureFindings.RuleType.APPS -> R.string.rule_type_apps
+        CaptureFindings.RuleType.PRIVATE_DATA -> R.string.rule_type_private
+        CaptureFindings.RuleType.CRASHES -> R.string.rule_type_crashes
+        CaptureFindings.RuleType.SETTINGS -> R.string.rule_type_settings
+        CaptureFindings.RuleType.NETWORK -> R.string.rule_type_network
+        CaptureFindings.RuleType.SECURITY_LOG -> R.string.rule_type_security
+    }
+
+    fun dataRes(d: CaptureFindings.DataPart): Int = when (d) {
+        CaptureFindings.DataPart.APPS -> R.string.data_apps
+        CaptureFindings.DataPart.ACCESSIBILITY -> R.string.data_a11y
+        CaptureFindings.DataPart.DEVICE_ADMINS -> R.string.data_admins
+        CaptureFindings.DataPart.NOTIFICATION_ACCESS -> R.string.data_notif
+        CaptureFindings.DataPart.PRIVATE_DATA -> R.string.data_private
+        CaptureFindings.DataPart.CRASHES -> R.string.data_crashes
+        CaptureFindings.DataPart.SETTINGS -> R.string.data_settings
+    }
+
+    fun iocRes(type: String): Int? = when (type) {
+        "package" -> R.string.ioc_package
+        "cert_sha1" -> R.string.ioc_cert_sha1
+        "cert_sha256" -> R.string.ioc_cert_sha256
+        "apk_sha256" -> R.string.ioc_apk_sha256
+        "domain" -> R.string.ioc_domain
+        "ip" -> R.string.ioc_ip
+        else -> null
+    }
+
+    val YOURSELF = listOf(
+        R.string.capture_yourself_whatsapp, R.string.capture_yourself_signal,
+        R.string.capture_yourself_telegram, R.string.capture_yourself_google,
+    )
+
+    /** The "what was checked" lines, shared by the screen and the text report. */
+    fun checkedLines(c: CaptureFindings.Checked, s: (Int, Array<out Any>) -> String): List<String> = buildList {
+        fun str(id: Int, vararg a: Any) = s(id, a)
+        add(str(R.string.capture_rules_applied, c.rules, c.applied))
+        c.ruleTypes.forEach { add("  " + str(R.string.capture_rule_type_line, str(ruleTypeRes(it.type)), it.applied, it.total)) }
+        add(str(R.string.capture_data_read))
+        c.seen.forEach { (d, n) -> add("  " + str(R.string.capture_data_line, str(dataRes(d)), n)) }
+        add(str(R.string.capture_not_in_report))
+        add(str(R.string.capture_checked, c.rules, c.indicators))
+        add(str(R.string.capture_iocs_by_type))
+        c.indicatorTypes.forEach { (type, n) -> iocRes(type)?.let { add("  " + str(R.string.capture_data_line, str(it), n)) } }
+        if (c.sources.isNotEmpty()) add(str(R.string.capture_sources, c.sources.joinToString(", ")))
     }
 
     private fun opName(op: PrivateOp, s: (Int, Array<out Any>) -> String) = s(opRes(op), emptyArray())

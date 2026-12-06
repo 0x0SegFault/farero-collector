@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.hunt
 
+import io.github.x0x0segfault.farero.match.IocPack
+import io.github.x0x0segfault.farero.match.RuleDef
 import io.github.x0x0segfault.farero.model.FareroEvent
 
 /**
@@ -45,7 +47,7 @@ object CaptureFindings {
         MICROPHONE("RECORD_AUDIO", "PHONE_CALL_MICROPHONE"),
         CAMERA("CAMERA", "PHONE_CALL_CAMERA"),
         LOCATION("FINE_LOCATION", "COARSE_LOCATION"),
-        SMS("READ_SMS", "RECEIVE_SMS", "SEND_SMS"),
+        SMS("READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "READ_ICC_SMS"),
         CONTACTS("READ_CONTACTS"),
         CALL_LOG("READ_CALL_LOG"),
         CLIPBOARD("READ_CLIPBOARD"),
@@ -60,8 +62,73 @@ object CaptureFindings {
         }
     }
 
-    /** What the capture was checked with: the rule count, the indicator count and their sources. */
-    data class Checked(val rules: Int, val indicators: Int, val sources: List<String>)
+    /** Kinds of rule, by the data they read. */
+    enum class RuleType { APPS, PRIVATE_DATA, CRASHES, SETTINGS, NETWORK, SECURITY_LOG }
+
+    /** Kinds of data a bug report or an AndroidQF archive can hold, and what Farero read. */
+    enum class DataPart { APPS, ACCESSIBILITY, DEVICE_ADMINS, NOTIFICATION_ACCESS, PRIVATE_DATA, CRASHES, SETTINGS }
+
+    data class RuleCount(val type: RuleType, val total: Int, val applied: Int)
+
+    /**
+     * What the capture was checked with and what it held: rules by type (and how many can
+     * apply to a capture), indicators by type and their sources, and the data parts read.
+     */
+    data class Checked(
+        val rules: Int,
+        val indicators: Int,
+        val sources: List<String>,
+        val ruleTypes: List<RuleCount> = emptyList(),
+        val indicatorTypes: Map<String, Int> = emptyMap(),
+        val seen: Map<DataPart, Int> = emptyMap(),
+    ) {
+        val applied: Int get() = ruleTypes.sumOf { it.applied }
+    }
+
+    fun ruleType(tag: String?): RuleType = when (tag) {
+        "APP_INVENTORY" -> RuleType.APPS
+        "APP_OP_USED" -> RuleType.PRIVATE_DATA
+        "SYSTEM_CRASH" -> RuleType.CRASHES
+        "DEVICE_POSTURE" -> RuleType.SETTINGS
+        "DNS_QUERY", "NETWORK_CONNECT" -> RuleType.NETWORK
+        else -> RuleType.SECURITY_LOG
+    }
+
+    /**
+     * A rule can apply to a capture when it reads data a capture holds. A capture is one
+     * snapshot: it has no "new app" change and no correlation over time.
+     */
+    fun appliesToCapture(rule: RuleDef): Boolean =
+        ruleType(rule.tag) in setOf(RuleType.APPS, RuleType.PRIVATE_DATA, RuleType.CRASHES, RuleType.SETTINGS) &&
+            rule.correlation == null && rule.equals["change"].let { it == null || it == "baseline" }
+
+    fun checked(rules: List<RuleDef>, pack: IocPack, extraSources: List<String>, events: List<FareroEvent>): Checked {
+        val apps = events.filter { it.tag == "APP_INVENTORY" }
+        val seen = linkedMapOf(
+            DataPart.APPS to apps.size,
+            DataPart.ACCESSIBILITY to apps.count { it.accessibilityService == true },
+            DataPart.DEVICE_ADMINS to apps.count { it.deviceAdmin == true },
+            DataPart.NOTIFICATION_ACCESS to apps.count { it.notificationListener == true },
+            DataPart.PRIVATE_DATA to events.count { it.tag == "APP_OP_USED" },
+            DataPart.CRASHES to events.count { it.tag == "SYSTEM_CRASH" },
+            DataPart.SETTINGS to events.count { it.tag == "DEVICE_POSTURE" },
+        )
+        val types = RuleType.entries.map { type ->
+            val of = rules.filter { ruleType(it.tag) == type }
+            RuleCount(type, of.size, of.count(::appliesToCapture))
+        }.filter { it.total > 0 }
+        val iocTypes = pack.lists.values.groupBy { it.type }
+            .mapValues { (_, l) -> l.sumOf { it.entries.size } }
+            .filterValues { it > 0 }
+        return Checked(
+            rules = rules.size,
+            indicators = iocTypes.values.sum(),
+            sources = (pack.attribution.map { it.name } + extraSources).distinct(),
+            ruleTypes = types,
+            indicatorTypes = iocTypes,
+            seen = seen,
+        )
+    }
 
     data class Summary(
         val format: String,

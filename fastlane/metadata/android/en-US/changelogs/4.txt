@@ -1,0 +1,4 @@
+- Hunt: "What was checked" shows the rules by type, the data the bug report held, what it never holds, and the indicators by type and source.
+- New rule: an app not from a store read or sent SMS (malware from phishing SMS).
+- Check these yourself: linked devices in WhatsApp, Signal, Telegram, Google.
+- Which export to use: report for a helpline, events for an analyst.

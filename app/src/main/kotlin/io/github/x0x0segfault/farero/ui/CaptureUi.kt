@@ -85,6 +85,8 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
         }
     }
     item(key = "capture:settings") { SettingsSection(s) }
+    item(key = "capture:yourself") { YourselfCard() }
+    s.checked?.let { c -> item(key = "capture:checked") { CheckedCard(c) } }
     item(key = "capture:export") { ExportCard(vm) }
 }
 
@@ -177,10 +179,6 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
                 Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
                 s.checked?.let { c ->
                     Text(stringResource(R.string.capture_checked, c.rules, c.indicators), style = MaterialTheme.typography.bodySmall)
-                    if (c.sources.isNotEmpty()) {
-                        Text(stringResource(R.string.capture_sources, c.sources.joinToString(", ")), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
                 Text(stringResource(R.string.capture_limits), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -304,8 +302,48 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun YourselfCard() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Eyebrow(stringResource(R.string.capture_yourself_title), modifier = Modifier.padding(top = 12.dp))
+        GlassPane {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.capture_yourself_help), style = MaterialTheme.typography.bodySmall)
+                CaptureReport.YOURSELF.forEach { Text("• " + stringResource(it), style = MaterialTheme.typography.bodySmall) }
+                Text(stringResource(R.string.capture_yourself_more), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckedCard(c: CaptureFindings.Checked) {
+    val res = LocalContext.current.resources
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Eyebrow(stringResource(R.string.capture_checked_title), modifier = Modifier.padding(top = 12.dp))
+        GlassPane {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!open) {
+                    Text(stringResource(R.string.capture_rules_applied, c.rules, c.applied), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.capture_not_in_report), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    CaptureReport.checkedLines(c) { id, a -> res.getString(id, *a) }.forEach {
+                        Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = if (it.startsWith("  ")) Mono else null)
+                    }
+                }
+                TextButton(onClick = { open = !open }) {
+                    Text(stringResource(if (open) R.string.capture_show_less else R.string.capture_details))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun ExportCard(vm: FareroViewModel) {
     val context = LocalContext.current
     val state by vm.state.collectAsState()
@@ -327,6 +365,7 @@ private fun ExportCard(vm: FareroViewModel) {
     }
     GlassPane(Modifier.padding(top = 12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.capture_export_which), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.capture_share_hint), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !state.busy, onClick = { vm.shareCapture(raw = false) }) { Text(stringResource(R.string.capture_share_report)) }

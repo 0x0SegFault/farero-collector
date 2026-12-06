@@ -84,6 +84,7 @@ data class ReportTexts(
             "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_title
             "farero_logging_stopped" -> R.string.rule_logging_stopped_title
             "farero_appop_sideloaded_mic_camera" -> R.string.rule_appop_sideloaded_title
+            "farero_appop_sideloaded_sms" -> R.string.rule_appop_sms_title
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_title
             "farero_crash_system_server" -> R.string.rule_crash_system_title
             "farero_app_known_bad_apk" -> R.string.rule_known_apk_title
@@ -114,6 +115,7 @@ data class ReportTexts(
             "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_advice
             "farero_logging_stopped" -> R.string.rule_logging_stopped_advice
             "farero_appop_sideloaded_mic_camera" -> R.string.rule_appop_sideloaded_advice
+            "farero_appop_sideloaded_sms" -> R.string.rule_appop_sms_advice
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_advice
             "farero_crash_system_server" -> R.string.rule_crash_system_advice
             "farero_app_known_bad_apk" -> R.string.rule_stalkerware_app_advice

@@ -3,6 +3,19 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.2 (experimental)
+
+- **Hunt result and report: "What was checked".** The rules by type and how many can apply
+  to a bug report, the data the report held (apps, accessibility, device admins,
+  notification access, private data uses, crashes, settings), what a bug report never holds
+  (security log, network log, SMS), and the indicators by type and source.
+- **New rule: an app not from a store read or sent SMS.** Phishing SMS (smishing) often
+  leads to an APK file; malware installed this way steals login codes from SMS and can send
+  SMS to spread. 31 rules now.
+- **Check these yourself:** where to look for a linked device in WhatsApp, Signal, Telegram
+  and the Google account. An account takeover often adds one, and Farero cannot see it.
+- **Export advice:** share the report with a helpline, export the events for an analyst.
+
 ## 0.2.1 (experimental)
 
 - **Hunt:** buttons open About phone and Developer options directly, and the step shows

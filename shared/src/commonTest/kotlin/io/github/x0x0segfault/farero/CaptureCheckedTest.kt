@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: EUPL-1.2
+package io.github.x0x0segfault.farero
+
+import io.github.x0x0segfault.farero.hunt.CaptureFindings
+import io.github.x0x0segfault.farero.match.Correlation
+import io.github.x0x0segfault.farero.match.IocPack
+import io.github.x0x0segfault.farero.match.RuleDef
+import io.github.x0x0segfault.farero.model.FareroEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class CaptureCheckedTest {
+    private val rules = listOf(
+        RuleDef(id = "admin", tag = "APP_INVENTORY"),
+        RuleDef(id = "browser", tag = "APP_INVENTORY", equals = mapOf("change" to "new")),
+        RuleDef(id = "sms", tag = "APP_OP_USED"),
+        RuleDef(id = "dns", tag = "DNS_QUERY"),
+        RuleDef(id = "brute", tag = "KEYGUARD_DISMISS_AUTH_ATTEMPT",
+            correlation = Correlation(groupBy = "device_id", timespanSeconds = 300, gte = 5)),
+    )
+    private val pack = IocPack(
+        lists = mapOf(
+            "a" to IocPack.IocList("package", mapOf("com.example.x" to "X", "com.example.y" to "Y")),
+            "b" to IocPack.IocList("domain", mapOf("example.org" to "X")),
+            "c" to IocPack.IocList("ip", emptyMap()),
+        ),
+        attribution = listOf(IocPack.Attribution("Test feed")),
+    )
+    private fun ev(tag: String, admin: Boolean? = null) = FareroEvent(
+        timestamp = "2026-01-01T00:00:00Z", eventId = 1, tag = tag, category = "package", deviceId = "d", deviceAdmin = admin,
+    )
+
+    @Test
+    fun rules_that_need_time_or_a_live_log_do_not_apply_to_a_capture() {
+        val c = CaptureFindings.checked(rules, pack, listOf("My MISP"), emptyList())
+        assertEquals(5, c.rules)
+        assertEquals(2, c.applied) // admin and sms; not browser (new app), dns (network), brute (correlation)
+        val apps = c.ruleTypes.first { it.type == CaptureFindings.RuleType.APPS }
+        assertEquals(2, apps.total)
+        assertEquals(1, apps.applied)
+    }
+
+    @Test
+    fun indicators_are_counted_by_type_and_sources_are_joined() {
+        val c = CaptureFindings.checked(rules, pack, listOf("My MISP"), emptyList())
+        assertEquals(mapOf("package" to 2, "domain" to 1), c.indicatorTypes)
+        assertEquals(3, c.indicators)
+        assertEquals(listOf("Test feed", "My MISP"), c.sources)
+    }
+
+    @Test
+    fun data_parts_count_what_the_capture_held() {
+        val events = listOf(ev("APP_INVENTORY", admin = true), ev("APP_INVENTORY"), ev("APP_OP_USED"), ev("DEVICE_POSTURE"))
+        val seen = CaptureFindings.checked(rules, pack, emptyList(), events).seen
+        assertEquals(2, seen[CaptureFindings.DataPart.APPS])
+        assertEquals(1, seen[CaptureFindings.DataPart.DEVICE_ADMINS])
+        assertEquals(1, seen[CaptureFindings.DataPart.PRIVATE_DATA])
+        assertEquals(0, seen[CaptureFindings.DataPart.CRASHES])
+    }
+}

@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@d0dd8dd",
+  "source_ref": "farero-detect@fa5f2a1",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -377,6 +377,26 @@
           "match": "exact"
         }
       }
+    },
+    {
+      "id": "farero_appop_sideloaded_sms",
+      "level": "high",
+      "tag": "APP_OP_USED",
+      "in": {
+        "app_op": [
+          "READ_SMS",
+          "RECEIVE_SMS",
+          "SEND_SMS",
+          "RECEIVE_MMS",
+          "READ_ICC_SMS"
+        ]
+      },
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
     }
   ]
 }
