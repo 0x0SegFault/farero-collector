@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.x0x0segfault.farero.hunt.BugReportNotice
 import io.github.x0x0segfault.farero.ui.BrandHeader
 import io.github.x0x0segfault.farero.ui.FareroTheme
 import io.github.x0x0segfault.farero.ui.Splash
@@ -64,6 +65,7 @@ class MainActivity : FragmentActivity() {
      * Android's notice shares the zip, and sometimes a screenshot, with ACTION_SEND_MULTIPLE.
      */
     private fun takeSharedCapture(intent: Intent?) {
+        if (intent?.getBooleanExtra(BugReportNotice.EXTRA_OPEN_HUNT, false) == true) vm.openHunt.value = true
         val uri: Uri? = when (intent?.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)

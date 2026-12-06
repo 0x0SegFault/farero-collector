@@ -3,7 +3,9 @@ package io.github.x0x0segfault.farero.hunt
 
 import android.content.Context
 import android.net.Uri
+import io.github.x0x0segfault.farero.intel.FeedStore
 import io.github.x0x0segfault.farero.match.Rules
+import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.model.FareroEvent
 import kotlinx.datetime.TimeZone
 import java.io.BufferedInputStream
@@ -70,13 +72,21 @@ object CaptureReader {
             }
         }
         val events = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
+        val ruleSet = Rules.load(context)
+        val pack = Rules.iocs(context)
+        val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
+        val checked = CaptureFindings.Checked(
+            rules = ruleSet.rules.size,
+            indicators = pack.lists.values.sumOf { it.entries.size },
+            sources = (pack.attribution.map { it.name } + feeds).distinct(),
+        )
         val matcher = Rules.matcher(context)
         val flags = events.flatMap { e ->
             matcher.onEvent(e, 0).map { h ->
                 CaptureFindings.Flag(h.ruleId, h.level, h.detail, e.packageName, e.timestamp, e.tag)
             }
         }
-        return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName))
+        return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))
     }
 
     private fun limited(lines: Sequence<String>): Sequence<String> {

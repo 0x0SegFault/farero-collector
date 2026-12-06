@@ -1,0 +1,4 @@
+- Hunt: buttons open About phone and Developer options directly. The card says which report to take (Full report).
+- As device owner, one button asks Android for a bug report.
+- The result shows how many rules and indicators were checked, and their sources.
+- Fix: events record the real app version.

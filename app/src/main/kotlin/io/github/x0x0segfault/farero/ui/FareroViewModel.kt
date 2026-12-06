@@ -18,6 +18,7 @@ import io.github.x0x0segfault.farero.intel.FeedConfig
 import io.github.x0x0segfault.farero.intel.FeedStatus
 import io.github.x0x0segfault.farero.intel.FeedStore
 import io.github.x0x0segfault.farero.hunt.Hunt
+import io.github.x0x0segfault.farero.hunt.BugReportRequest
 import io.github.x0x0segfault.farero.hunt.CaptureReader
 import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.inventory.AppInfo
@@ -226,6 +227,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     /** A one-time check of a bug report or an AndroidQF archive. Held in memory only. */
     data class CaptureState(
         val reading: Boolean = false,
+        /** Farero asked Android for a bug report and waits for it. */
+        val waiting: Boolean = false,
         val result: CaptureReader.Result? = null,
         val error: Int? = null,
     )
@@ -382,7 +385,28 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         try { block() } finally { _state.value = _state.value.copy(busy = false) }
     }
 
-    init { refresh() }
+    init {
+        refresh()
+        // A bug report that Farero asked for (as device owner) and the user allowed.
+        viewModelScope.launch {
+            BugReportRequest.ready.collect { uri ->
+                if (uri != null) {
+                    BugReportRequest.ready.value = null
+                    checkCapture(uri)
+                }
+            }
+        }
+        viewModelScope.launch {
+            BugReportRequest.failed.collect { if (it) capture.value = CaptureState(error = R.string.capture_request_failed) }
+        }
+    }
+
+    /** True when Android accepted the request; the user still allows it in Android's notice. */
+    fun requestBugReport(): Boolean {
+        val ok = BugReportRequest.request(getApplication())
+        capture.value = CaptureState(waiting = ok, error = if (ok) null else R.string.capture_request_failed)
+        return ok
+    }
 
     fun refresh() = viewModelScope.launch {
         val ctx = getApplication<Application>()

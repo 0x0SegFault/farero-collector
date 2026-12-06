@@ -35,6 +35,10 @@ object CaptureReport {
         heading(str(R.string.capture_report_result))
         line(if (sum.flags.isEmpty()) str(R.string.capture_verdict_clean) else str(R.string.capture_verdict_flags, sum.flags.size))
         line(str(R.string.capture_apps_line, sum.apps, sum.userApps, sum.notFromStore))
+        sum.checked?.let { c ->
+            line(str(R.string.capture_checked, c.rules, c.indicators))
+            if (c.sources.isNotEmpty()) line(str(R.string.capture_sources, c.sources.joinToString(", ")))
+        }
 
         heading(str(R.string.capture_flags))
         if (sum.flags.isEmpty()) line(str(R.string.capture_no_flags))

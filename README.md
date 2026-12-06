@@ -71,10 +71,14 @@ Events and alerts go to your SIEM, or stay on the phone.
    A fresh or dedicated phone is best.
 2. On the phone: **Settings → About phone → tap Build number 7 times**, then
    **Developer options → USB debugging** on.
-3. Connect the phone and run:
+3. Connect the phone with a USB **data** cable (a charge-only cable shows no device), or
+   without a cable, over Wi-Fi (Android 11 or later, phone and computer on the same network):
+   **Developer options → Wireless debugging → Pair device with pairing code**, then
+   `adb pair <ip>:<pairing port>` (type the code) and `adb connect <ip>:<port>`.
+4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.1.0.apk
+   adb install farero-collector-0.2.1.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
    ```
@@ -94,17 +98,20 @@ indicator feed changes. You do nothing.
 
 ### 3. One-time check of a bug report (Hunt)
 
-In the app (main branch now, release 0.2):
+In the app (0.2 and later). No computer and no rights needed. The buttons open the right
+screens:
 
-1. Install Farero and open it. No setup, no rights.
-2. Turn on Developer options: **Settings → About phone → tap Build number 7 times**.
-3. **Settings → System → Developer options → Take bug report → Full report.**
-4. When the notice says the report is ready, tap it → **Share** → **Farero**.
-   Or open **Hunt → Check a bug report** and pick the file.
+1. Install Farero and open **Hunt → Check a bug report**.
+2. **Open About phone** and tap Build number 7 times. Come back: the step shows ✓.
+3. **Open Developer options** → **Take bug report** → **Full report**. Full report has all
+   that Farero reads. Interactive report also works, but asks more and can add a screenshot.
+4. After 1 to 5 minutes, the notice says the report is ready: tap it → **Share** → **Farero**.
+   Or tap **Pick a bug report file**.
+   If Farero is device owner, one button does all this: **Make a bug report now**.
 5. Read the result in **Hunt**. Share the report, or export the events for an analyst.
 6. Turn Developer options off, and delete the bug report.
 
-Today, on a computer, with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report-or-an-androidqf-archive):
+On a computer, with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report-or-an-androidqf-archive):
 
 ```sh
 adb bugreport farero-check.zip
@@ -171,6 +178,7 @@ you remove anything.
 | **farero-collector** (this one) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
 | [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines for Splunk and Elastic, the indicator pack and feed importers. The app's rules are exported from here. |
 | [farero-intel](https://github.com/0x0SegFault/farero-intel) | Static analysis of malicious APKs, to turn them into indicators (design stage) |
+| [farero-atomics](https://github.com/0x0SegFault/farero-atomics) | Tests of the rules with real actions on a test phone, like Atomic Red Team (plan) |
 | [farero.org](https://farero.org) | The website: how it works, a story of one phone over one week, the status |
 
 The repositories share data models, not code: the event model and the indicator pack are
@@ -210,15 +218,18 @@ python3 scripts/check_translations.py              # strings and store texts
 Download the signed APK from the
 [Releases](https://github.com/0x0SegFault/farero-collector/releases) page. From 0.2, each
 release also has an Android App Bundle (`.aab`), signed with the same key. Install the
-`.apk` on a phone. Version 0.1.0 is
-the first release. It is experimental: rules and the report format can change. Changes are
-in [CHANGELOG.md](CHANGELOG.md).
+`.apk` on a phone. All 0.x versions are experimental: rules and the report format can
+change. Changes are in [CHANGELOG.md](CHANGELOG.md).
+
+To get updates, add Farero to [Obtainium](https://obtainium.imranr.dev/) with this link
+and turn on **Include prereleases** (0.x versions are pre-releases):
+`obtainium://add/https://github.com/0x0SegFault/farero-collector`
 
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.1.0.apk.sha256
-apksigner verify --print-certs farero-collector-0.1.0.apk
+sha256sum -c farero-collector-0.2.1.apk.sha256
+apksigner verify --print-certs farero-collector-0.2.1.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:

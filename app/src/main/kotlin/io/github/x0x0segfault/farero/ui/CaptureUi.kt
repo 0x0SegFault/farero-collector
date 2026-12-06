@@ -2,6 +2,7 @@
 package io.github.x0x0segfault.farero.ui
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -27,13 +28,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.hunt.BugReportRequest
 import io.github.x0x0segfault.farero.hunt.CaptureFindings
 import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.report.ReportTexts
@@ -86,30 +90,72 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
 
 @Composable
 private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState) {
+    val ctx = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::checkCapture) }
+    var devOn by remember { mutableStateOf(BugReportRequest.developerOptionsOn(ctx)) }
+    val owner = remember { BugReportRequest.canRequest(ctx) }
+    // The user comes back from Settings: check again if Developer options are on.
+    LifecycleResumeEffect(Unit) {
+        devOn = BugReportRequest.developerOptionsOn(ctx)
+        onPauseOrDispose { }
+    }
+    fun open(action: String) {
+        LockGate.skipNextLock() // Settings stops this activity; do not re-lock
+        runCatching { ctx.startActivity(Intent(action)) }
+            .onFailure { runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+    }
     GlassPane {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.capture_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.capture_intro), style = MaterialTheme.typography.bodySmall)
-            listOf(R.string.capture_step_1, R.string.capture_step_2, R.string.capture_step_3).forEachIndexed { i, id ->
-                Row {
-                    Text("${i + 1}.", style = MaterialTheme.typography.bodySmall, fontFamily = Mono, modifier = Modifier.width(20.dp))
-                    Text(stringResource(id), style = MaterialTheme.typography.bodySmall)
+            when {
+                cap.reading -> {
+                    Text(stringResource(R.string.capture_reading), style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-            }
-            if (cap.reading) {
-                Text(stringResource(R.string.capture_reading), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else {
-                cap.error?.let {
-                    Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                cap.waiting -> {
+                    Text(stringResource(R.string.capture_waiting), style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    TextButton(onClick = vm::clearCapture) { Text(stringResource(R.string.capture_cancel)) }
                 }
-                Button(onClick = {
-                    LockGate.skipNextLock() // the picker stops this activity; do not re-lock
-                    pick.launch(CAPTURE_TYPES)
-                }) { Text(stringResource(R.string.capture_pick)) }
+                else -> {
+                    cap.error?.let {
+                        Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (owner) {
+                        Text(stringResource(R.string.capture_owner_help), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { vm.requestBugReport() }) { Text(stringResource(R.string.capture_request)) }
+                    } else {
+                        Step(1, stringResource(if (devOn) R.string.capture_step_dev_done else R.string.capture_step_dev), done = devOn)
+                        if (!devOn) {
+                            OutlinedButton(onClick = { open(Settings.ACTION_DEVICE_INFO_SETTINGS) }) {
+                                Text(stringResource(R.string.capture_open_about))
+                            }
+                        }
+                        Step(2, stringResource(R.string.capture_step_report), done = false)
+                        Button(onClick = { open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }, enabled = devOn) {
+                            Text(stringResource(R.string.capture_open_dev))
+                        }
+                        Step(3, stringResource(R.string.capture_step_share), done = false)
+                    }
+                    Text(stringResource(R.string.capture_which), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = {
+                        LockGate.skipNextLock() // the picker stops this activity; do not re-lock
+                        pick.launch(CAPTURE_TYPES)
+                    }) { Text(stringResource(R.string.capture_pick)) }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Step(n: Int, text: String, done: Boolean) {
+    Row {
+        Text(if (done) "✓" else "$n.", style = MaterialTheme.typography.bodySmall, fontFamily = Mono,
+            color = if (done) LocalSea.current.info else MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(20.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -129,6 +175,13 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
                 )
                 Text("$formatName · " + stringResource(R.string.capture_made, time(s.capturedAt)), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
+                s.checked?.let { c ->
+                    Text(stringResource(R.string.capture_checked, c.rules, c.indicators), style = MaterialTheme.typography.bodySmall)
+                    if (c.sources.isNotEmpty()) {
+                        Text(stringResource(R.string.capture_sources, c.sources.joinToString(", ")), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 Text(stringResource(R.string.capture_limits), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = vm::clearCapture) { Text(stringResource(R.string.capture_again)) }

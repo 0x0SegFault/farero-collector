@@ -7,6 +7,8 @@ import android.content.Intent
 import android.util.Log
 import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.collect.LogIntake
+import io.github.x0x0segfault.farero.hunt.BugReportNotice
+import io.github.x0x0segfault.farero.hunt.BugReportRequest
 import io.github.x0x0segfault.farero.work.Work
 
 /**
@@ -36,13 +38,24 @@ class FareroAdminReceiver : DeviceAdminReceiver() {
     override fun onNetworkLogsAvailable(context: Context, intent: Intent, batchToken: Long, networkLogsCount: Int) =
         LogIntake.networkLogsAvailable(context, batchToken)
 
+    /** The bug report that [BugReportRequest] asked for, after the user allowed it. */
+    override fun onBugreportShared(context: Context, intent: Intent, bugreportHash: String) {
+        intent.data?.let { BugReportRequest.ready.value = it }
+        BugReportNotice.ready(context)
+    }
+
+    override fun onBugreportFailed(context: Context, intent: Intent, failureCode: Int) {
+        Log.w(TAG, "Bug report failed: $failureCode")
+        BugReportRequest.failed.value = true
+    }
+
     private fun dpm(c: Context) =
         c.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
     companion object {
         private const val TAG = "FareroAdmin"
         const val PKG = "io.github.x0x0segfault.farero"
-        /** Pins the farero-detect rule/model version this build was generated against. */
-        const val COLLECTOR_VERSION = "0.1.0"
+        /** The app version, recorded in every event. */
+        val COLLECTOR_VERSION: String = BuildConfig.VERSION_NAME
     }
 }

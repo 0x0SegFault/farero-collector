@@ -3,6 +3,16 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.1 (experimental)
+
+- **Hunt:** buttons open About phone and Developer options directly, and the step shows
+  when Developer options are on. The card says which report to take (Full report).
+- **Hunt as device owner:** one button asks Android for a bug report. After you tap Share
+  in Android's notice, Farero checks it.
+- **Hunt result and report:** how many rules and indicators were checked, and the
+  indicator sources.
+- **Fix:** events now record the real app version (0.2.0 recorded 0.1.0).
+
 ## 0.2.0 (experimental)
 
 - **Check a bug report (Hunt).** Share an Android bug report or an AndroidQF archive to

@@ -60,6 +60,9 @@ object CaptureFindings {
         }
     }
 
+    /** What the capture was checked with: the rule count, the indicator count and their sources. */
+    data class Checked(val rules: Int, val indicators: Int, val sources: List<String>)
+
     data class Summary(
         val format: String,
         val capturedAt: String,
@@ -71,13 +74,20 @@ object CaptureFindings {
         val opUses: List<OpUse>,
         val crashes: List<FareroEvent>,
         val posture: FareroEvent?,
+        val checked: Checked? = null,
     ) {
         val highest: String? get() = flags.firstOrNull()?.level
     }
 
     private val LEVELS = listOf("critical", "high", "medium", "low", "informational")
 
-    fun summarize(format: String, events: List<FareroEvent>, flags: List<Flag>, selfPackage: String? = null): Summary {
+    fun summarize(
+        format: String,
+        events: List<FareroEvent>,
+        flags: List<Flag>,
+        selfPackage: String? = null,
+        checked: Checked? = null,
+    ): Summary {
         val apps = events.filter { it.tag == "APP_INVENTORY" && it.packageName != selfPackage }
         val user = apps.filter { it.systemApp != true }
         fun fromStore(installer: String?) = installer != null && installer in Hunt.STORES
@@ -111,6 +121,7 @@ object CaptureFindings {
             opUses = ops,
             crashes = events.filter { it.tag == "SYSTEM_CRASH" }.sortedBy { it.timestamp },
             posture = events.firstOrNull { it.tag == "DEVICE_POSTURE" },
+            checked = checked,
         )
     }
 }
