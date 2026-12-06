@@ -87,7 +87,7 @@ adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
 
 # One-shot check: take a bug report, then hunt in it with farero-detect
 adb bugreport farero-check.zip
-python3 farero-detect/scripts/bugreport_hunt.py farero-check.zip
+python3 farero-detect/scripts/hunt.py farero-check.zip
 ```
 
 A bug report holds personal data. Keep it on your computer, and delete it when you are done.
