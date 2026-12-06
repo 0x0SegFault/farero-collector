@@ -77,12 +77,23 @@ object CaptureReport {
 
         heading(str(R.string.capture_crashes))
         if (sum.crashes.isEmpty()) line(str(R.string.capture_no_crashes))
-        for (c in sum.crashes) line("${time(c.timestamp)}  ${c.crashTag}")
+        for (c in sum.crashes) {
+            val kind = when (c.systemProcess) {
+                true -> " · " + str(R.string.capture_crash_system)
+                false -> " · " + str(R.string.capture_crash_app)
+                null -> ""
+            }
+            line("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind")
+            CaptureFindings.crashHow(c)?.let { line("  $it") }
+        }
 
         heading(str(R.string.capture_settings))
         val p = sum.posture
         fun onOff(b: Boolean?) = when (b) { true -> str(R.string.capture_on); false -> str(R.string.capture_off); null -> str(R.string.capture_unknown) }
-        line(str(R.string.capture_patch, p?.securityPatch ?: str(R.string.capture_unknown)))
+        val patch = p?.securityPatch ?: str(R.string.capture_unknown)
+        line(if (p?.securityPatchOutdated == true) str(R.string.capture_patch_old, patch) else str(R.string.capture_patch, patch))
+        p?.buildDate?.let { line(str(R.string.capture_update, it.take(10))) }
+        line(p?.lastBackup?.let { str(R.string.capture_backup, time(it)) } ?: str(R.string.capture_backup_none))
         line(str(R.string.capture_boot, p?.verifiedBootState ?: str(R.string.capture_unknown)))
         line(str(R.string.capture_adb, onOff(p?.adbEnabled)))
         line(str(R.string.capture_devopts, onOff(p?.developerOptions)))

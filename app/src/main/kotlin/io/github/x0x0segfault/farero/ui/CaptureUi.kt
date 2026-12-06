@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.x0x0segfault.farero.R
 import io.github.x0x0segfault.farero.hunt.BugReportRequest
+import androidx.compose.ui.graphics.Color
 import io.github.x0x0segfault.farero.hunt.CaptureFindings
+import io.github.x0x0segfault.farero.model.FareroEvent
 import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.LockGate
@@ -92,9 +94,8 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
             stringResource(R.string.capture_no_private), byApp) { (pkg, uses) -> OpRow(pkg, uses) }
     }
     item(key = "capture:crashes") {
-        Section(stringResource(R.string.capture_crashes), null, stringResource(R.string.capture_no_crashes), s.crashes) { c ->
-            Text("${time(c.timestamp)}  ${c.crashTag}", style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
-        }
+        Section(stringResource(R.string.capture_crashes), stringResource(R.string.capture_crashes_help),
+            stringResource(R.string.capture_no_crashes), s.crashes) { c -> CrashRow(c) }
     }
     item(key = "capture:settings") { SettingsSection(s) }
     item(key = "capture:export") { ExportCard(vm) }
@@ -293,6 +294,21 @@ private fun OpRow(pkg: String, uses: List<CaptureFindings.OpUse>) {
 }
 
 @Composable
+private fun CrashRow(c: FareroEvent) {
+    Column {
+        val kind = when (c.systemProcess) {
+            true -> " · " + stringResource(R.string.capture_crash_system)
+            false -> " · " + stringResource(R.string.capture_crash_app)
+            null -> ""
+        }
+        Text("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind", style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+        CaptureFindings.crashHow(c)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun SettingsSection(s: CaptureFindings.Summary) {
     val p = s.posture
     val unknown = stringResource(R.string.capture_unknown)
@@ -305,7 +321,15 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
         Eyebrow(stringResource(R.string.capture_settings), modifier = Modifier.padding(top = 12.dp))
         GlassPane {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.capture_patch, p?.securityPatch ?: unknown), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    if (p?.securityPatchOutdated == true) stringResource(R.string.capture_patch_old, p.securityPatch ?: unknown)
+                    else stringResource(R.string.capture_patch, p?.securityPatch ?: unknown),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (p?.securityPatchOutdated == true) MaterialTheme.colorScheme.error else Color.Unspecified,
+                )
+                p?.buildDate?.let { Text(stringResource(R.string.capture_update, it.take(10)), style = MaterialTheme.typography.bodyMedium) }
+                Text(p?.lastBackup?.let { stringResource(R.string.capture_backup, time(it)) } ?: stringResource(R.string.capture_backup_none),
+                    style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.capture_boot, p?.verifiedBootState ?: unknown), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.capture_adb, onOff(p?.adbEnabled)), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.capture_devopts, onOff(p?.developerOptions)), style = MaterialTheme.typography.bodyMedium)

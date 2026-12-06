@@ -100,6 +100,9 @@ data class FareroEvent(
     @SerialName("adb_enabled") val adbEnabled: Boolean? = null,
     @SerialName("developer_options") val developerOptions: Boolean? = null,
     @SerialName("security_patch") val securityPatch: String? = null,
+    @SerialName("security_patch_outdated") val securityPatchOutdated: Boolean? = null,
+    @SerialName("build_date") val buildDate: String? = null,
+    @SerialName("last_backup") val lastBackup: String? = null,
     @SerialName("user_ca_count") val userCaCount: Int? = null,
     @SerialName("auto_time") val autoTime: Boolean? = null,
     @SerialName("lock_secure") val lockSecure: Boolean? = null,
@@ -110,6 +113,12 @@ data class FareroEvent(
     @SerialName("last_access_time") val lastAccessTime: String? = null,
     @SerialName("background_access") val backgroundAccess: Boolean? = null,
     @SerialName("crash_tag") val crashTag: String? = null,
+    @SerialName("system_process") val systemProcess: Boolean? = null,
+    @SerialName("crash_signal") val crashSignal: String? = null,
+    @SerialName("crash_code") val crashCode: String? = null,
+    @SerialName("crash_cause") val crashCause: String? = null,
+    @SerialName("crash_abort") val crashAbort: String? = null,
+    @SerialName("crash_frame") val crashFrame: String? = null,
 
     // farero_alert: FARERO_ALERT, a hit of an on-phone rule, shipped like any event
     @SerialName("rule_id") val ruleId: String? = null,
@@ -193,6 +202,9 @@ data class FareroEvent(
         "adb_enabled" -> adbEnabled?.toString()
         "developer_options" -> developerOptions?.toString()
         "security_patch" -> securityPatch
+        "security_patch_outdated" -> securityPatchOutdated?.toString()
+        "build_date" -> buildDate
+        "last_backup" -> lastBackup
         "user_ca_count" -> userCaCount?.toString()
         "auto_time" -> autoTime?.toString()
         "lock_secure" -> lockSecure?.toString()
@@ -201,6 +213,12 @@ data class FareroEvent(
         "last_access_time" -> lastAccessTime
         "background_access" -> backgroundAccess?.toString()
         "crash_tag" -> crashTag
+        "system_process" -> systemProcess?.toString()
+        "crash_signal" -> crashSignal
+        "crash_code" -> crashCode
+        "crash_cause" -> crashCause
+        "crash_abort" -> crashAbort
+        "crash_frame" -> crashFrame
         "rule_id" -> ruleId
         "rule_level" -> ruleLevel
         "rule_detail" -> ruleDetail

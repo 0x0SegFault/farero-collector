@@ -34,6 +34,7 @@ class DeviceRulesAssetTest {
                 "farero_dns_stalkerware_domain", "farero_connect_stalkerware_ip",
                 "farero_app_stalkerware_package", "farero_app_stalkerware_cert",
                 "farero_app_hidden_accessibility", "farero_app_sideloaded_admin", "farero_posture_adb_enabled",
+                "farero_posture_patch_outdated", "farero_crash_tombstone_system",
                 "farero_dns_feed_domain", "farero_connect_feed_ip", "farero_dns_feed_resolved_ip",
                 "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256",
                 "farero_process_feed_apk",

@@ -1,0 +1,4 @@
+- Hunt reads the crash files of the bug report: process, signal, cause, system or app.
+- New rule: security patch more than 6 months old.
+- New rule: a system process crashed (crash file).
+- Hunt shows the last system update and the last Android backup.

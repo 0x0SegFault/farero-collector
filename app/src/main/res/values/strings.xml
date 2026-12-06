@@ -458,6 +458,10 @@
     <string name="rule_appop_background_title">App used the microphone or camera in the background</string>
     <string name="rule_appop_background_advice">The app recorded while it was not on the screen. Call, voice assistant and recorder apps do this. If the owner does not use this app for that, look at when it was used.</string>
     <string name="rule_crash_system_title">Core Android service crashed</string>
+    <string name="rule_crash_tombstone_title">A system process crashed</string>
+    <string name="rule_crash_tombstone_advice">A crash file shows that a system process stopped with an error. A failed attack can crash the process it attacks, for example a media service that reads a received file. Bugs also crash processes, often vendor or modem services, again and again with the same cause. Look at the list of crashes: many crashes of one process at the time of a strange message or call need a closer look by a helpline.</string>
+    <string name="rule_patch_old_title">Security patch is more than 6 months old</string>
+    <string name="rule_patch_old_advice">The phone did not get the monthly security fixes for more than 6 months. Spyware often uses holes that newer patches fix. Open Settings, System, Software update and install the updates. If the phone gets no more updates, think about a newer phone.</string>
     <string name="rule_crash_system_advice">A failed exploit can crash a system service. One crash after an update is common. Many crashes, or crashes after a link or a message, need a closer look by a helpline.</string>
     <string name="rule_known_apk_title">Installed app is a known malicious APK</string>
     <string name="rule_feed_apk_inventory_title">Installed app matches an APK hash from your feed</string>
@@ -507,8 +511,11 @@
     <string name="capture_private">Private data used by user apps</string>
     <string name="capture_private_help">The last use Android kept. In background means the app was not on the screen.</string>
     <string name="capture_no_private">No user app used the microphone, camera, location or other private data recently.</string>
-    <string name="capture_crashes">Crashes of the system</string>
-    <string name="capture_no_crashes">No crash of a system process.</string>
+    <string name="capture_crashes">Crashes</string>
+    <string name="capture_crashes_help">Crash records of system processes, and crash files of native processes (system and apps). Android keeps the last 30 or so crash files, sometimes for months. A failed attack can crash the process it attacks. Bugs crash processes too: look for many crashes of one process at the time of a strange message or call.</string>
+    <string name="capture_no_crashes">No crash found.</string>
+    <string name="capture_crash_system">system process</string>
+    <string name="capture_crash_app">app</string>
     <string name="capture_settings">Phone settings</string>
     <string name="capture_limits">A bug report has no security log and no network log. It cannot show unlocks, restarts, adb use or the domains apps call. For those, use the always-on watch. Neither reads SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>
     <string name="capture_share_report">Share the report</string>
@@ -529,6 +536,10 @@
     <string name="capture_background">in background</string>
     <string name="capture_last_use">last use %1$s</string>
     <string name="capture_patch">Security patch: %1$s</string>
+    <string name="capture_patch_old">Security patch: %1$s, more than 6 months old</string>
+    <string name="capture_update">Last system update: %1$s</string>
+    <string name="capture_backup">Last backup by Android: %1$s</string>
+    <string name="capture_backup_none">Last backup by Android: none found</string>
     <string name="capture_boot">Verified boot: %1$s</string>
     <string name="capture_adb">adb: %1$s</string>
     <string name="capture_devopts">Developer options: %1$s</string>

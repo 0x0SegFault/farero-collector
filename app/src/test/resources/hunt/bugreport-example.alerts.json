@@ -43,5 +43,14 @@
     "matched_tag": "DEVICE_POSTURE",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_crash_tombstone_system",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 9,
+    "matched_tag": "SYSTEM_CRASH",
+    "package_name": null,
+    "timestamp": "2026-01-01T21:15:30Z"
   }
 ]

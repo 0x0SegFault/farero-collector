@@ -2,8 +2,11 @@
 package io.github.x0x0segfault.farero.hunt
 
 import io.github.x0x0segfault.farero.model.FareroEvent
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,8 +35,14 @@ class CaptureParser(parsersJson: String) {
         .map { it.jsonObject }
         .sortedBy { it.str("kind") != "set" }
 
-    /** What one file must keep: these sections, or every line ([whole]). */
-    data class Need(val sections: Set<String>, val whole: Boolean)
+    /**
+     * What one file must keep: these sections, or every line ([whole]), up to [maxLines] lines
+     * when set. A file name can be a glob pattern (tombstone_[0-9][0-9]): see [needFor].
+     */
+    data class Need(val sections: Set<String>, val whole: Boolean, val maxLines: Int? = null)
+
+    /** The capture date (local), for the older_than field type. Set by [parse]. */
+    private var captured = ""
 
     /** The lines kept from one file. */
     class FileData(val sections: Map<String, List<String>>, val whole: List<String>?, val head: List<String>) {
@@ -44,12 +53,14 @@ class CaptureParser(parsersJson: String) {
     /** The files to read for [format], and what to keep of each. */
     fun needs(format: String): Map<String, Need> {
         val out = HashMap<String, Pair<MutableSet<String>, Boolean>>()
+        val maxLines = HashMap<String, Int>()
         fun add(file: String, section: String?) {
             val cur = out.getOrPut(file) { mutableSetOf<String>() to false }
             if (section == null) out[file] = cur.first to true else cur.first.add(section)
         }
         for (p in parsers) {
             val file = filesOf(p)[format] ?: continue
+            p.str("max_lines")?.toIntOrNull()?.let { if (isGlob(file)) maxLines[file] = it }
             if (p.str("kind") == "properties") {
                 for ((_, spec) in p.obj("fields") ?: emptyMap()) {
                     val s = fieldSpec(spec)
@@ -62,8 +73,15 @@ class CaptureParser(parsersJson: String) {
         // The time zone, for local times.
         if (format == "bugreport") add(MAIN, "SYSTEM PROPERTIES") else add("getprop.txt", null)
         if (format == "androidqf") add("acquisition.json", null)
-        return out.mapValues { (_, v) -> Need(v.first, v.second) }
+        return out.mapValues { (k, v) -> Need(v.first, v.second, maxLines[k]) }
     }
+
+    /**
+     * The need for one zip entry: its own name, or the first glob pattern in [needs] that
+     * matches it. Null when no parser reads it.
+     */
+    fun needFor(needs: Map<String, Need>, entry: String): Need? =
+        needs[entry] ?: needs.entries.firstOrNull { (k, _) -> isGlob(k) && globMatches(k, entry) }?.value
 
     /** Collects the lines of one file that [need] asks for. */
     fun collect(lines: Sequence<String>, need: Need): FileData {
@@ -71,7 +89,8 @@ class CaptureParser(parsersJson: String) {
         val whole = if (need.whole) ArrayList<String>() else null
         val head = ArrayList<String>(10)
         var current: MutableList<String>? = null
-        for (line in lines) {
+        val capped = need.maxLines?.let { lines.take(it) } ?: lines
+        for (line in capped) {
             if (head.size < 10) head.add(line)
             whole?.add(line)
             if (need.sections.isEmpty()) continue
@@ -92,23 +111,27 @@ class CaptureParser(parsersJson: String) {
      */
     fun parse(format: String, files: Map<String, FileData>, deviceId: String, fallbackZone: TimeZone?): List<FareroEvent> {
         val zone = phoneZone(format, files) ?: fallbackZone
-        val captured = captureTime(format, files)
+        captured = captureTime(format, files)
         val sets = HashMap<String, MutableSet<String>>()
         val rows = ArrayList<MutableMap<String, JsonElement>>()
         val joins = ArrayList<Pair<MutableMap<String, JsonElement>, JsonObject>>()
         for (p in parsers) {
-            val file = filesOf(p)[format] ?: continue
+            val pattern = filesOf(p)[format] ?: continue
             val kind = p.str("kind")
+            // A glob pattern runs the parser once per matching file, in name order.
+            val names = if (isGlob(pattern)) files.keys.filter { globMatches(pattern, it) }.sorted() else listOf(pattern)
             if (kind == "set") {
-                sets.getOrPut(p.str("name")!!) { HashSet() }.addAll(runSet(p, files[file]))
+                for (file in names) sets.getOrPut(p.str("name")!!) { HashSet() }.addAll(runSet(p, files[file]))
                 continue
             }
-            val found = when (kind) {
-                "records" -> runRecords(p, files[file], sets)
-                "lines" -> runLines(p, files[file])
-                "properties" -> runProperties(p, format, file, files)
-                "json_records" -> runJsonRecords(p, files[file], sets)
-                else -> emptyList()
+            val found = names.flatMap { file ->
+                when (kind) {
+                    "records" -> runRecords(p, files[file], sets)
+                    "lines" -> runLines(p, files[file])
+                    "properties" -> runProperties(p, format, file, files)
+                    "json_records" -> runJsonRecords(p, files[file], sets)
+                    else -> emptyList()
+                }
             }
             val emit = p.obj("emit")!!
             for (row in found) {
@@ -203,7 +226,9 @@ class CaptureParser(parsersJson: String) {
         for ((name, raw) in p.obj("fields")!!) {
             val spec = fieldSpec(raw)
             val f = spec.obj("file")?.str(format) ?: file
-            fieldValue(files[f]?.lines(spec.str("section")).orEmpty(), spec)?.let { row[name] = it }
+            var lines = files[f]?.lines(spec.str("section")).orEmpty()
+            p.str("max_lines")?.toIntOrNull()?.let { lines = lines.take(it) }
+            fieldValue(lines, spec)?.let { row[name] = it }
         }
         return if (row.isEmpty()) emptyList() else listOf(row)
     }
@@ -264,6 +289,16 @@ class CaptureParser(parsersJson: String) {
             "bool01" -> JsonPrimitive(raw == "1" || raw.equals("true", ignoreCase = true))
             "contains" -> JsonPrimitive(spec.str("value") in raw.split(Regex("\\s+")))
             "datetime" -> LOCAL_TIME.find(raw)?.let { JsonPrimitive("${it.groupValues[1]}T${it.groupValues[2]}") } ?: JsonNull
+            "epoch_s", "epoch_ms" -> raw.toLongOrNull()
+                ?.let { if (spec.str("type") == "epoch_ms") it / 1000 else it }
+                ?.takeIf { it > 0 }
+                ?.let { JsonPrimitive(Instant.fromEpochSeconds(it).toString()) } ?: JsonNull
+            "older_than" -> {
+                val then = DATE.find(raw)?.let { runCatching { LocalDate.parse(it.value) }.getOrNull() }
+                val now = DATE.find(captured)?.let { runCatching { LocalDate.parse(it.value) }.getOrNull() }
+                val days = spec.str("days")?.toIntOrNull()
+                if (then == null || now == null || days == null) JsonNull else JsonPrimitive(then.daysUntil(now) > days)
+            }
             else -> JsonPrimitive(raw)
         }
     }
@@ -330,6 +365,7 @@ class CaptureParser(parsersJson: String) {
         private val DURATION = Regex("^------ [\\d.]+s was the duration of ")
         private val DUMPSTATE_TIME = Regex("^== dumpstate: (\\d{4}-\\d\\d-\\d\\d) (\\d\\d:\\d\\d:\\d\\d)")
         private val LOCAL_TIME = Regex("^(\\d{4}-\\d\\d-\\d\\d)[ T](\\d\\d:\\d\\d:\\d\\d)")
+        private val DATE = Regex("^\\d{4}-\\d\\d-\\d\\d")
         private val TZ_PROP = Regex("^\\[persist\\.sys\\.timezone\\]: \\[([^\\]]+)\\]")
         private val JSON = Json { ignoreUnknownKeys = true }
 
@@ -356,6 +392,31 @@ class CaptureParser(parsersJson: String) {
             mainEntryText?.trim()?.takeIf { it in entryNames } ?: entryNames.firstOrNull { BUGREPORT_TXT.matches(it) }
 
         private val BUGREPORT_TXT = Regex("bugreport-[^/]*\\.txt")
+
+        fun isGlob(name: String): Boolean = name.any { it == '*' || it == '?' || it == '[' }
+
+        /** fnmatch-style match (case-sensitive): *, ? and [...] classes, as in hunt.py. */
+        fun globMatches(pattern: String, name: String): Boolean {
+            val rx = StringBuilder()
+            var i = 0
+            while (i < pattern.length) {
+                val c = pattern[i]
+                when {
+                    c == '*' -> rx.append(".*")
+                    c == '?' -> rx.append('.')
+                    c == '[' && pattern.indexOf(']', i + 2) > 0 -> {
+                        val end = pattern.indexOf(']', i + 2)
+                        var body = pattern.substring(i + 1, end).replace("\\", "\\\\")
+                        if (body.startsWith("!")) body = "^" + body.substring(1)
+                        rx.append('[').append(body).append(']')
+                        i = end
+                    }
+                    else -> rx.append(Regex.escape(c.toString()))
+                }
+                i++
+            }
+            return Regex(rx.toString()).matches(name)
+        }
 
         private fun filesOf(p: JsonObject): Map<String, String> =
             p.obj("files")?.mapValues { it.value.jsonPrimitive.content } ?: mapOf("bugreport" to MAIN)

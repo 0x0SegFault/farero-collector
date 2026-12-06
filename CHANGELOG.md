@@ -3,6 +3,18 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.5 (experimental)
+
+- **Hunt reads the crash files** (tombstones) in the bug report zip. Android keeps the last
+  30 or so, sometimes for months, so Hunt now sees crashes older than the DropBox records.
+  For each crash: the process, system process or app, the signal, what sent it, the cause or
+  abort message, and the top of the backtrace.
+- **New rule: a system process crashed** (low). A failed exploit often crashes the service
+  it attacks. Bugs do too: the list helps to see a pattern.
+- **New rule: the security patch is more than 6 months old** (medium).
+- **Phone settings in Hunt:** the last system update (build date) and the last backup by
+  Android. 33 rules now.
+
 ## 0.2.4 (experimental)
 
 - **Hunt report starts with what was checked:** what rules and indicators look for, how

@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@fa5f2a1",
+  "source_ref": "farero-detect@263c605",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -153,6 +153,25 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "adb_enabled"
+      ]
+    },
+    {
+      "id": "farero_posture_patch_outdated",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "security_patch_outdated"
+      ]
+    },
+    {
+      "id": "farero_crash_tombstone_system",
+      "level": "low",
+      "tag": "SYSTEM_CRASH",
+      "equals": {
+        "crash_tag": "tombstone"
+      },
+      "true": [
+        "system_process"
       ]
     },
     {

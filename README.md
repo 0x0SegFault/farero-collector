@@ -78,7 +78,7 @@ Events and alerts go to your SIEM, or stay on the phone.
 4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.2.4.apk
+   adb install farero-collector-0.2.5.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
    ```
@@ -134,8 +134,10 @@ AndroidQF archives work the same way.
   where each came from;
 - the apps that used the microphone, camera, location, SMS or other private data, when,
   and if it was in the background;
-- crashes of core Android services;
-- the phone settings (security patch, verified boot, adb).
+- crashes: crash records of core Android services, and the crash files (tombstones) with
+  the process, system or app, the signal and the cause;
+- the phone settings (security patch and its age, last system update, last backup by
+  Android, verified boot, adb).
 
 The report you share holds only these findings, not the full app list. A bug report has
 no security log and no network log, so it cannot show unlocks, restarts or domains: use
@@ -229,8 +231,8 @@ and turn on **Include prereleases** (0.x versions are pre-releases):
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.2.4.apk.sha256
-apksigner verify --print-certs farero-collector-0.2.4.apk
+sha256sum -c farero-collector-0.2.5.apk.sha256
+apksigner verify --print-certs farero-collector-0.2.5.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:

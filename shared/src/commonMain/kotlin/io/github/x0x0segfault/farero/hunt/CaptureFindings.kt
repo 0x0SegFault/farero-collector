@@ -85,6 +85,15 @@ object CaptureFindings {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
 
+    /** What crashed: the process from a crash file, or the DropBox tag. */
+    fun crashWhat(e: FareroEvent): String = e.processName ?: e.crashTag ?: "?"
+
+    /** How it crashed, from a crash file: signal, then the cause, the abort message or the code. Null for DropBox records. */
+    fun crashHow(e: FareroEvent): String? {
+        val why = e.crashCause ?: e.crashAbort?.let { "\"$it\"" } ?: e.crashCode
+        return listOfNotNull(e.crashSignal, why, e.crashFrame).joinToString(" · ").ifEmpty { null }
+    }
+
     fun ruleType(tag: String?): RuleType = when (tag) {
         "APP_INVENTORY" -> RuleType.APPS
         "APP_OP_USED" -> RuleType.PRIVATE_DATA

@@ -61,7 +61,8 @@ object CaptureReader {
             // Entry name -> the file name the parsers use.
             val wanted: Map<String, String> = if (format == "bugreport") {
                 val main = CaptureParser.mainEntry(names, mainEntryText) ?: throw NotACapture()
-                mapOf(main to CaptureParser.MAIN)
+                // The main text, and the other entries a parser names (crash files).
+                names.filter { it != main && parser.needFor(needs, it) != null }.associateWith { it } + (main to CaptureParser.MAIN)
             } else {
                 names.filter { it.substringAfterLast('/') in needs }.associateWith { it.substringAfterLast('/') }
             }
@@ -70,7 +71,7 @@ object CaptureReader {
                     val file = wanted[e.name] ?: return@forEach
                     // Do not close the reader: that would close the zip stream.
                     val lines = z.bufferedReader().lineSequence()
-                    files[file] = parser.collect(limited(lines), needs.getValue(file))
+                    files[file] = parser.collect(limited(lines), parser.needFor(needs, file) ?: return@forEach)
                 }
             }
         }

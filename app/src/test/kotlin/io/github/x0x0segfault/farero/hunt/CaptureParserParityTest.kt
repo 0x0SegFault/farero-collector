@@ -26,9 +26,16 @@ class CaptureParserParityTest {
     private val parser = CaptureParser(File("src/main/assets/farero-parsers.json").readText())
     private val fixture = File("src/test/resources/hunt/bugreport-example.txt")
 
+    private val tombstones = listOf("tombstone_00", "tombstone_01").associateBy { "FS/data/tombstones/$it" }
+
     private fun events(): List<FareroEvent> {
         val needs = parser.needs("bugreport")
-        val files = mapOf(CaptureParser.MAIN to parser.collect(fixture.readLines().asSequence(), needs.getValue(CaptureParser.MAIN)))
+        val files = HashMap<String, CaptureParser.FileData>()
+        files[CaptureParser.MAIN] = parser.collect(fixture.readLines().asSequence(), needs.getValue(CaptureParser.MAIN))
+        for ((entry, name) in tombstones) {
+            val need = parser.needFor(needs, entry)!!
+            files[entry] = parser.collect(File("src/test/resources/hunt/$name").readLines().asSequence(), need)
+        }
         return parser.parse("bugreport", files, deviceId = "bugreport", fallbackZone = null)
     }
 
@@ -57,6 +64,35 @@ class CaptureParserParityTest {
         val data = parser.collect(fixture.readLines().asSequence(), need)
         assertTrue("DUMP OF SERVICE package:" in data.sections)
         assertEquals(null, data.whole)
+    }
+
+    @Test fun crashFilesGiveTheProcessAndTheCause() {
+        val crashes = events().filter { it.crashTag == "tombstone" }
+        assertEquals(2, crashes.size)
+        val daemon = crashes.first()
+        assertEquals("/vendor/bin/example_daemon", daemon.processName)
+        assertEquals(true, daemon.systemProcess)
+        assertEquals("SIGABRT", daemon.crashSignal)
+        assertEquals("example: buffer length check failed", daemon.crashAbort)
+        assertEquals(false, crashes.last().systemProcess)
+        assertEquals("null pointer dereference", crashes.last().crashCause)
+    }
+
+    @Test fun postureHasUpdateAndBackupDates() {
+        val p = events().single { it.tag == "DEVICE_POSTURE" }
+        assertEquals(false, p.securityPatchOutdated)
+        assertEquals("2025-12-01T00:00:00Z", p.buildDate)
+        assertEquals("2026-01-01T02:00:00Z", p.lastBackup)
+    }
+
+    @Test fun globPatternsMatchLikeFnmatch() {
+        val pattern = "FS/data/tombstones/tombstone_[0-9][0-9]"
+        assertTrue(CaptureParser.globMatches(pattern, "FS/data/tombstones/tombstone_07"))
+        assertEquals(false, CaptureParser.globMatches(pattern, "FS/data/tombstones/tombstone_07.pb"))
+        assertEquals(false, CaptureParser.globMatches(pattern, "FS/data/tombstones/tombstone_x1"))
+        assertTrue(CaptureParser.globMatches("a/*.txt", "a/b.txt"))
+        assertEquals(false, CaptureParser.globMatches("a.txt", "abtxt"))
+        assertEquals(null, parser.needFor(parser.needs("bugreport"), "FS/data/tombstones/tombstone_07.pb"))
     }
 
     @Test fun formatFromZipEntries() {
