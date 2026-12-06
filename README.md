@@ -42,55 +42,95 @@ No root, no account, no Google services, no telemetry. Built by CabaneLab (`0x0S
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings.png" width="150" alt="Settings: the server and what Farero records">
 </p>
 
-## The Farero project
+## How to use it
 
-| Repository | What it is |
-|---|---|
-| **farero-collector** (this one) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
-| [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines for Splunk and Elastic, the indicator pack and feed importers. The app's rules are exported from here. |
-| [farero-intel](https://github.com/0x0SegFault/farero-intel) | Static analysis of malicious APKs, to turn them into indicators (design stage) |
-| [farero.org](https://farero.org) | The website: how it works, a story of one phone over one week, the status |
+Pick one of three ways. All three use the same rules and indicators.
 
-The repositories share data models, not code: the event model and the indicator pack are
-defined in farero-detect.
+| | Always on, with an MDM | Always on, with adb | One-time check of a bug report |
+|---|---|---|---|
+| **For** | Company and NGO phones | Your own or a dedicated phone | Anyone, now: journalists, people at risk, helplines |
+| **You need** | An MDM (Fleet or any Android Management API MDM) | A computer with adb, once; a phone with no accounts | Only the phone |
+| **Farero sees** | Security log, network log, apps, settings | Security log, network log, apps, settings | Apps, their powers, microphone and camera use, crashes, settings |
+| **Time** | 10 minutes for the MDM admin | 5 minutes | About a minute, plus 1 to 3 minutes for Android |
 
-```mermaid
-flowchart LR
-  intel["farero-intel<br/>APKs → indicators"] --> detect
-  echap["Echap indicators"] --> detect
-  detect["farero-detect<br/>Sigma rules · IOC pack"] -- "device rules + IOC pack" --> app
-  feeds["Your feeds<br/>MISP · OpenCTI · STIX"] --> app
-  subgraph phone["The phone"]
-    logs["Security log · network log<br/>app scan · settings"] --> app["farero-collector<br/>encrypted store · rules · traces"]
-  end
-  app -- "raw log + FARERO_ALERT<br/>syslog TLS · HEC · CEF · NDJSON" --> siem["Your SIEM"]
-  app -. "no SIEM" .-> report["Alerts and a report<br/>on the phone"]
-```
+### 1. Always on, with an MDM
 
-## Three ways to use it
+1. In your MDM, add Farero Collector as a **required app**, so the user cannot remove it.
+2. Give Farero the **security logging** and **network logging** rights (delegated scopes).
+3. Push the server settings as **managed configuration**, locked if you want.
+4. Open the app once on the phone.
 
-| Who | How | What you need |
-|---|---|---|
-| **Company phones** | Always on. Your MDM (Fleet, or any Android Management API MDM) stays the device owner, installs Farero as a required app, gives it the log rights and pushes the server settings, locked. See [docs/MDM.md](docs/MDM.md). | An MDM. No adb. |
-| **One-shot check** (journalists, people at risk, helplines) | Make an Android bug report and hunt in it with the same rules and indicators, including MVT STIX files. Works today on a computer with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report). In the app: in progress. | No adb, no device owner. Developer options on. |
-| **Your own phone, always on** | Farero is the device owner. It reads the security and network log all the time. | adb once, on a phone with no accounts. |
+Your MDM stays the device owner. No adb. Full steps, keys and an example: [docs/MDM.md](docs/MDM.md).
 
-### adb commands
+**What you get:** Settings shows "Your organisation's MDM gave Farero access to the logs".
+Events and alerts go to your SIEM, or stay on the phone.
+
+### 2. Always on, with adb
+
+1. Remove all accounts from the phone (Android sets a device owner only without accounts).
+   A fresh or dedicated phone is best.
+2. On the phone: **Settings → About phone → tap Build number 7 times**, then
+   **Developer options → USB debugging** on.
+3. Connect the phone and run:
+   ```sh
+   adb devices                                     # the phone must show as "device"
+   adb install farero-collector-0.1.0.apk
+   adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
+   adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
+   ```
+4. Open Farero, read the tour and the safety page, and turn on logging. Add your accounts
+   back if you want, and a server later if you want.
+
+**What you get:** the Home screen with flags and the report, Hunt with the apps and domains
+to check, and alerts. Android gives the security log in batches, minutes to hours late.
+Each batch is checked when it arrives, and stored events are checked again when an
+indicator feed changes. You do nothing.
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_home.png" width="180" alt="Home: the flags and the report card">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_hunt.png" width="180" alt="Hunt: apps to check and new domains">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings.png" width="180" alt="Settings: the server and what Farero records">
+</p>
+
+### 3. One-time check of a bug report (Hunt)
+
+In the app (from 0.2):
+
+1. Install Farero and open it. No setup, no rights.
+2. Turn on Developer options: **Settings → About phone → tap Build number 7 times**.
+3. **Settings → System → Developer options → Take bug report → Full report.**
+4. When the notice says the report is ready, tap it → **Share** → **Farero**.
+   Or open **Hunt → Check a bug report** and pick the file.
+5. Read the result in **Hunt**. Share the report, or export the events for an analyst.
+6. Turn Developer options off, and delete the bug report.
+
+Today, on a computer, with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report-or-an-androidqf-archive):
 
 ```sh
-adb devices                                     # the phone must show as "device"
-adb install farero-collector-0.1.0.apk          # install (or update) the app
-
-# Always on: make Farero the device owner (the phone must have no accounts)
-adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
-adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
-
-# One-shot check: take a bug report, then hunt in it with farero-detect
 adb bugreport farero-check.zip
 python3 farero-detect/scripts/hunt.py farero-check.zip
+python3 farero-detect/scripts/hunt.py farero-check.zip --iocs my-iocs.json   # plus MVT STIX indicators
 ```
 
-A bug report holds personal data. Keep it on your computer, and delete it when you are done.
+AndroidQF archives work the same way.
+
+**What you get:** a result with
+- the flags, each with what it means and what to check;
+- the apps with special powers (device admin, accessibility, notification access) and
+  where each came from;
+- the apps that used the microphone, camera, location, SMS or other private data, when,
+  and if it was in the background;
+- crashes of core Android services;
+- the phone settings (security patch, verified boot, adb).
+
+The report you share holds only these findings, not the full app list. A bug report has
+no security log and no network log, so it cannot show unlocks, restarts or domains: use
+way 1 or 2 for those. The bug report itself holds personal data: keep it private.
+
+**In all three ways**, a clean result does not prove a clean phone. No app can see an
+exploit in memory or in the kernel; Farero sees the traces around it. If someone may watch
+your phone, read the safety page in the app first, and talk to a support service before
+you remove anything.
 
 ## What it does
 
@@ -119,19 +159,30 @@ A bug report holds personal data. Keep it on your computer, and delete it when y
   backup and restore, app lock with fingerprint or PIN, screenshot blocking in release
   builds, consent first, intro tour with a safety page.
 
-## Honest limits
+## The Farero project
 
-- A normal app **cannot** read these logs. For the always-on watch the app must be
-  **Device Owner**, set once with adb on a phone with **no accounts**:
-  ```sh
-  adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
-  ```
-- **With an MDM**, the MDM stays the device owner and gives Farero the security-log and
-  network-log rights, then pushes the server settings. No adb. See [docs/MDM.md](docs/MDM.md).
-- Android hands over the security log in **batches, minutes to hours late**. Farero is not
-  a live alarm.
-- No app can see an exploit in memory or in the kernel. Farero sees the traces around it.
-  A clean report does not prove a clean phone.
+| Repository | What it is |
+|---|---|
+| **farero-collector** (this one) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
+| [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines for Splunk and Elastic, the indicator pack and feed importers. The app's rules are exported from here. |
+| [farero-intel](https://github.com/0x0SegFault/farero-intel) | Static analysis of malicious APKs, to turn them into indicators (design stage) |
+| [farero.org](https://farero.org) | The website: how it works, a story of one phone over one week, the status |
+
+The repositories share data models, not code: the event model and the indicator pack are
+defined in farero-detect.
+
+```mermaid
+flowchart LR
+  intel["farero-intel<br/>APKs → indicators"] --> detect
+  echap["Echap indicators"] --> detect
+  detect["farero-detect<br/>Sigma rules · IOC pack"] -- "device rules + IOC pack" --> app
+  feeds["Your feeds<br/>MISP · OpenCTI · STIX"] --> app
+  subgraph phone["The phone"]
+    logs["Security log · network log<br/>app scan · settings"] --> app["farero-collector<br/>encrypted store · rules · traces"]
+  end
+  app -- "raw log + FARERO_ALERT<br/>syslog TLS · HEC · CEF · NDJSON" --> siem["Your SIEM"]
+  app -. "no SIEM" .-> report["Alerts and a report<br/>on the phone"]
+```
 
 ## Privacy
 
