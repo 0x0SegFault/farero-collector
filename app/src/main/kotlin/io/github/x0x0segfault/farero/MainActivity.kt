@@ -72,8 +72,15 @@ class MainActivity : FragmentActivity() {
                 ?.let { list -> list.firstOrNull { it.lastPathSegment.orEmpty().endsWith(".zip") } ?: list.firstOrNull() }
             else -> null
         }
-        uri?.let(vm::checkCapture)
+        uri?.takeIf(::isForeignContent)?.let(vm::checkCapture)
     }
+
+    /**
+     * Only a content:// file that another app shares. A file:// path, or a uri of Farero's own
+     * provider, could make Farero read its own private files for another app.
+     */
+    private fun isForeignContent(uri: Uri): Boolean =
+        uri.scheme == "content" && uri.authority?.startsWith(packageName) != true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

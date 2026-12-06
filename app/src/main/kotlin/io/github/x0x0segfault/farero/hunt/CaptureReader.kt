@@ -10,6 +10,7 @@ import io.github.x0x0segfault.farero.model.FareroEvent
 import kotlinx.datetime.TimeZone
 import java.io.BufferedInputStream
 import java.io.InputStream
+import java.io.Reader
 import java.util.zip.ZipInputStream
 
 /**
@@ -45,7 +46,7 @@ object CaptureReader {
         if (!isZip) {
             format = "bugreport"
             val need = parser.needs(format).getValue(CaptureParser.MAIN)
-            open().bufferedReader().use { files[CaptureParser.MAIN] = parser.collect(limited(it.lineSequence()), need) }
+            open().bufferedReader().use { files[CaptureParser.MAIN] = parser.collect(limited(boundedLines(it)), need) }
             if (files[CaptureParser.MAIN]?.head?.none { it.startsWith("== dumpstate") } == true) throw NotACapture()
         } else {
             val names = ArrayList<String>()
@@ -70,7 +71,7 @@ object CaptureReader {
                 generateSequence { z.nextEntry }.forEach { e ->
                     val file = wanted[e.name] ?: return@forEach
                     // Do not close the reader: that would close the zip stream.
-                    val lines = z.bufferedReader().lineSequence()
+                    val lines = boundedLines(z.bufferedReader())
                     files[file] = parser.collect(limited(lines), parser.needFor(needs, file) ?: return@forEach)
                 }
             }
@@ -87,6 +88,27 @@ object CaptureReader {
             }
         }
         return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))
+    }
+
+    /** Longer lines are cut here: a crafted file with one huge line cannot fill the memory. */
+    private const val MAX_LINE = 256 * 1024
+
+    /** Like lineSequence(), but each line keeps at most [MAX_LINE] characters. */
+    internal fun boundedLines(reader: Reader): Sequence<String> = sequence {
+        val line = StringBuilder()
+        val buf = CharArray(8192)
+        while (true) {
+            val n = reader.read(buf)
+            if (n < 0) break
+            for (i in 0 until n) {
+                when (val c = buf[i]) {
+                    '\n' -> { yield(line.toString()); line.setLength(0) }
+                    '\r' -> Unit
+                    else -> if (line.length < MAX_LINE) line.append(c)
+                }
+            }
+        }
+        if (line.isNotEmpty()) yield(line.toString())
     }
 
     private fun limited(lines: Sequence<String>): Sequence<String> {
