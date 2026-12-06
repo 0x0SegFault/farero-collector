@@ -10,6 +10,7 @@
             <intent-filter>
                 <action android:name="io.github.x0x0segfault.farero.debug.SCAN" />
                 <action android:name="io.github.x0x0segfault.farero.debug.EXPORT" />
+                <action android:name="io.github.x0x0segfault.farero.debug.HUNT" />
             </intent-filter>
         </receiver>
     </application>

@@ -100,14 +100,19 @@ object AppScanner {
     private val SMS_ACTIONS = listOf("android.provider.Telephony.SMS_RECEIVED", "android.provider.Telephony.SMS_DELIVER")
     private val CALL_ACTIONS = listOf("android.intent.action.PHONE_STATE", "android.intent.action.NEW_OUTGOING_CALL")
 
-    /** Packages with a manifest receiver for one of [actions] (the same table as dumpsys package). */
+    /**
+     * Packages with a manifest receiver for one of [actions], also a receiver that is turned
+     * off: the app can turn it on at any time, and the bug report (dumpsys package) lists it
+     * too. Found with farero-atomics A024.
+     */
     private fun receivers(pm: PackageManager, actions: List<String>): Set<String> = actions.flatMap { action ->
         val intent = Intent(action)
+        val flags = PackageManager.MATCH_ALL or PackageManager.MATCH_DISABLED_COMPONENTS
         runCatching {
             if (Build.VERSION.SDK_INT >= 33) {
-                pm.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
+                pm.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
             } else {
-                @Suppress("DEPRECATION") pm.queryBroadcastReceivers(intent, PackageManager.MATCH_ALL)
+                @Suppress("DEPRECATION") pm.queryBroadcastReceivers(intent, flags)
             }
         }.getOrDefault(emptyList()).mapNotNull { it.activityInfo?.packageName }
     }.toSet()
