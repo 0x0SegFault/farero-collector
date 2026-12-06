@@ -13,6 +13,13 @@
   <img alt="Status: v0.1 in progress" src="https://img.shields.io/badge/status-v0.1%20in%20progress-A8382C?style=flat-square">
   <a href="https://farero.org"><img alt="Website: farero.org" src="https://img.shields.io/badge/web-farero.org-1E2A3A?style=flat-square"></a>
 </p>
+<p align="center">
+  <a href="https://github.com/0x0SegFault/farero-collector/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/0x0SegFault/farero-collector?include_prereleases&sort=semver&style=flat-square&color=1E2A3A"></a>
+  <a href="https://github.com/0x0SegFault/farero-collector/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/0x0SegFault/farero-collector?style=flat-square&color=1E2A3A"></a>
+  <a href="https://github.com/0x0SegFault/farero-collector/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/0x0SegFault/farero-collector?style=flat-square&color=1E2A3A"></a>
+  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-C9A15A?style=flat-square"></a>
+  <a href="PRIVACY.md"><img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-C9A15A?style=flat-square"></a>
+</p>
 
 **FARERO — Forensic Android Rule Engine & Remote Observability.**
 *Farero* is Spanish for the lighthouse keeper: the one who watches the light through the night and raises the alarm.
@@ -117,7 +124,18 @@ hardware id. `INTERNET` is needed for forwarding and feeds (disclosed as an F-Dr
 python3 scripts/check_translations.py              # strings and store texts
 ```
 
-There is no release yet. The first signed release comes with v0.1.
+## Releases
+
+There is no release yet. The first signed release comes with v0.1, on the
+[Releases](https://github.com/0x0SegFault/farero-collector/releases) page. Each release
+will have:
+
+- the signed APK and its SHA-256;
+- the signing certificate fingerprint, so you can check the APK before you install it;
+- the changes, also in [`fastlane/metadata/android/en-US/changelogs/`](fastlane/metadata/android/en-US/changelogs/).
+
+Until then, build from source (see above) to test it. To get a notice when it is out, use
+**Watch → Custom → Releases** on GitHub.
 
 ## Contributing
 
