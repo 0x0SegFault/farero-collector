@@ -7,6 +7,7 @@ Both farero-detect and farero-collector implement exactly this. Field names are 
 - `app_inventory` — the collector's scan of installed apps (PackageManager), on change.
 - `net_stats`    — per-app data use from NetworkStatsManager (Device Owner has device-wide access).
 - `posture`      — device settings snapshot, on change.
+- `farero_alert` — a hit of an on-phone rule (low-signal rule or IOC match), shipped next to the raw log.
 
 ## New tags and fields
 
@@ -58,6 +59,17 @@ Per app per day and network type.
 | user_ca_count | integer | user-installed CA certificates |
 | auto_time | boolean | |
 | lock_secure | boolean | a PIN/pattern/password is set |
+
+### FARERO_ALERT  (category `detection`, source `farero_alert`)
+One event per on-phone rule hit. It is a copy of the event that matched (so `package_name`,
+`dns_query`, `dst_ip`, hashes and the other fields are there, no join needed), with:
+- `rule_id`, `rule_level` (`low|medium|high|critical`), `rule_detail` (what matched, for
+  example the stalkerware family and the IOC source)
+- `matched_event_id`, `matched_tag`, `matched_source`: the event that matched
+- `log_level`: `error` for high and critical, `warn` for medium, `info` for low
+CEF: SignatureID and Name come from `rule_id`, Severity from `rule_level` (3/5/8/10),
+`cs1`=rule_detail, `cs2`=matched_tag, `cn1`=matched_event_id.
+SIEM rules must not match `source: farero_alert` as raw log: the phone already decided.
 
 ## Sigma logsources (product: android)
 - `category: dns_query`          -> tag DNS_QUERY        (generic Sigma category, so community rules fit)

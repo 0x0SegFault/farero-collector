@@ -103,6 +103,14 @@ data class FareroEvent(
     @SerialName("user_ca_count") val userCaCount: Int? = null,
     @SerialName("auto_time") val autoTime: Boolean? = null,
     @SerialName("lock_secure") val lockSecure: Boolean? = null,
+
+    // farero_alert: FARERO_ALERT, a hit of an on-phone rule, shipped like any event
+    @SerialName("rule_id") val ruleId: String? = null,
+    @SerialName("rule_level") val ruleLevel: String? = null,
+    @SerialName("rule_detail") val ruleDetail: String? = null,
+    @SerialName("matched_event_id") val matchedEventId: Long? = null,
+    @SerialName("matched_tag") val matchedTag: String? = null,
+    @SerialName("matched_source") val matchedSource: String? = null,
 ) {
     /**
      * Every value of a field, for matching: the elements of a list field, or the single
@@ -181,6 +189,12 @@ data class FareroEvent(
         "user_ca_count" -> userCaCount?.toString()
         "auto_time" -> autoTime?.toString()
         "lock_secure" -> lockSecure?.toString()
+        "rule_id" -> ruleId
+        "rule_level" -> ruleLevel
+        "rule_detail" -> ruleDetail
+        "matched_event_id" -> matchedEventId?.toString()
+        "matched_tag" -> matchedTag
+        "matched_source" -> matchedSource
         else -> null
     }
 }

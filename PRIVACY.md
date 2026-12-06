@@ -29,8 +29,8 @@ wait for delivery are kept until sent, up to a fixed limit, so the phone never f
 
 ## What leaves the device
 
-Nothing, unless you configure a SIEM sink. Then only normalized events go to that **one
-endpoint you named**, over TLS. No telemetry, no analytics, no crash reporting, no
+Nothing, unless you configure a SIEM sink. Then only normalized events, and the flags the
+phone raised from them, go to that **one endpoint you named**, over TLS. No telemetry, no analytics, no crash reporting, no
 Google/Firebase, no account. With no sink, events stay on the device (encrypted) for local
 export only.
 

@@ -75,7 +75,11 @@ class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
             }
         }
-        if (hits.isNotEmpty()) Alerts.post(ctx, hits, Settings(ctx).alertMode)
+        if (hits.isNotEmpty()) {
+            Alerts.post(ctx, hits, Settings(ctx).alertMode)
+            // Ship the new alert events; the forward worker checks the server config itself.
+            if (store.loadSinkConfigJson() != null) Work.enqueueForward(ctx)
+        }
     }
 
     private companion object {

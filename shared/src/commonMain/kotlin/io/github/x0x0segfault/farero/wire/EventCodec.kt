@@ -95,13 +95,26 @@ object EventCodec {
      * Header fields escape `|` and `\`; extension values escape `=`, `\` and newlines.
      */
     fun cef(e: FareroEvent): String {
-        val sev = when (e.logLevel) {
-            "error" -> 9
-            "warn" -> 6
-            else -> 3
+        val alert = e.tag == AlertEvent.TAG
+        val sev = if (alert) {
+            when (e.ruleLevel) {
+                "critical" -> 10
+                "high" -> 8
+                "medium" -> 5
+                else -> 3
+            }
+        } else {
+            when (e.logLevel) {
+                "error" -> 9
+                "warn" -> 6
+                else -> 3
+            }
         }
         val ver = e.collectorVersion ?: "0"
-        val header = listOf(VENDOR, PRODUCT, ver, e.tag, e.tag, sev.toString())
+        // An alert is signed by its rule, so the SIEM can group and tune per rule.
+        val signature = if (alert) e.ruleId ?: e.tag else e.tag
+        val name = if (alert) "Farero alert: ${e.ruleId}" else e.tag
+        val header = listOf(VENDOR, PRODUCT, ver, signature, name, sev.toString())
             .joinToString("|") { cefHeaderEscape(it) }
         val ext = buildList {
             add("deviceExternalId" to e.deviceId)
@@ -111,6 +124,14 @@ object EventCodec {
             e.packageName?.let { add("dproc" to it) }
             e.apkSha256?.let { add("fileHash" to it) }
             e.certSubject?.let { add("msg" to it) }
+            e.dnsQuery?.let { add("dhost" to it) }
+            e.dstIp?.let { add("dst" to it) }
+            e.dstPort?.let { add("dpt" to it.toString()) }
+            if (alert) {
+                e.ruleDetail?.let { add("cs1Label" to "rule_detail"); add("cs1" to it) }
+                e.matchedTag?.let { add("cs2Label" to "matched_tag"); add("cs2" to it) }
+                e.matchedEventId?.let { add("cn1Label" to "matched_event_id"); add("cn1" to it.toString()) }
+            }
         }.joinToString(" ") { (k, v) -> "$k=${cefExtEscape(v)}" }
         return "CEF:0|$header|$ext"
     }

@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import io.github.x0x0segfault.farero.crypto.DbKey
 import io.github.x0x0segfault.farero.match.SigmaMatcher
+import io.github.x0x0segfault.farero.wire.AlertEvent
 import io.github.x0x0segfault.farero.model.FareroEvent
 import kotlinx.serialization.json.Json
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -160,6 +161,8 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
             put("detail", hit.detail)
         }
         db.insert("alerts", 0, cv)
+        // The hit also goes out to the SIEM, next to the raw log, as its own event.
+        insertPending(listOf(AlertEvent.from(hit, event)))
     }
 
     fun recentAlerts(limit: Int): List<AlertRow> {
