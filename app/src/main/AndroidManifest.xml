@@ -78,5 +78,34 @@
             </intent-filter>
         </receiver>
 
+        <!-- Managed configuration: settings an MDM can push (docs/MDM.md). -->
+        <meta-data
+            android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
+
+        <!--
+          Delegate mode: an MDM is the device owner and gives Farero the security logging and
+          network logging scopes (docs/MDM.md). The system delivers the log batches here.
+        -->
+        <receiver
+            android:name=".FareroDelegateReceiver"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true"
+            tools:targetApi="29">
+            <intent-filter>
+                <action android:name="android.app.action.NETWORK_LOGS_AVAILABLE" />
+                <action android:name="android.app.action.SECURITY_LOGS_AVAILABLE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The device owner changed the scopes it gives Farero. Sent only by the system. -->
+        <receiver
+            android:name=".ScopesChangedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.APPLICATION_DELEGATION_SCOPES_CHANGED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

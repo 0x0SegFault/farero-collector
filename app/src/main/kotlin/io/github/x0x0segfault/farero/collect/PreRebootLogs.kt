@@ -2,7 +2,6 @@
 package io.github.x0x0segfault.farero.collect
 
 import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -26,8 +25,9 @@ object PreRebootLogs {
         val bootMinute = (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 60_000
         if (PreRebootState.bootsRead(store).any { abs(it - bootMinute) <= 1 }) return emptyList()
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
-        if (!dpm.isDeviceOwnerApp(context.packageName)) return emptyList()
-        val raw = runCatching { dpm.retrievePreRebootSecurityLogs(ComponentName(context, FareroAdminReceiver::class.java)) }
+        val rights = Access.of(context)
+        if (!rights.securityLog) return emptyList()
+        val raw = runCatching { dpm.retrievePreRebootSecurityLogs(Access.admin(context, rights)) }
             .onFailure { Log.w(TAG, "retrievePreRebootSecurityLogs failed", it) }
             .getOrNull()
         if (raw == null) {

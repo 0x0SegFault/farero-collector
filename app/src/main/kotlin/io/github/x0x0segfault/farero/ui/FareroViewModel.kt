@@ -2,8 +2,6 @@
 package io.github.x0x0segfault.farero.ui
 
 import android.app.Application
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -15,7 +13,6 @@ import io.github.x0x0segfault.farero.store.UnsupportedBackupException
 import java.io.File
 import java.time.LocalDate
 import androidx.lifecycle.viewModelScope
-import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.R
 import io.github.x0x0segfault.farero.intel.FeedConfig
 import io.github.x0x0segfault.farero.intel.FeedStatus
@@ -26,7 +23,9 @@ import io.github.x0x0segfault.farero.match.IocIndex
 import io.github.x0x0segfault.farero.match.Rules
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import io.github.x0x0segfault.farero.collect.Access
 import io.github.x0x0segfault.farero.collect.Logging
+import io.github.x0x0segfault.farero.managed.ManagedConfig
 import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.net.TlsFactory
 import io.github.x0x0segfault.farero.store.AlertRow
@@ -55,7 +54,13 @@ data class FareroUiState(
     /** A backup or restore is running (the PBKDF2 step takes a few seconds). */
     val busy: Boolean = false,
     val appVersion: String = "",
-    val isDeviceOwner: Boolean = false,
+    /** Farero can read at least one log: as device owner or as the MDM's delegate. */
+    val logAccess: Boolean = false,
+    val deviceOwner: Boolean = false,
+    val securityLogAccess: Boolean = false,
+    val networkLogAccess: Boolean = false,
+    val managedLocked: Boolean = false,
+    val managedServer: Boolean = false,
     val appLock: Boolean = true,
     val secureScreen: Boolean = true,
     val sinkConfigured: Boolean = false,
@@ -292,6 +297,9 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val snapshot = withContext(Dispatchers.IO) {
             val store = EventStore.get(ctx)
+            runCatching { ManagedConfig.apply(ctx) }
+            val rights = Access.of(ctx)
+            if (rights.anyLog) Work.schedulePeriodicScan(ctx)
             FareroUiState(
                 introDone = settings.introDone,
                 consentGiven = settings.consentGiven,
@@ -299,7 +307,12 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 appVersion = runCatching {
                     ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
                 }.getOrNull().orEmpty(),
-                isDeviceOwner = isDeviceOwner(ctx),
+                logAccess = rights.anyLog,
+                deviceOwner = rights.mode == Access.Mode.DEVICE_OWNER,
+                securityLogAccess = rights.securityLog,
+                networkLogAccess = rights.networkLog,
+                managedLocked = settings.managedLocked,
+                managedServer = settings.managedServer,
                 appLock = settings.appLock,
                 secureScreen = settings.secureScreen,
                 sinkConfigured = store.loadSinkConfigJson()?.let {
@@ -330,11 +343,13 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setNetworkLogging(on: Boolean) {
+        if (settings.managedLocked) return
         settings.networkLogging = on
         refresh() // applies it through Logging.apply
     }
 
     fun setAppScan(on: Boolean) {
+        if (settings.managedLocked) return
         settings.appScan = on
         if (on) scanNow() else refresh()
     }
@@ -400,6 +415,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
      * [onResult] gets true when the config was saved.
      */
     fun saveSink(config: SinkConfig, onResult: (Boolean) -> Unit = {}) = viewModelScope.launch {
+        if (settings.managedLocked) { onResult(false); return@launch }
         val ctx = getApplication<Application>()
         val problem = withContext(Dispatchers.IO) {
             if (!config.isValid()) {
@@ -428,6 +444,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearSink() = viewModelScope.launch {
+        if (settings.managedLocked) return@launch
         withContext(Dispatchers.IO) { EventStore.get(getApplication()).clearSinkConfig() }
         refresh()
     }
@@ -442,16 +459,6 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun enableLoggingIfOwner() {
-        val ctx = getApplication<Application>()
-        val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = ComponentName(ctx, FareroAdminReceiver::class.java)
-        if (dpm.isDeviceOwnerApp(ctx.packageName)) {
-            runCatching { dpm.setSecurityLoggingEnabled(admin, true) }
-        }
-    }
-
-    private fun isDeviceOwner(ctx: Context): Boolean {
-        val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        return dpm.isDeviceOwnerApp(ctx.packageName)
+        Logging.apply(getApplication())
     }
 }

@@ -385,4 +385,40 @@
     <string name="hunt_tile_new">New domains</string>
     <string name="hunt_tile_known">Known bad</string>
     <string name="hunt_domain_new_tag">New</string>
+
+    <!-- Managed configuration (shown in the MDM console) -->
+    <string name="mc_siem_type">Server type</string>
+    <string name="mc_siem_type_desc">Syslog over TLS, or HTTPS (Splunk HEC, NDJSON, CEF).</string>
+    <string name="mc_siem_format">Event format</string>
+    <string name="mc_siem_url">HTTPS endpoint</string>
+    <string name="mc_siem_url_desc">For HTTPS only. Must start with https://</string>
+    <string name="mc_siem_host">Syslog host</string>
+    <string name="mc_siem_port">Syslog port</string>
+    <string name="mc_siem_token">Token (Splunk HEC or bearer)</string>
+    <string name="mc_siem_ca_pem">Pinned CA (PEM)</string>
+    <string name="mc_siem_ca_pem_desc">When set, Farero trusts only this CA for the server.</string>
+    <string name="mc_client_cert">Client certificate (PKCS#12, base64)</string>
+    <string name="mc_client_cert_desc">For mutual TLS. The certificate and its private key.</string>
+    <string name="mc_client_cert_password">Client certificate password</string>
+    <string name="mc_proxy_type">Proxy type</string>
+    <string name="mc_proxy_host">Proxy host</string>
+    <string name="mc_proxy_port">Proxy port</string>
+    <string name="mc_network_logging">Network log</string>
+    <string name="mc_app_scan">App scan</string>
+    <string name="mc_alert_mode">Alerts on the phone</string>
+    <string name="mc_lock_settings">Lock these settings</string>
+    <string name="mc_lock_settings_desc">The user cannot change the server or turn off the logs in the app.</string>
+    <string-array name="mc_siem_type_entries"><item>Syslog over TLS</item><item>HTTPS</item></string-array>
+    <string-array name="mc_siem_type_values" translatable="false"><item>syslog_tls</item><item>https</item></string-array>
+    <string-array name="mc_siem_format_entries"><item>Syslog RFC 5424</item><item>NDJSON</item><item>Splunk HEC</item><item>CEF</item></string-array>
+    <string-array name="mc_siem_format_values" translatable="false"><item>SYSLOG_RFC5424</item><item>NDJSON</item><item>SPLUNK_HEC</item><item>CEF</item></string-array>
+    <string-array name="mc_proxy_type_entries"><item>None</item><item>HTTP</item><item>SOCKS5</item></string-array>
+    <string-array name="mc_proxy_type_values" translatable="false"><item>none</item><item>http</item><item>socks5</item></string-array>
+    <string-array name="mc_alert_mode_entries"><item>Off</item><item>Discreet</item><item>Detailed</item></string-array>
+    <string-array name="mc_alert_mode_values" translatable="false"><item>OFF</item><item>DISCREET</item><item>DETAILED</item></string-array>
+    <!-- Access mode, shown in Settings -->
+    <string name="access_device_owner">Farero is the device owner.</string>
+    <string name="access_delegate">Your organisation\'s MDM gave Farero access to the logs.</string>
+    <string name="access_delegate_partial">Your organisation\'s MDM gave Farero only part of the logs: %1$s.</string>
+    <string name="managed_by_org">Managed by your organisation. You cannot change this here.</string>
 </resources>

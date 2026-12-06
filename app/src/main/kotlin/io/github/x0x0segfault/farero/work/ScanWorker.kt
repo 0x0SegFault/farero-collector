@@ -11,6 +11,7 @@ import io.github.x0x0segfault.farero.collect.DataUsageReader
 import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.collect.PreRebootLogs
 import io.github.x0x0segfault.farero.inventory.AppInfo
+import io.github.x0x0segfault.farero.managed.ManagedConfig
 import io.github.x0x0segfault.farero.inventory.Inventory
 import io.github.x0x0segfault.farero.inventory.Posture
 import io.github.x0x0segfault.farero.model.FareroEvent
@@ -37,6 +38,8 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val ctx = applicationContext
         val settings = Settings(ctx)
         val store = EventStore.get(ctx)
+        // Settings from the MDM first (server, switches), then the logs to match.
+        runCatching { ManagedConfig.apply(ctx) }.onFailure { Log.w(TAG, "managed config failed", it) }
         Logging.apply(ctx)
 
         // The security log from just before the last restart, once per boot.

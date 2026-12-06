@@ -12,7 +12,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
-import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.inventory.AppInfo
 import io.github.x0x0segfault.farero.inventory.Inventory
 import io.github.x0x0segfault.farero.inventory.Posture
@@ -68,9 +67,9 @@ object AppScanner {
     fun posture(context: Context): Posture {
         val cr = context.contentResolver
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
-        val admin = ComponentName(context, FareroAdminReceiver::class.java)
-        val caCount = if (dpm.isDeviceOwnerApp(context.packageName)) {
-            runCatching { dpm.getInstalledCaCerts(admin).size }.getOrNull()
+        val rights = Access.of(context)
+        val caCount = if (rights.caCerts) {
+            runCatching { dpm.getInstalledCaCerts(Access.admin(context, rights)).size }.getOrNull()
         } else null
         return Posture(
             adbEnabled = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, 0) == 1,

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Managed configuration: an MDM pushes these values. See docs/MDM.md. Every key is optional;
+     a value that is not set keeps what the user chose in the app. -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction android:key="siem_type" android:restrictionType="choice"
+        android:title="@string/mc_siem_type" android:description="@string/mc_siem_type_desc"
+        android:entries="@array/mc_siem_type_entries" android:entryValues="@array/mc_siem_type_values" />
+    <restriction android:key="siem_format" android:restrictionType="choice"
+        android:title="@string/mc_siem_format"
+        android:entries="@array/mc_siem_format_entries" android:entryValues="@array/mc_siem_format_values" />
+    <restriction android:key="siem_url" android:restrictionType="string"
+        android:title="@string/mc_siem_url" android:description="@string/mc_siem_url_desc" />
+    <restriction android:key="siem_host" android:restrictionType="string"
+        android:title="@string/mc_siem_host" />
+    <restriction android:key="siem_port" android:restrictionType="integer"
+        android:title="@string/mc_siem_port" android:defaultValue="6514" />
+    <restriction android:key="siem_token" android:restrictionType="string"
+        android:title="@string/mc_siem_token" />
+    <restriction android:key="siem_ca_pem" android:restrictionType="string"
+        android:title="@string/mc_siem_ca_pem" android:description="@string/mc_siem_ca_pem_desc" />
+    <restriction android:key="client_cert_p12" android:restrictionType="string"
+        android:title="@string/mc_client_cert" android:description="@string/mc_client_cert_desc" />
+    <restriction android:key="client_cert_password" android:restrictionType="string"
+        android:title="@string/mc_client_cert_password" />
+    <restriction android:key="proxy_type" android:restrictionType="choice"
+        android:title="@string/mc_proxy_type"
+        android:entries="@array/mc_proxy_type_entries" android:entryValues="@array/mc_proxy_type_values" />
+    <restriction android:key="proxy_host" android:restrictionType="string"
+        android:title="@string/mc_proxy_host" />
+    <restriction android:key="proxy_port" android:restrictionType="integer"
+        android:title="@string/mc_proxy_port" android:defaultValue="0" />
+    <restriction android:key="network_logging" android:restrictionType="bool"
+        android:title="@string/mc_network_logging" android:defaultValue="true" />
+    <restriction android:key="app_scan" android:restrictionType="bool"
+        android:title="@string/mc_app_scan" android:defaultValue="true" />
+    <restriction android:key="alert_mode" android:restrictionType="choice"
+        android:title="@string/mc_alert_mode"
+        android:entries="@array/mc_alert_mode_entries" android:entryValues="@array/mc_alert_mode_values" />
+    <restriction android:key="lock_settings" android:restrictionType="bool"
+        android:title="@string/mc_lock_settings" android:description="@string/mc_lock_settings_desc"
+        android:defaultValue="false" />
+</restrictions>

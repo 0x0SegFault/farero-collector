@@ -101,6 +101,8 @@ flowchart LR
   ```sh
   adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
   ```
+- **With an MDM**, the MDM stays the device owner and gives Farero the security-log and
+  network-log rights, then pushes the server settings. No adb. See [docs/MDM.md](docs/MDM.md).
 - Android hands over the security log in **batches, minutes to hours late**. Farero is not
   a live alarm.
 - No app can see an exploit in memory or in the kernel. Farero sees the traces around it.

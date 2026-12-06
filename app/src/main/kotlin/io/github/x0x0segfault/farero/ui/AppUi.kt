@@ -188,7 +188,7 @@ private fun beaconLabel(b: Beacon) = when (b) {
 
 /** The light shows the state: off without device owner, red with a recent medium or high flag. */
 private fun beaconOf(state: FareroUiState): Beacon {
-    if (!state.isDeviceOwner) return Beacon.OFF
+    if (!state.logAccess) return Beacon.OFF
     val weekAgo = System.currentTimeMillis() - 7 * DAY_SECONDS * 1000
     val flagged = state.alerts.any { it.createdAt >= weekAgo && it.level in setOf("medium", "high", "critical") }
     return if (flagged) Beacon.FLAG else Beacon.WATCHING
@@ -316,13 +316,13 @@ private fun HomeTab(vm: FareroViewModel, state: FareroUiState) {
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SourcePill(stringResource(R.string.pill_security_log), state.isDeviceOwner)
+                SourcePill(stringResource(R.string.pill_security_log), state.logAccess)
                 SourcePill(stringResource(R.string.pill_network_log), state.networkLogOn)
-                SourcePill(stringResource(R.string.pill_app_scan), state.appScan && state.isDeviceOwner)
+                SourcePill(stringResource(R.string.pill_app_scan), state.appScan && state.logAccess)
                 if (state.sinkConfigured) SourcePill(stringResource(R.string.pill_siem), state.forwardBlocked == null)
             }
         }
-        if (!state.isDeviceOwner) item { EnrollmentCard() }
+        if (!state.logAccess) item { EnrollmentCard() }
         state.forwardBlocked?.let { why ->
             item {
                 GlassPane {
@@ -430,12 +430,17 @@ private fun SinkCard(vm: FareroViewModel, state: FareroUiState) {
                 if (state.sinkConfigured) stringResource(R.string.sink_set) else stringResource(R.string.sink_none),
                 style = MaterialTheme.typography.bodySmall,
             )
-            OutlinedButton(onClick = { expanded = !expanded }) {
-                Text(stringResource(if (expanded) R.string.sink_hide else R.string.sink_edit))
+            if (state.managedServer || state.managedLocked) {
+                Text(stringResource(R.string.managed_by_org), style = MaterialTheme.typography.bodySmall)
             }
-            if (expanded) SinkForm(vm, onDone = { expanded = false })
-            if (state.sinkConfigured) {
-                OutlinedButton(onClick = { vm.clearSink() }) { Text(stringResource(R.string.sink_clear)) }
+            if (!state.managedLocked) {
+                OutlinedButton(onClick = { expanded = !expanded }) {
+                    Text(stringResource(if (expanded) R.string.sink_hide else R.string.sink_edit))
+                }
+                if (expanded) SinkForm(vm, onDone = { expanded = false })
+                if (state.sinkConfigured) {
+                    OutlinedButton(onClick = { vm.clearSink() }) { Text(stringResource(R.string.sink_clear)) }
+                }
             }
         }
     }
@@ -583,7 +588,7 @@ private fun VpnCard(vm: FareroViewModel, state: FareroUiState) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.vpn_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.vpn_help), style = MaterialTheme.typography.bodySmall)
-            if (!state.isDeviceOwner) {
+            if (!state.deviceOwner) {
                 Text(stringResource(R.string.vpn_needs_owner), style = MaterialTheme.typography.bodySmall)
             } else if (state.vpnApps.isEmpty()) {
                 Text(stringResource(R.string.vpn_no_apps), style = MaterialTheme.typography.bodySmall)
@@ -854,6 +859,19 @@ private fun alertModeHelp(m: AlertMode) = when (m) {
     AlertMode.DETAILED -> R.string.alerts_detailed_help
 }
 
+/** How Farero got its log access: device owner, or delegate of the organisation's MDM. */
+@Composable
+private fun AccessLine(state: FareroUiState) {
+    val text = when {
+        state.deviceOwner -> stringResource(R.string.access_device_owner)
+        state.securityLogAccess && state.networkLogAccess -> stringResource(R.string.access_delegate)
+        state.securityLogAccess -> stringResource(R.string.access_delegate_partial, stringResource(R.string.pill_security_log))
+        state.networkLogAccess -> stringResource(R.string.access_delegate_partial, stringResource(R.string.pill_network_log))
+        else -> return
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall)
+}
+
 /** The log sources: security log (always), network log, app scan. */
 @Composable
 private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
@@ -861,10 +879,14 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sources_card_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.sources_card_help), style = MaterialTheme.typography.bodySmall)
+            AccessLine(state)
+            if (state.managedLocked) {
+                Text(stringResource(R.string.managed_by_org), style = MaterialTheme.typography.bodySmall)
+            }
             Text(stringResource(R.string.sources_security), style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.sources_network), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = state.networkLogging, onCheckedChange = vm::setNetworkLogging)
+                Switch(checked = state.networkLogging, onCheckedChange = vm::setNetworkLogging, enabled = !state.managedLocked)
             }
             Text(stringResource(R.string.sources_network_help), style = MaterialTheme.typography.bodySmall)
             if (state.networkLogging && !state.networkLogOn) {
@@ -873,7 +895,7 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.sources_apps), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = state.appScan, onCheckedChange = vm::setAppScan)
+                Switch(checked = state.appScan, onCheckedChange = vm::setAppScan, enabled = !state.managedLocked)
             }
             Text(stringResource(R.string.sources_apps_help), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = state.appScan, onClick = vm::scanNow) { Text(stringResource(R.string.sources_scan_now)) }

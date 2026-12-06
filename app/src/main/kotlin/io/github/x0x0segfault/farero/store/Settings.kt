@@ -65,7 +65,19 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(SECURE_SCREEN, true)
         set(v) = prefs.edit { putBoolean(SECURE_SCREEN, v) }
 
+    /** The MDM locked the server and log settings (managed configuration lock_settings). */
+    var managedLocked: Boolean
+        get() = prefs.getBoolean(MANAGED_LOCKED, false)
+        set(v) = prefs.edit { putBoolean(MANAGED_LOCKED, v) }
+
+    /** The server settings come from the MDM. */
+    var managedServer: Boolean
+        get() = prefs.getBoolean(MANAGED_SERVER, false)
+        set(v) = prefs.edit { putBoolean(MANAGED_SERVER, v) }
+
     private companion object {
+        const val MANAGED_LOCKED = "managed_locked"
+        const val MANAGED_SERVER = "managed_server"
         const val ALERTS = "alert_mode"
         const val NET_LOG = "network_logging"
         const val APP_SCAN = "app_scan"
