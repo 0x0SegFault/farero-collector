@@ -34,9 +34,16 @@ object Rules {
         return builtInIocs(context).merge(feeds).also { cachedIocs = it }
     }
 
-    /** Only the pack that ships with the app (from farero-detect). */
-    fun builtInIocs(context: Context): IocPack = runCatching {
-        context.applicationContext.assets.open("farero-iocs.json").bufferedReader().use { it.readText() }
+    /**
+     * The packs that ship with the app (from farero-detect): the stalkerware indicators
+     * (Echap, CC-BY-4.0) and the MVT indicators for mercenary spyware (MIT). The MVT pack uses
+     * the farero_feed_* lists, so the feed rules check it like a feed the user added.
+     */
+    fun builtInIocs(context: Context): IocPack =
+        listOf("farero-iocs.json", "farero-mvt.json").map { asset(context, it) }.reduce { a, b -> a.merge(b) }
+
+    private fun asset(context: Context, name: String): IocPack = runCatching {
+        context.applicationContext.assets.open(name).bufferedReader().use { it.readText() }
     }.map { json.decodeFromString(IocPack.serializer(), it) }.getOrDefault(IocPack.EMPTY)
 
     /** Call after a feed changed, so the next match uses the new IOCs. */

@@ -162,8 +162,10 @@ you remove anything.
   shutdown, and a browser that loads a plain-HTTP page and then a never-seen domain. They
   follow public cases from Amnesty International, Citizen Lab and Google.
 - **Indicators.** Packages, signing certificates, APK hashes, domains (with subdomains) and
-  IP addresses. Bundled: Echap's stalkerware indicators. Yours: MISP (API or feed), OpenCTI
-  over TAXII 2.1, STIX 2.1 files (for example MVT indicators) or plain lists. When a feed
+  IP addresses. Bundled: Echap's stalkerware indicators and the MVT indicators for
+  mercenary spyware (Predator, Candiru, RCS Lab, Cellebrite, BTMOB, Spyrtacus and others).
+  Yours: MISP (API or feed), OpenCTI over TAXII 2.1, STIX 2.1 files (for example the
+  Pegasus file of Amnesty, which we cannot bundle) or plain lists. When a feed
   changes, stored events are checked again.
 - **Forward.** Syslog RFC 5424 over TLS (default), Splunk HEC, NDJSON or CEF. Optional
   pinned CA, client certificate (mTLS), HTTP or SOCKS5 proxy (Tor through Orbot) and
@@ -268,6 +270,10 @@ If someone may be watching your phone, read the safety page first:
 - Indicators: [Echap's stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators)
   (CC-BY 4.0), converted by farero-detect into `app/src/main/assets/farero-iocs.json`. The
   app shows this source in Settings, under threat-intel feeds.
+- Indicators: [MVT indicators](https://github.com/mvt-project/mvt-indicators) (MIT,
+  Copyright (c) 2022 MVT), the files hosted in that repository, converted by farero-detect
+  into `app/src/main/assets/farero-mvt.json`. The MIT licence text is in
+  [farero-detect NOTICE](https://github.com/0x0SegFault/farero-detect/blob/main/NOTICE).
 - Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and
   [IBM Plex Sans and Plex Mono](https://github.com/IBM/plex), under the SIL Open Font
   License 1.1 ([`docs/fonts/`](docs/fonts/)). The app ships static Latin subsets in
