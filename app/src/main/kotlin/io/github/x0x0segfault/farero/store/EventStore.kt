@@ -536,6 +536,56 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         db.insert("config", 5 /* CONFLICT_REPLACE */, cv)
     }
 
+    // --- exploit traces (shared ExploitTraces.History) --------------------------------
+
+    /** Latest OS_STARTUP time at or before (or, with [strict], before) [epoch]. */
+    fun startupTime(epoch: Long, strict: Boolean): Long? =
+        db.query(
+            "SELECT MAX(event_time) FROM events WHERE tag = 'OS_STARTUP' AND event_time ${if (strict) "<" else "<="} ?",
+            arrayOf(epoch),
+        ).use { c -> if (c.moveToNext() && !c.isNull(0)) c.getLong(0) else null }
+
+    /** OS_STARTUP events since [fromEpoch], with their event time. */
+    fun startupsSince(fromEpoch: Long): List<Pair<FareroEvent, Long>> =
+        eventsBetween(fromEpoch, null, tags = setOf("OS_STARTUP")).mapNotNull { e -> epochOf(e.timestamp)?.let { e to it } }
+
+    /** Events with [tag] in [from]..[to] (epoch seconds, inclusive). */
+    fun eventsOfTag(tag: String, from: Long, to: Long, limit: Int = 5_000): List<FareroEvent> =
+        eventsBetween(from, to, limit = limit, tags = setOf(tag))
+
+    /** True when an app looked up [domain] before [epoch]. Matches the stored JSON exactly. */
+    fun domainSeenBefore(domain: String, epoch: Long): Boolean {
+        val needle = "\"dns_query\":" + kotlinx.serialization.json.JsonPrimitive(domain).toString()
+        return db.query(
+            "SELECT 1 FROM events WHERE tag = 'DNS_QUERY' AND event_time < ? AND instr(json, ?) > 0 LIMIT 1",
+            arrayOf<Any>(epoch, needle),
+        ).use { it.moveToNext() }
+    }
+
+    /** True when [ruleId] already fired on this event, or (with [sinceEpoch]) on any event since then. */
+    fun alertExists(ruleId: String, eventId: Long, timestamp: String, sinceEpoch: Long?): Boolean {
+        db.query(
+            "SELECT event_id, timestamp FROM alerts WHERE rule_id = ? ORDER BY id DESC LIMIT 500",
+            arrayOf(ruleId),
+        ).use { c ->
+            while (c.moveToNext()) {
+                if (c.getLong(0) == eventId && c.getString(1) == timestamp) return true
+                if (sinceEpoch != null && (epochOf(c.getString(1)) ?: Long.MIN_VALUE) >= sinceEpoch) return true
+            }
+        }
+        return false
+    }
+
+    /** Keys (event id, tag, time) of the stored security-log events in [from]..[to], to drop repeats. */
+    fun securityKeys(from: Long, to: Long): Set<String> {
+        val out = HashSet<String>()
+        db.query(
+            "SELECT event_id, tag, timestamp FROM events WHERE source = 'security_log' AND event_time BETWEEN ? AND ?",
+            arrayOf(from, to),
+        ).use { c -> while (c.moveToNext()) out.add("${c.getLong(0)}|${c.getString(1)}|${c.getString(2)}") }
+        return out
+    }
+
     // --- helpers ------------------------------------------------------------------
 
     private fun readRow(c: android.database.Cursor) = FareroEventRow(

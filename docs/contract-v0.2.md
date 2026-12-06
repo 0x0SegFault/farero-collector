@@ -71,6 +71,24 @@ CEF: SignatureID and Name come from `rule_id`, Severity from `rule_level` (3/5/8
 `cs1`=rule_detail, `cs2`=matched_tag, `cn1`=matched_event_id.
 SIEM rules must not match `source: farero_alert` as raw log: the phone already decided.
 
+### CRYPTO_SELF_TEST_COMPLETED  (category `crypto`, source `security_log`)
+
+`outcome`: `success` or `failure`. From `SecurityLog.TAG_CRYPTO_SELF_TEST_COMPLETED`.
+
+### Logs from before a restart
+
+Once per boot the collector also reads `retrievePreRebootSecurityLogs()`. Events already
+stored (same `event_id`, `tag` and `timestamp`) are dropped. They are normal
+`security_log` events; the shutdown and the commands just before a forced restart are
+often only here.
+
+### Exploit-trace rule ids (collector code, not Sigma)
+
+`farero_trace_unlock_without_auth` (high), `farero_trace_adb_while_locked` (high),
+`farero_trace_restart_without_shutdown` (medium), `farero_trace_browser_http_new_domain`
+(low). Hits are `FARERO_ALERT` events like the Sigma hits. See farero-detect
+`docs/detections.md`, section "Exploit traces".
+
 ## Sigma logsources (product: android)
 - `category: dns_query`          -> tag DNS_QUERY        (generic Sigma category, so community rules fit)
 - `category: network_connection` -> tag NETWORK_CONNECT  (generic Sigma category)

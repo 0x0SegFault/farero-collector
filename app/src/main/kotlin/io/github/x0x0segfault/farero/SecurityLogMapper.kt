@@ -103,6 +103,8 @@ object SecurityLogMapper {
             SecurityLog.TAG_LOGGING_STOPPED -> base("LOGGING_STOPPED", "system")
             SecurityLog.TAG_LOG_BUFFER_SIZE_CRITICAL -> base("LOG_BUFFER_SIZE_CRITICAL", "system")
             SecurityLog.TAG_WIPE_FAILURE -> base("WIPE_FAILURE", "system")
+            SecurityLog.TAG_CRYPTO_SELF_TEST_COMPLETED ->
+                base("CRYPTO_SELF_TEST_COMPLETED", "crypto").copy(outcome = outcome(d?.getOrNull(0) ?: e.data))
 
             // adb file transfer: the path of the file pushed to or pulled from the phone.
             SecurityLog.TAG_SYNC_SEND_FILE -> base("SYNC_SEND_FILE", "admin").copy(path = str)

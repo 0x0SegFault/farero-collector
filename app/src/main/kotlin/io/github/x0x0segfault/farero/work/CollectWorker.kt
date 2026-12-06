@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.work
 
+import android.app.KeyguardManager
 import android.content.Context
+import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import io.github.x0x0segfault.farero.detect.ExploitTraces
 import io.github.x0x0segfault.farero.match.Rules
 import io.github.x0x0segfault.farero.match.SigmaMatcher
 import io.github.x0x0segfault.farero.model.FareroEvent
@@ -11,6 +14,7 @@ import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.alert.Alerts
 import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.store.Settings
+import io.github.x0x0segfault.farero.store.StoreHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -81,6 +85,19 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 hits.add(hit)
             }
         }
+
+        // Rules on sequences and on missing events (exploit traces). Restarts of the last two
+        // days are judged again: the shutdown before a restart can arrive late.
+        val lockSecure = runCatching { applicationContext.getSystemService(KeyguardManager::class.java).isDeviceSecure }.getOrNull()
+        val since = (timed.firstOrNull()?.second ?: (System.currentTimeMillis() / 1000)) - RESTART_RECHECK_S
+        val traces = runCatching {
+            ExploitTraces.scan(timed, store.startupsSince(since), StoreHistory(store, lockSecure))
+        }.onFailure { Log.w(TAG, "exploit traces failed", it) }.getOrDefault(emptyList())
+        for (t in traces) {
+            val hit = SigmaMatcher.Hit(t.ruleId, t.level, t.detail)
+            store.insertAlert(hit, t.anchor)
+            hits.add(hit)
+        }
         return hits
     }
 
@@ -90,5 +107,7 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
     private companion object {
         const val WARM_UP_LIMIT = 500
+        const val RESTART_RECHECK_S = 48 * 3600L
+        const val TAG = "FareroCollect"
     }
 }

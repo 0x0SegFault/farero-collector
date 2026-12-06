@@ -34,7 +34,7 @@ enum class Signal {
     RESTRICTION_REMOVED,
     /** The log stopped or overflowed: a gap where nothing was recorded. */
     LOGGING_GAP,
-    /** A keystore key failed its integrity check. */
+    /** A keystore key failed its integrity check, or the crypto self-test failed. */
     KEY_TAMPER,
     /** A remote wipe failed. */
     WIPE_FAILED,
@@ -60,6 +60,7 @@ object Findings {
         "USER_RESTRICTION_REMOVED" -> Signal.RESTRICTION_REMOVED
         "LOGGING_STOPPED", "LOG_BUFFER_SIZE_CRITICAL" -> Signal.LOGGING_GAP
         "KEY_INTEGRITY_VIOLATION" -> Signal.KEY_TAMPER
+        "CRYPTO_SELF_TEST_COMPLETED" -> if (e.outcome == "failure") Signal.KEY_TAMPER else null
         "WIPE_FAILURE" -> Signal.WIPE_FAILED
         else -> null
     }

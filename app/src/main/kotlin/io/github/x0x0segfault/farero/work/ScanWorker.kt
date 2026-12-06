@@ -9,6 +9,7 @@ import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.collect.AppScanner
 import io.github.x0x0segfault.farero.collect.DataUsageReader
 import io.github.x0x0segfault.farero.collect.Logging
+import io.github.x0x0segfault.farero.collect.PreRebootLogs
 import io.github.x0x0segfault.farero.inventory.AppInfo
 import io.github.x0x0segfault.farero.inventory.Inventory
 import io.github.x0x0segfault.farero.inventory.Posture
@@ -37,6 +38,11 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val settings = Settings(ctx)
         val store = EventStore.get(ctx)
         Logging.apply(ctx)
+
+        // The security log from just before the last restart, once per boot.
+        runCatching { PreRebootLogs.readOnce(ctx, store) }
+            .onSuccess { Work.enqueueCollect(ctx, it) }
+            .onFailure { Log.w(TAG, "pre-reboot logs failed", it) }
 
         if (settings.appScan) {
             // One scan at a time: the periodic scan and "scan now" can start together, and

@@ -3,6 +3,7 @@ package io.github.x0x0segfault.farero.report
 
 import android.content.Context
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.detect.ExploitTraces
 
 /**
  * Every text a report or an alert needs, as plain values. The Android version comes from
@@ -74,6 +75,14 @@ data class ReportTexts(
             "farero_connect_feed_ip" -> R.string.rule_feed_ip_title
             "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256" -> R.string.rule_feed_app_title
             "farero_process_feed_apk" -> R.string.rule_feed_apk_title
+            ExploitTraces.UNLOCK_WITHOUT_AUTH -> R.string.rule_unlock_no_auth_title
+            ExploitTraces.ADB_WHILE_LOCKED -> R.string.rule_adb_locked_title
+            ExploitTraces.RESTART_WITHOUT_SHUTDOWN -> R.string.rule_restart_no_shutdown_title
+            ExploitTraces.BROWSER_HTTP_THEN_NEW_DOMAIN -> R.string.rule_browser_http_title
+            "farero_app_installed_by_browser" -> R.string.rule_browser_install_title
+            "farero_restart_burst" -> R.string.rule_restart_burst_title
+            "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_title
+            "farero_logging_stopped" -> R.string.rule_logging_stopped_title
             else -> null
         }
 
@@ -91,6 +100,14 @@ data class ReportTexts(
             "farero_dns_feed_domain", "farero_dns_feed_resolved_ip", "farero_connect_feed_ip",
             "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256",
             "farero_process_feed_apk" -> R.string.rule_feed_advice
+            ExploitTraces.UNLOCK_WITHOUT_AUTH -> R.string.rule_unlock_no_auth_advice
+            ExploitTraces.ADB_WHILE_LOCKED -> R.string.rule_adb_locked_advice
+            ExploitTraces.RESTART_WITHOUT_SHUTDOWN -> R.string.rule_restart_no_shutdown_advice
+            ExploitTraces.BROWSER_HTTP_THEN_NEW_DOMAIN -> R.string.rule_browser_http_advice
+            "farero_app_installed_by_browser" -> R.string.rule_browser_install_advice
+            "farero_restart_burst" -> R.string.rule_restart_burst_advice
+            "farero_key_integrity_violation", "farero_crypto_self_test_failed" -> R.string.rule_key_tamper_advice
+            "farero_logging_stopped" -> R.string.rule_logging_stopped_advice
             else -> null
         }
 

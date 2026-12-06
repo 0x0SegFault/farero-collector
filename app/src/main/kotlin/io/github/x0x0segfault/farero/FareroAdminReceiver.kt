@@ -43,6 +43,8 @@ class FareroAdminReceiver : DeviceAdminReceiver() {
         // that persists them to the encrypted store, runs the on-device matcher and
         // enqueues forwarding. No work is done inline here.
         Work.enqueueCollect(context, mapped)
+        // After a restart, read the log from just before it (the scan does this once per boot).
+        if (mapped.any { it.tag == "OS_STARTUP" }) Work.scanNow(context)
     }
 
     override fun onNetworkLogsAvailable(context: Context, intent: Intent, batchToken: Long, networkLogsCount: Int) {

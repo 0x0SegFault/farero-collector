@@ -4,6 +4,7 @@ package io.github.x0x0segfault.farero.match
 import io.github.x0x0segfault.farero.model.FareroEvent
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -36,6 +37,8 @@ class DeviceRulesAssetTest {
                 "farero_dns_feed_domain", "farero_connect_feed_ip", "farero_dns_feed_resolved_ip",
                 "farero_app_feed_package", "farero_app_feed_cert_sha1", "farero_app_feed_cert_sha256",
                 "farero_process_feed_apk",
+            "farero_app_installed_by_browser", "farero_restart_burst", "farero_key_integrity_violation",
+            "farero_crypto_self_test_failed", "farero_logging_stopped",
             ),
             rules.rules.map { it.id }.toSet(),
         )
@@ -109,5 +112,24 @@ class DeviceRulesAssetTest {
         assertEquals(5, r.correlation!!.gte)
         assertEquals(300, r.correlation!!.timespanSeconds)
         assertEquals("device_id", r.correlation!!.groupBy)
+    }
+
+    @Test fun appFromABrowserFires() {
+        val fromChrome = ev("APP_INVENTORY") { copy(source = "app_inventory", change = "new", installerPackage = "com.android.chrome", packageName = "com.example.x") }
+        assertTrue("farero_app_installed_by_browser" in firing(fromChrome))
+        val fromStore = fromChrome.copy(installerPackage = "org.fdroid.fdroid")
+        assertFalse("farero_app_installed_by_browser" in firing(fromStore))
+    }
+
+    @Test fun threeStartsInHalfAnHourFire() {
+        val m = SigmaMatcher(rules)
+        val start = ev("OS_STARTUP") { copy(category = "system", verifiedBootState = "green") }
+        val hits = listOf(0L, 600L, 1_200L).flatMap { t -> m.onEvent(start, t).map { it.ruleId } }
+        assertEquals(1, hits.count { it == "farero_restart_burst" })
+    }
+
+    @Test fun crashOfTheCryptoSelfTestFires() {
+        assertTrue("farero_crypto_self_test_failed" in firing(ev("CRYPTO_SELF_TEST_COMPLETED") { copy(outcome = "failure") }))
+        assertFalse("farero_crypto_self_test_failed" in firing(ev("CRYPTO_SELF_TEST_COMPLETED") { copy(outcome = "success") }))
     }
 }

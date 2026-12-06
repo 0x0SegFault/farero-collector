@@ -316,6 +316,23 @@
     <string name="feeds_kind_stix_help">A STIX 2.1 bundle, for example an OpenCTI export or an MVT indicator file (.stix2).</string>
     <string name="feeds_kind_plain_help">One indicator per line. Hosts-file lines and lines of the form value,name also work.</string>
 
+    <!-- Exploit traces and tampering (rules added in v0.2) -->
+    <string name="rule_unlock_no_auth_title">Unlocked with no PIN after a restart</string>
+    <string name="rule_unlock_no_auth_advice">After a restart, only the PIN, pattern or password can open the phone. The log shows an unlock without one. Forensic tools can do this with an exploit. If the phone was out of your hands, keep it as it is and talk to a digital-security helpline.</string>
+    <string name="rule_adb_locked_title">USB debugging used while the phone was locked</string>
+    <string name="rule_adb_locked_advice">A computer sent commands or files over USB after a restart, before you unlocked the phone. If this was not you, the phone may have been examined. Ask a digital-security helpline for help.</string>
+    <string name="rule_restart_no_shutdown_title">Restart with no clean shutdown</string>
+    <string name="rule_restart_no_shutdown_advice">The phone started again with no normal shutdown before it. An empty battery or a crash can cause this. An exploit can also crash the phone. If it happens often, or when the phone was out of your hands, make a report and ask for help.</string>
+    <string name="rule_browser_http_title">Plain-HTTP page, then a new site</string>
+    <string name="rule_browser_http_advice">A page without HTTPS was followed at once by a site this phone never used before. Attackers on the network can send plain-HTTP pages to an exploit. Most cases are harmless redirects. Turn on HTTPS-Only or HTTPS-First mode in the browser, and keep the browser updated.</string>
+    <string name="rule_browser_install_title">App installed from a browser</string>
+    <string name="rule_browser_install_advice">A browser installed this app from a web page. If you did not download it on purpose, a malicious page or link may have sent it. Check the app and its powers. If the phone may be watched, talk to a support service before you remove it.</string>
+    <string name="rule_restart_burst_title">Many restarts in a short time</string>
+    <string name="rule_restart_burst_advice">The phone started three or more times in 30 minutes. Forensic tools and exploits often restart a phone. If it was not you, an update or an empty battery, make a report and ask for help.</string>
+    <string name="rule_key_tamper_title">Key or crypto check failed</string>
+    <string name="rule_key_tamper_advice">A key in the Android keystore, or the crypto self-test, failed its check. This can mean the system was changed. Ask an expert before you use the phone for sensitive work.</string>
+    <string name="rule_logging_stopped_title">Security log stopped</string>
+    <string name="rule_logging_stopped_advice">The security log stopped, so events from this time may be missing. If you did not change Farero or the device owner, someone may have tried to hide what they did.</string>
     <string name="rule_feed_domain_title">Contact with a server from your threat feed</string>
     <string name="rule_feed_ip_title">Connection to an address from your threat feed</string>
     <string name="rule_feed_app_title">App listed in your threat feed</string>

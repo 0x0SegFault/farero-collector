@@ -240,6 +240,69 @@
           "match": "exact"
         }
       }
+    },
+    {
+      "id": "farero_app_installed_by_browser",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "change": "new"
+      },
+      "in": {
+        "installer_package": [
+          "com.android.chrome",
+          "com.chrome.beta",
+          "com.chrome.dev",
+          "com.chrome.canary",
+          "org.chromium.chrome",
+          "org.mozilla.firefox",
+          "org.mozilla.firefox_beta",
+          "org.mozilla.fenix",
+          "org.mozilla.focus",
+          "com.sec.android.app.sbrowser",
+          "com.brave.browser",
+          "com.opera.browser",
+          "com.opera.mini.native",
+          "com.microsoft.emmx",
+          "com.duckduckgo.mobile.android",
+          "com.vivaldi.browser",
+          "com.kiwibrowser.browser",
+          "com.UCMobile.intl",
+          "com.mi.globalbrowser",
+          "com.huawei.browser",
+          "com.android.browser",
+          "com.yandex.browser"
+        ]
+      }
+    },
+    {
+      "id": "farero_restart_burst",
+      "level": "medium",
+      "tag": "OS_STARTUP",
+      "correlation": {
+        "type": "event_count",
+        "group_by": "device_id",
+        "timespan_seconds": 1800,
+        "gte": 3
+      }
+    },
+    {
+      "id": "farero_key_integrity_violation",
+      "level": "high",
+      "tag": "KEY_INTEGRITY_VIOLATION"
+    },
+    {
+      "id": "farero_crypto_self_test_failed",
+      "level": "high",
+      "tag": "CRYPTO_SELF_TEST_COMPLETED",
+      "equals": {
+        "outcome": "failure"
+      }
+    },
+    {
+      "id": "farero_logging_stopped",
+      "level": "medium",
+      "tag": "LOGGING_STOPPED"
     }
   ]
 }
