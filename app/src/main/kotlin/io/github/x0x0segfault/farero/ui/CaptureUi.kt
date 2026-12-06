@@ -264,6 +264,9 @@ private fun PowerRow(a: CaptureFindings.AppPowers) {
         stringResource(R.string.capture_power_admin).takeIf { a.deviceAdmin },
         stringResource(R.string.capture_power_a11y).takeIf { a.accessibility },
         stringResource(R.string.capture_power_notif).takeIf { a.notifications },
+                stringResource(R.string.capture_power_sms).takeIf { a.smsReceiver },
+                stringResource(R.string.capture_power_calls).takeIf { a.callReceiver },
+                stringResource(R.string.capture_power_install).takeIf { a.installApps },
     ).joinToString(", ")
     Column {
         Text(a.packageName, style = MaterialTheme.typography.bodyMedium, fontFamily = Mono,

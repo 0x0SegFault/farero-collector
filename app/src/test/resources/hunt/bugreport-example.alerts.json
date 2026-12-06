@@ -36,6 +36,33 @@
     "timestamp": "2026-01-02T02:04:05Z"
   },
   {
+    "rule_id": "farero_app_sideloaded_install_apps",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 5,
+    "matched_tag": "APP_INVENTORY",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_app_sideloaded_call_receiver",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 5,
+    "matched_tag": "APP_INVENTORY",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_app_sideloaded_sms_receiver",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 5,
+    "matched_tag": "APP_INVENTORY",
+    "package_name": "com.example.helper",
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
     "rule_id": "farero_posture_adb_enabled",
     "rule_level": "low",
     "rule_detail": null,

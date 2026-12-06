@@ -460,6 +460,12 @@
     <string name="rule_crash_system_title">Core Android service crashed</string>
     <string name="rule_crash_tombstone_title">A system process crashed</string>
     <string name="rule_crash_tombstone_advice">A crash file shows that a system process stopped with an error. A failed attack can crash the process it attacks, for example a media service that reads a received file. Bugs also crash processes, often vendor or modem services, again and again with the same cause. Look at the list of crashes: many crashes of one process at the time of a strange message or call need a closer look by a helpline.</string>
+    <string name="rule_sms_receiver_title">App from outside a store receives incoming SMS</string>
+    <string name="rule_sms_receiver_advice">Android wakes this app each time an SMS arrives. Banking malware from phishing SMS uses this to steal login codes, and stalkerware to copy messages. Is this your SMS app, or an app you installed on purpose from a file? If not, do not open it and ask for help before you remove it.</string>
+    <string name="rule_call_receiver_title">App from outside a store watches calls</string>
+    <string name="rule_call_receiver_advice">Android tells this app when a call starts or ends. Stalkerware uses this to log or record calls. Is this a dialer, call blocker or call recorder that you installed on purpose? If not, ask for help.</string>
+    <string name="rule_install_apps_title">App from outside a store can install other apps</string>
+    <string name="rule_install_apps_advice">A dropper looks harmless, then installs the real malware. Is this an app store such as F-Droid, or a file manager, that you installed on purpose? If not, look for apps that appeared at the same time, and ask for help.</string>
     <string name="rule_patch_old_title">Security patch is more than 6 months old</string>
     <string name="rule_patch_old_advice">The phone did not get the monthly security fixes for more than 6 months. Spyware often uses holes that newer patches fix. Open Settings, System, Software update and install the updates. If the phone gets no more updates, think about a newer phone.</string>
     <string name="rule_crash_system_advice">A failed exploit can crash a system service. One crash after an update is common. Many crashes, or crashes after a link or a message, need a closer look by a helpline.</string>
@@ -506,7 +512,7 @@
     <string name="capture_flags">Flags</string>
     <string name="capture_no_flags">No rule fired.</string>
     <string name="capture_powers">Apps with special powers</string>
-    <string name="capture_powers_help">Device admin, accessibility (reads the screen) and notification access. Stalkerware needs these powers. Many good apps use them too.</string>
+    <string name="capture_powers_help">Device admin, accessibility (reads the screen) and notification access. For apps not from a store, also: receives SMS, watches calls, can install apps. Stalkerware and banking malware need these powers. Many good apps use them too.</string>
     <string name="capture_no_powers">No user app has these powers.</string>
     <string name="capture_private">Private data used by user apps</string>
     <string name="capture_private_help">The last use Android kept. In background means the app was not on the screen.</string>
@@ -533,6 +539,9 @@
     <string name="capture_power_admin">device admin</string>
     <string name="capture_power_a11y">accessibility</string>
     <string name="capture_power_notif">notification access</string>
+    <string name="capture_power_sms">receives SMS</string>
+    <string name="capture_power_calls">watches calls</string>
+    <string name="capture_power_install">can install apps</string>
     <string name="capture_background">in background</string>
     <string name="capture_last_use">last use %1$s</string>
     <string name="capture_patch">Security patch: %1$s</string>

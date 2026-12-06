@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@263c605",
+  "source_ref": "farero-detect@7358101",
   "parsers": [
     {
       "id": "bugreport_accessibility",
@@ -34,6 +34,23 @@
       }
     },
     {
+      "id": "bugreport_install_apps",
+      "title": "Apps that ask to install other apps",
+      "description": "Apps that ask for the \"install unknown apps\" right (REQUEST_INSTALL_PACKAGES), from the app-op permission list of the package manager. A dropper uses it to install the real malware after the first app looks harmless. Fills install_apps.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "install_apps",
+      "block": {
+        "start": "^  AppOp Permission android\\.permission\\.REQUEST_INSTALL_PACKAGES:\\s*$",
+        "end": "^ {0,3}\\S"
+      },
+      "item": "^\\s+([A-Za-z0-9_.]+)\\s*$",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
       "id": "bugreport_notification_listeners",
       "title": "Apps with notification access",
       "description": "Apps that read all notifications (messages, 2FA codes). Fills notification_listener.",
@@ -45,6 +62,74 @@
       "kind": "set",
       "name": "notification_listeners",
       "item": "ComponentInfo\\{([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_receiver_outgoing_call",
+      "title": "Apps that receive outgoing calls",
+      "description": "Apps with a receiver for android.intent.action.NEW_OUTGOING_CALL in the receiver table of the package manager. Android wakes the app for this event, also when the app is not open. Banking malware and stalkerware use it to see or redirect calls. Fills call_receiver.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "call_receivers",
+      "block": {
+        "start": "^      android\\.intent\\.action\\.NEW_OUTGOING_CALL:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_receiver_phone_state",
+      "title": "Apps that receive call state changes",
+      "description": "Apps with a receiver for android.intent.action.PHONE_STATE in the receiver table of the package manager. Android wakes the app for this event, also when the app is not open. Banking malware and stalkerware use it to see or record calls. Fills call_receiver.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "call_receivers",
+      "block": {
+        "start": "^      android\\.intent\\.action\\.PHONE_STATE:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_receiver_sms_deliver",
+      "title": "Apps that receive incoming SMS (default SMS app)",
+      "description": "Apps with a receiver for android.provider.Telephony.SMS_DELIVER in the receiver table of the package manager. Android wakes the app for this event, also when the app is not open. Banking malware and stalkerware use it to read SMS codes. Fills sms_receiver.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "sms_receivers",
+      "block": {
+        "start": "^      android\\.provider\\.Telephony\\.SMS_DELIVER:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_receiver_sms_received",
+      "title": "Apps that receive incoming SMS",
+      "description": "Apps with a receiver for android.provider.Telephony.SMS_RECEIVED in the receiver table of the package manager. Android wakes the app for this event, also when the app is not open. Banking malware and stalkerware use it to read SMS codes. Fills sms_receiver.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "sms_receivers",
+      "block": {
+        "start": "^      android\\.provider\\.Telephony\\.SMS_RECEIVED:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
       "files": {
         "bugreport": "main",
         "androidqf": "dumpsys.txt"
@@ -288,7 +373,10 @@
       "lookups": {
         "device_admin": "device_admins",
         "accessibility_service": "accessibility_services",
-        "notification_listener": "notification_listeners"
+        "notification_listener": "notification_listeners",
+        "sms_receiver": "sms_receivers",
+        "call_receiver": "call_receivers",
+        "install_apps": "install_apps"
       },
       "emit": {
         "tag": "APP_INVENTORY",

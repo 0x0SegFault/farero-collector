@@ -21,6 +21,9 @@ data class AppInfo(
     val notificationListener: Boolean? = null,
     val inputMethod: Boolean = false,
     val permissions: List<String> = emptyList(),
+    val smsReceiver: Boolean? = null,
+    val callReceiver: Boolean? = null,
+    val installApps: Boolean? = null,
 )
 
 /** The device settings snapshot. */
@@ -84,6 +87,7 @@ object Inventory {
         accessibilityService = app.accessibilityService, deviceAdmin = app.deviceAdmin,
         notificationListener = app.notificationListener, inputMethod = app.inputMethod,
         permissions = app.permissions.ifEmpty { null },
+        smsReceiver = app.smsReceiver, callReceiver = app.callReceiver, installApps = app.installApps,
     )
 
     /** A posture event when the settings changed since [previous] (or on the first scan). */

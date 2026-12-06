@@ -58,6 +58,9 @@ object CaptureReport {
                 str(R.string.capture_power_admin).takeIf { a.deviceAdmin },
                 str(R.string.capture_power_a11y).takeIf { a.accessibility },
                 str(R.string.capture_power_notif).takeIf { a.notifications },
+                str(R.string.capture_power_sms).takeIf { a.smsReceiver },
+                str(R.string.capture_power_calls).takeIf { a.callReceiver },
+                str(R.string.capture_power_install).takeIf { a.installApps },
             ).joinToString(", ")
             line("• ${a.packageName}" + (if (a.flagged) "  [${str(R.string.capture_flagged)}]" else ""))
             line("  $powers · ${origin(a.fromStore, a.installer, s)}")

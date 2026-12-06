@@ -32,9 +32,11 @@ class CaptureReportTest {
     @Test fun summaryOrdersWhatToReadFirst() {
         val s = summary()
         assertEquals(3, s.apps)
-        assertEquals(listOf("medium", "medium", "low", "low", "low"), s.flags.map { it.level })
+        assertEquals(listOf("medium", "medium", "medium", "low", "low", "low", "low", "low"), s.flags.map { it.level })
         assertEquals("com.example.helper", s.powers.first().packageName)
         assertTrue(s.powers.first().flagged)
+        // Not from a store: the SMS, call and install powers are listed.
+        assertTrue(s.powers.first().smsReceiver && s.powers.first().callReceiver && s.powers.first().installApps)
         // Not from a store and in the background first.
         assertEquals(CaptureFindings.PrivateOp.MICROPHONE, s.opUses.first().op)
         assertTrue(s.opUses.first().background)

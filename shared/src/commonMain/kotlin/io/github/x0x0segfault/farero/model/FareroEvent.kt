@@ -86,6 +86,9 @@ data class FareroEvent(
     @SerialName("accessibility_service") val accessibilityService: Boolean? = null,
     @SerialName("device_admin") val deviceAdmin: Boolean? = null,
     @SerialName("notification_listener") val notificationListener: Boolean? = null,
+    @SerialName("sms_receiver") val smsReceiver: Boolean? = null,
+    @SerialName("call_receiver") val callReceiver: Boolean? = null,
+    @SerialName("install_apps") val installApps: Boolean? = null,
     @SerialName("input_method") val inputMethod: Boolean? = null,
     val permissions: List<String>? = null,
 
@@ -192,6 +195,9 @@ data class FareroEvent(
         "accessibility_service" -> accessibilityService?.toString()
         "device_admin" -> deviceAdmin?.toString()
         "notification_listener" -> notificationListener?.toString()
+        "sms_receiver" -> smsReceiver?.toString()
+        "call_receiver" -> callReceiver?.toString()
+        "install_apps" -> installApps?.toString()
         "input_method" -> inputMethod?.toString()
         "permissions" -> permissions?.joinToString(",")
         "network_type" -> networkType

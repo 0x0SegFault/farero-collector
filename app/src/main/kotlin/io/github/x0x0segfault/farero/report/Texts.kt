@@ -88,6 +88,9 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_title
             "farero_crash_system_server" -> R.string.rule_crash_system_title
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_title
+            "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_title
+            "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_title
+            "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_title
             "farero_posture_patch_outdated" -> R.string.rule_patch_old_title
             "farero_app_known_bad_apk" -> R.string.rule_known_apk_title
             "farero_app_feed_apk" -> R.string.rule_feed_apk_inventory_title
@@ -121,6 +124,9 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_advice
             "farero_crash_system_server" -> R.string.rule_crash_system_advice
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_advice
+            "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_advice
+            "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_advice
+            "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_advice
             "farero_posture_patch_outdated" -> R.string.rule_patch_old_advice
             "farero_app_known_bad_apk" -> R.string.rule_stalkerware_app_advice
             "farero_app_feed_apk" -> R.string.rule_feed_advice

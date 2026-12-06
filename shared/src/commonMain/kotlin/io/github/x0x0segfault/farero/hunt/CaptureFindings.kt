@@ -31,6 +31,10 @@ object CaptureFindings {
         val accessibility: Boolean,
         val notifications: Boolean,
         val flagged: Boolean,
+        /** The next three are listed only for apps not from a store: many store apps have them. */
+        val smsReceiver: Boolean = false,
+        val callReceiver: Boolean = false,
+        val installApps: Boolean = false,
     )
 
     /** One private-data app-op that a user app used. */
@@ -169,11 +173,14 @@ object CaptureFindings {
         fun fromStore(installer: String?) = installer != null && installer in Hunt.STORES
         val flaggedApps = flags.mapNotNull { it.packageName }.toSet()
         val powers = user
-            .filter { it.deviceAdmin == true || it.accessibilityService == true || it.notificationListener == true }
             .map {
-                AppPowers(it.packageName!!, it.installerPackage, fromStore(it.installerPackage), it.deviceAdmin == true,
-                    it.accessibilityService == true, it.notificationListener == true, it.packageName in flaggedApps)
+                val outside = !fromStore(it.installerPackage)
+                AppPowers(it.packageName!!, it.installerPackage, !outside, it.deviceAdmin == true,
+                    it.accessibilityService == true, it.notificationListener == true, it.packageName in flaggedApps,
+                    smsReceiver = outside && it.smsReceiver == true, callReceiver = outside && it.callReceiver == true,
+                    installApps = outside && it.installApps == true)
             }
+            .filter { it.deviceAdmin || it.accessibility || it.notifications || it.smsReceiver || it.callReceiver || it.installApps }
             .sortedWith(compareBy<AppPowers>({ !it.flagged }, { it.fromStore }, { it.packageName }))
         val ops = events
             .filter { it.tag == "APP_OP_USED" && it.systemApp == false && it.packageName != selfPackage }

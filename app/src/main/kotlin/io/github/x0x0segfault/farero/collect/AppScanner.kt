@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.collect
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -41,6 +42,8 @@ object AppScanner {
             .orEmpty().map { it.packageName }.toSet()
         val imes = context.getSystemService(InputMethodManager::class.java).enabledInputMethodList
             .map { it.packageName }.toSet()
+        val smsReceivers = receivers(pm, SMS_ACTIONS)
+        val callReceivers = receivers(pm, CALL_ACTIONS)
 
         return packages.map { p ->
             val app = p.applicationInfo
@@ -60,6 +63,9 @@ object AppScanner {
                 notificationListener = listeners?.let { p.packageName in it },
                 inputMethod = p.packageName in imes,
                 permissions = p.requestedPermissions.orEmpty().mapNotNull(Inventory::shortSensitive).distinct().sorted(),
+                smsReceiver = p.packageName in smsReceivers,
+                callReceiver = p.packageName in callReceivers,
+                installApps = p.requestedPermissions.orEmpty().contains(Manifest.permission.REQUEST_INSTALL_PACKAGES),
             )
         }
     }
@@ -90,6 +96,21 @@ object AppScanner {
         }
         return list.mapNotNull { it.activityInfo?.packageName }.toSet()
     }
+
+    private val SMS_ACTIONS = listOf("android.provider.Telephony.SMS_RECEIVED", "android.provider.Telephony.SMS_DELIVER")
+    private val CALL_ACTIONS = listOf("android.intent.action.PHONE_STATE", "android.intent.action.NEW_OUTGOING_CALL")
+
+    /** Packages with a manifest receiver for one of [actions] (the same table as dumpsys package). */
+    private fun receivers(pm: PackageManager, actions: List<String>): Set<String> = actions.flatMap { action ->
+        val intent = Intent(action)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                pm.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
+            } else {
+                @Suppress("DEPRECATION") pm.queryBroadcastReceivers(intent, PackageManager.MATCH_ALL)
+            }
+        }.getOrDefault(emptyList()).mapNotNull { it.activityInfo?.packageName }
+    }.toSet()
 
     private fun installer(pm: PackageManager, pkg: String): String? = runCatching {
         if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName

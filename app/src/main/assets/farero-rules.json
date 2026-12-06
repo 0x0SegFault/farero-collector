@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@263c605",
+  "source_ref": "farero-detect@7358101",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -153,6 +153,57 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "adb_enabled"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_install_apps",
+      "level": "low",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "install_apps"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_call_receiver",
+      "level": "low",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "call_receiver"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_sms_receiver",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "sms_receiver"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
       ]
     },
     {
