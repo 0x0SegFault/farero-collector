@@ -14,7 +14,25 @@ import kotlinx.datetime.TimeZone
 object CrashText {
     val NATIVE_TAGS = setOf("SYSTEM_TOMBSTONE", "data_app_native_crash", "system_app_native_crash", "system_server_native_crash")
     val JAVA_TAGS = setOf("data_app_crash", "system_app_crash", "system_server_crash", "system_server_watchdog")
-    val TAGS = NATIVE_TAGS + JAVA_TAGS
+    /** The kernel log kept from before a restart: a kernel crash if it shows a panic or an Oops. */
+    val KERNEL_TAGS = setOf("SYSTEM_LAST_KMSG")
+    val TAGS = NATIVE_TAGS + JAVA_TAGS + KERNEL_TAGS
+
+    private val KERNEL_CRASH = Regex("""(Kernel panic - not syncing: .*|Internal error: Oops.*|Unable to handle kernel .*|BUG: (?:KASAN|KFENCE): .*|kernel BUG at .*)$""")
+    private val KERNEL_MEMORY = Regex("""BUG: KASAN|BUG: KFENCE|use-after-free|slab-out-of-bounds|out-of-bounds|double-free""")
+
+    /** A kernel crash event from a last kernel log, or null when the log shows no crash. */
+    fun kernel(tag: String, time: String, text: String, deviceId: String, eventId: Long): FareroEvent? {
+        val lines = text.takeLast(MAX_CHARS * 4).lines()
+        val cause = lines.firstNotNullOfOrNull { KERNEL_CRASH.find(it)?.groupValues?.get(1) } ?: return null
+        return FareroEvent(
+            timestamp = time, eventId = eventId, tag = "SYSTEM_CRASH", category = "system", source = "dropbox",
+            deviceId = deviceId, crashTag = tag, processName = "kernel", systemProcess = true,
+            crashCause = cause.take(300), crashKilled = false, crashMte = false,
+            crashMemoryError = lines.any { KERNEL_MEMORY.containsMatchIn(it) },
+            crashNullDeref = lines.any { it.contains("Unable to handle kernel NULL pointer dereference") },
+        )
+    }
 
     /** Most crash records are a few KB. Read at most this much of one. */
     const val MAX_CHARS = 64 * 1024

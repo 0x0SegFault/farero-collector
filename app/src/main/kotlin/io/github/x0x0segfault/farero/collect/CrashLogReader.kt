@@ -46,6 +46,9 @@ object CrashLogReader {
         val dbm = context.getSystemService(DropBoxManager::class.java) ?: return emptyList()
         val parser = CaptureParser(context.assets.open("farero-parsers.json").bufferedReader().use { it.readText() })
         val zone = TimeZone.currentSystemDefault()
+        val vulns = runCatching { io.github.x0x0segfault.farero.hunt.CaptureReader.vulns(context) }.getOrNull()
+        val patch = android.os.Build.VERSION.SECURITY_PATCH
+        val release = android.os.Build.VERSION.RELEASE
         val since = store.getState(KEY_CURSOR)?.toLongOrNull() ?: 0L
         var newest = since
         var id = firstEventId
@@ -59,8 +62,14 @@ object CrashLogReader {
                 val e = dbm.getNextEntry(tag, cursor) ?: break
                 e.use {
                     cursor = it.timeMillis
-                    val text = it.getText(CrashText.MAX_CHARS).orEmpty()
-                    out += CrashText.event(parser, tag, Instant.ofEpochMilli(it.timeMillis).toString(), text, deviceId, id++, zone)
+                    val time = Instant.ofEpochMilli(it.timeMillis).toString()
+                    val e = if (tag in CrashText.KERNEL_TAGS) {
+                        // The panic is near the end of the kernel log: read more of it.
+                        CrashText.kernel(tag, time, it.getText(CrashText.MAX_CHARS * 4).orEmpty(), deviceId, id++)
+                    } else {
+                        CrashText.event(parser, tag, time, it.getText(CrashText.MAX_CHARS).orEmpty(), deviceId, id++, zone)
+                    }
+                    if (e != null) out += vulns?.enrichCrash(e, patch, release, vulns.vendorsOf(if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MANUFACTURER else null, null, android.os.Build.MANUFACTURER)) ?: e
                 }
             }
             newest = maxOf(newest, cursor)

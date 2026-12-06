@@ -37,6 +37,8 @@ class DeviceRulesAssetTest {
                 "farero_posture_patch_outdated", "farero_crash_tombstone_system",
                 "farero_crash_memory_attack_surface", "farero_crash_mte_fault", "farero_crash_memory_system", "farero_crash_burst",
                 "farero_app_adb_installed_accessibility", "farero_app_adb_installed_notification",
+                "farero_posture_exploited_fix_missing", "farero_crash_memory_missing_fix",
+                "farero_input_usb_keyboard", "farero_input_bluetooth_keyboard", "farero_bluetooth_connect_burst",
                 "farero_app_sideloaded_sms_receiver", "farero_app_sideloaded_call_receiver", "farero_app_sideloaded_install_apps",
                 "farero_removed_stalkerware", "farero_removed_feed_package", "farero_posture_boot_not_green", "farero_app_root_manager",
                 "farero_dns_feed_domain", "farero_connect_feed_ip", "farero_dns_feed_resolved_ip",

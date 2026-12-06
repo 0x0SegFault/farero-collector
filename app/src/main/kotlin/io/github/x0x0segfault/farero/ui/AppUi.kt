@@ -1103,6 +1103,7 @@ private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_048_576.0)
 @Composable
 private fun FeedsCard(vm: FareroViewModel, state: FareroUiState) {
     var editing by remember { mutableStateOf<FeedConfig?>(null) }
+    var presetsOpen by remember { mutableStateOf(false) }
     GlassPane {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.feeds_title), style = MaterialTheme.typography.titleMedium)
@@ -1130,6 +1131,9 @@ private fun FeedsCard(vm: FareroViewModel, state: FareroUiState) {
                 OutlinedButton(onClick = {
                     editing = FeedConfig(id = java.util.UUID.randomUUID().toString(), name = "", kind = FeedKind.MISP_API, url = "https://")
                 }) { Text(stringResource(R.string.feeds_add)) }
+                OutlinedButton(onClick = { presetsOpen = true }) { Text(stringResource(R.string.feeds_add_known)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.feeds.isNotEmpty()) {
                     TextButton(onClick = vm::updateFeeds) { Text(stringResource(R.string.feeds_update)) }
                 }
@@ -1137,6 +1141,34 @@ private fun FeedsCard(vm: FareroViewModel, state: FareroUiState) {
         }
     }
     editing?.let { f -> FeedDialog(f, onDismiss = { editing = null }, onSave = { vm.saveFeed(it); editing = null }) }
+    if (presetsOpen) PresetsDialog(state, onDismiss = { presetsOpen = false }, onAdd = { vm.saveFeed(it) })
+}
+
+/** Known feeds that Farero cannot ship: one tap adds one, and the phone downloads it from its author. */
+@Composable
+private fun PresetsDialog(state: FareroUiState, onDismiss: () -> Unit, onAdd: (FeedConfig) -> Unit) {
+    val context = LocalContext.current
+    val presets = remember { io.github.x0x0segfault.farero.intel.FeedPresets.load(context) }
+    val added = state.feeds.map { it.first.id }.toSet()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feeds_known_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.feeds_known_help), style = MaterialTheme.typography.bodySmall)
+                for (p in presets) {
+                    HorizontalDivider()
+                    Text(p.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(p.source, style = MaterialTheme.typography.bodySmall)
+                    val id = io.github.x0x0segfault.farero.intel.FeedPresets.feedId(p)
+                    TextButton(enabled = id !in added, onClick = { onAdd(io.github.x0x0segfault.farero.intel.FeedPresets.config(p)) }) {
+                        Text(stringResource(if (id in added) R.string.feeds_known_added else R.string.feeds_known_add))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.feeds_known_close)) } },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

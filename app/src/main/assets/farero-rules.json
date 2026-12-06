@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@082f065",
+  "source_ref": "farero-detect@aac9e00",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -153,6 +153,59 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "adb_enabled"
+      ]
+    },
+    {
+      "id": "farero_input_usb_keyboard",
+      "level": "low",
+      "tag": "INPUT_DEVICE",
+      "equals": {
+        "input_bus": "0x0003"
+      },
+      "true": [
+        "keyboard"
+      ]
+    },
+    {
+      "id": "farero_input_bluetooth_keyboard",
+      "level": "low",
+      "tag": "INPUT_DEVICE",
+      "equals": {
+        "input_bus": "0x0005"
+      },
+      "true": [
+        "keyboard"
+      ]
+    },
+    {
+      "id": "farero_bluetooth_connect_burst",
+      "level": "medium",
+      "tag": "BLUETOOTH_CONNECTION",
+      "equals": {
+        "outcome": "failure"
+      },
+      "correlation": {
+        "type": "event_count",
+        "group_by": "device_id",
+        "timespan_seconds": 300,
+        "gte": 5
+      }
+    },
+    {
+      "id": "farero_posture_exploited_fix_missing",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "exploited_fixes_missing"
+      ]
+    },
+    {
+      "id": "farero_crash_memory_missing_fix",
+      "level": "high",
+      "tag": "SYSTEM_CRASH",
+      "true": [
+        "crash_memory_error",
+        "crash_missing_fix"
       ]
     },
     {

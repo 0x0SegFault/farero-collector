@@ -76,7 +76,9 @@ object CaptureReader {
                 }
             }
         }
-        val events = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
+        val parsed = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
+        // Which exploited bugs the phone lacks the fix of, and crashes in those parts of Android.
+        val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed)
         // Never show "nothing found" for a file that held nothing to check.
         if (events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
@@ -89,6 +91,9 @@ object CaptureReader {
         }
         return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))
     }
+
+    fun vulns(context: Context): VulnContext =
+        VulnContext(context.assets.open("farero-vulns.json").bufferedReader().use { it.readText() })
 
     /** Longer lines are cut here: a crafted file with one huge line cannot fill the memory. */
     private const val MAX_LINE = 256 * 1024

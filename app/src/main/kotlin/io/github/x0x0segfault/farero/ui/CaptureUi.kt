@@ -319,6 +319,10 @@ private fun CrashRow(g: CaptureFindings.CrashGroup) {
         }
         val surface = if (CaptureFindings.attackSurface(c)) " · " + stringResource(R.string.crash_attack_surface) else ""
         Text("${g.what}$kind$surface", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+        g.last.crashMissingCves?.takeIf { g.last.crashMissingFix == true }?.let {
+            Text(stringResource(R.string.crash_missing_fix, it.joinToString(", ")), style = MaterialTheme.typography.bodySmall,
+                color = LocalSea.current.warn)
+        }
         CaptureReport.crashKindRes(g.kind)?.let {
             val serious = g.kind == CaptureFindings.CrashKind.MTE || g.kind == CaptureFindings.CrashKind.MEMORY_ERROR
             Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
@@ -354,6 +358,10 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (p?.securityPatchOutdated == true) MaterialTheme.colorScheme.error else Color.Unspecified,
                 )
+                p?.exploitedFixesMissingCount?.takeIf { it > 0 }?.let { n ->
+                    Text(stringResource(R.string.capture_exploited_missing, n, p.exploitedFixesMissingCves.orEmpty().joinToString(", ")),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
                 p?.buildDate?.let { Text(stringResource(R.string.capture_update, it.take(10)), style = MaterialTheme.typography.bodyMedium) }
                 p?.buildType?.takeIf { it != "user" }?.let {
                     Text(stringResource(R.string.capture_build_type, it), style = MaterialTheme.typography.bodyMedium,

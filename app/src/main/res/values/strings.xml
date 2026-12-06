@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Farero Collector</string>
     <string name="app_tagline">Forensic Android Rule Engine &amp; Remote Observability</string>
     <string name="device_admin_label">Farero Collector</string>
@@ -291,6 +291,12 @@
     <string name="feeds_status">Indicators: %1$d. Last update: %2$s UTC.</string>
     <string name="feeds_error">Last update failed: %1$s</string>
     <string name="feeds_add">Add a feed</string>
+    <string name="feeds_add_known">Add a known feed</string>
+    <string name="feeds_known_title">Known feeds</string>
+    <string name="feeds_known_help">Indicators from public investigations. Their authors give no licence that lets Farero include them, so the phone downloads them from the author when you add one, and once a day after that. Only the download request leaves the phone.</string>
+    <string name="feeds_known_add">Add</string>
+    <string name="feeds_known_added">Added</string>
+    <string name="feeds_known_close">Close</string>
     <string name="feeds_update">Update all now</string>
     <string name="feeds_edit">Edit</string>
     <string name="feeds_remove">Remove</string>
@@ -459,6 +465,16 @@
     <string name="rule_appop_background_advice">The app recorded while it was not on the screen. Call, voice assistant and recorder apps do this. If the owner does not use this app for that, look at when it was used.</string>
     <string name="rule_crash_system_title">Core Android service crashed</string>
     <string name="rule_crash_tombstone_title">A system process crashed</string>
+    <string name="rule_usb_keyboard_title">A USB keyboard is connected</string>
+    <string name="rule_usb_keyboard_advice">When the bug report was made, a keyboard was connected over USB. It can be a real keyboard or dock, or a cable or tool that pretends to be one and types commands in seconds. Did you connect a keyboard, hub or dock? If not, look at what is plugged in, and do not plug the phone into unknown chargers, cables or computers.</string>
+    <string name="rule_bt_keyboard_title">A Bluetooth keyboard is connected</string>
+    <string name="rule_bt_keyboard_advice" tools:ignore="TypographyDashes">When the bug report was made, a keyboard was connected over Bluetooth. A Bluetooth bug let a fake keyboard type on Android phones with no pairing (CVE-2023-45866, fixed in December 2023). Did you pair a keyboard? If not, turn Bluetooth off, remove unknown paired devices, and update the phone.</string>
+    <string name="rule_bt_burst_title">Many failed Bluetooth connections</string>
+    <string name="rule_bt_burst_advice">A device tried five times or more in five minutes to connect over Bluetooth, and failed. Bluetooth attacks often need many tries. Headphones or a car with a bad pairing do this too. If it was not one of your devices, turn Bluetooth off when you do not use it, and update the phone.</string>
+    <string name="rule_exploited_missing_title">The phone lacks fixes for bugs that attackers use</string>
+    <string name="rule_exploited_missing_advice">The security patch of this phone is older than the fix of at least one Android bug that is exploited in the wild (CISA list of exploited bugs, matched with the Android security bulletins). Spyware vendors and forensic tools use such bugs. Install the system update. If the phone gets no more updates, plan to replace it, most of all if you are at risk.</string>
+    <string name="rule_crash_missing_fix_title">Memory error where this phone has an unfixed exploited bug</string>
+    <string name="rule_crash_missing_fix_advice">A process crashed with a memory error, in a part of Android that has a bug exploited in the wild, and this phone lacks the fix. A crash cannot prove which bug it was, but of all crashes this one is the most likely to be a failed attack. Keep the bug report, note what arrived at that time (a message, a file, a call, a Bluetooth or USB contact), update the phone, and ask a digital-security helpline to look at it.</string>
     <string name="rule_crash_memory_surface_title">Memory error in a process that reads data from outside</string>
     <string name="rule_crash_memory_surface_advice">A process that reads messages, media, Bluetooth, NFC or radio data crashed with a memory error. Zero-click and one-click exploits target these processes, and a failed try often leaves this crash. A bug can too, but it is rare. Note the date: did a strange message, call, file or link arrive then? Keep the bug report, update the phone, and ask a digital-security helpline to look at it.</string>
     <string name="rule_crash_mte_title">Memory tagging stopped a memory error</string>
@@ -579,6 +595,8 @@
     <string name="capture_background">in background</string>
     <string name="capture_last_use">last use %1$s</string>
     <string name="capture_patch">Security patch: %1$s</string>
+    <string name="capture_exploited_missing">Missing fixes of exploited bugs: %1$d (%2$s)</string>
+    <string name="crash_missing_fix">This phone lacks the fix of an exploited bug in this part of Android: %1$s. A match, not a proof.</string>
     <string name="capture_patch_old">Security patch: %1$s, more than 6 months old</string>
     <string name="capture_update">Last system update: %1$s</string>
     <string name="capture_backup">Last backup by Android: %1$s</string>

@@ -3,6 +3,25 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.8 (experimental)
+
+- **Exploited bugs you are not patched for.** Farero knows the Android bugs that are
+  exploited in the wild (CISA list) and the patch level that fixes each one (Android
+  security bulletins). Live and in Hunt it says how many your phone lacks, with the CVE ids.
+  A bug in one chip vendor's code counts only on a phone with that vendor.
+- **Crash in context.** A memory-error crash in a part of Android with such an unfixed bug
+  (media, images, framework, kernel...) raises a high flag. It says the crash matches; a
+  crash cannot prove which bug it was.
+- **Kernel crashes.** Hunt reads the kernel log kept from before the last restart, and the
+  live crash reader reads the same from DropBox: a kernel panic or a KASAN memory error is
+  now a crash too.
+- **USB and Bluetooth.** Hunt lists keyboards connected over USB or Bluetooth (a fake
+  keyboard can type commands). Live, on Android 15 and later, Farero records Bluetooth
+  connections and NFC on or off, and flags many failed Bluetooth connections in a short time.
+- **Known feeds.** One tap adds an Amnesty indicator file (Pegasus, NoviSpy and others).
+  Farero cannot include these files; the phone downloads them from Amnesty.
+- 51 rules now.
+
 ## 0.2.7 (experimental)
 
 - **Crash triage.** For each crash, Farero shows what it most likely is: a memory error (this

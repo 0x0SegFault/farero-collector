@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import io.github.x0x0segfault.farero.hunt.CaptureReader
 import io.github.x0x0segfault.farero.inventory.AppInfo
 import io.github.x0x0segfault.farero.inventory.Inventory
 import io.github.x0x0segfault.farero.inventory.Posture
@@ -85,7 +86,14 @@ object AppScanner {
             userCaCount = caCount,
             autoTime = Settings.Global.getInt(cr, Settings.Global.AUTO_TIME, 1) == 1,
             lockSecure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure,
-        )
+        ).let { p ->
+            val miss = runCatching {
+                val v = CaptureReader.vulns(context)
+                v.missing(p.securityPatch, Build.VERSION.RELEASE, v.vendorsOf(if (Build.VERSION.SDK_INT >= 31) Build.SOC_MANUFACTURER else null, null, Build.MANUFACTURER))
+            }.getOrDefault(emptyList())
+            p.copy(androidRelease = Build.VERSION.RELEASE, exploitedMissing = miss.map { it.cve }.takeLast(10),
+                exploitedMissingCount = miss.size)
+        }
     }
 
     private fun launcherPackages(pm: PackageManager): Set<String> {

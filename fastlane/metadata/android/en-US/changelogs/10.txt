@@ -1,0 +1,4 @@
+- Exploited bugs: how many fixes your phone lacks, with the CVE ids.
+- A memory-error crash where your phone lacks an exploited fix gets a high flag.
+- Kernel crashes, USB and Bluetooth keyboards, failed Bluetooth connection bursts.
+- One tap to add Amnesty indicator files, downloaded from Amnesty.

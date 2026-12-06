@@ -29,3 +29,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+farero-vulns.json: Android bugs exploited in the wild, with the patch level that fixes them.
+- Android Security Bulletins, in OSV format (osv.dev). Android Open Source Project, CC BY 4.0.
+  Changed: only the bugs in the CISA list are kept.
+- CISA Known Exploited Vulnerabilities catalogue. CC0 1.0.
+
+Known feeds (Settings > Threat-intel feeds > Add a known feed) are not part of Farero. When
+you add one, the phone downloads it from its author (for example AmnestyTech/investigations).

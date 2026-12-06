@@ -24,7 +24,8 @@ object SecurityLogMapper {
     private val RFC3339 = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
         .withZone(ZoneOffset.UTC)
 
-    @SuppressLint("InlinedApi") // Android 14 constants; the tags only arrive on Android 14+
+    // SwitchIntDef: the Android 15 tags are plain numbers here (see the end of this file).
+    @SuppressLint("InlinedApi", "SwitchIntDef") // Android 14 constants; the tags only arrive on Android 14+
     fun map(e: SecurityEvent, deviceId: String, version: String): FareroEvent? {
         val ts = RFC3339.format(Instant.ofEpochSecond(0).plusNanos(e.timeNanos))
         val level = if (Build.VERSION.SDK_INT >= 34) when (e.logLevel) {
@@ -88,6 +89,19 @@ object SecurityLogMapper {
             SecurityLog.TAG_KEYGUARD_DISMISSED -> base("KEYGUARD_DISMISSED", "auth")
             SecurityLog.TAG_KEYGUARD_SECURED -> base("KEYGUARD_SECURED", "auth")
 
+            // Android 15+: Bluetooth connections and NFC on or off.
+            TAG_BLUETOOTH_CONNECTION -> base("BLUETOOTH_CONNECTION", "network").copy(
+                address = d?.getOrNull(0) as? String,
+                outcome = (d?.getOrNull(1) as? Int)?.let { if (it == 1) "success" else "failure" },
+                reason = d?.getOrNull(2) as? String,
+            )
+            TAG_BLUETOOTH_DISCONNECTION -> base("BLUETOOTH_DISCONNECTION", "network").copy(
+                address = d?.getOrNull(0) as? String,
+                reason = d?.getOrNull(1) as? String,
+            )
+            TAG_NFC_ENABLED -> base("NFC_ENABLED", "network")
+            TAG_NFC_DISABLED -> base("NFC_DISABLED", "network")
+
             SecurityLog.TAG_MEDIA_MOUNT,
             SecurityLog.TAG_MEDIA_UNMOUNT -> base(tagName(e.tag), "media").copy(
                 mountPoint = d?.getOrNull(0) as? String,
@@ -146,4 +160,10 @@ object SecurityLogMapper {
         SecurityLog.TAG_MEDIA_UNMOUNT -> "MEDIA_UNMOUNT"
         else -> "UNKNOWN"
     }
+
+/** SecurityLog tags of Android 15 (API 35); the values are fixed in the platform. */
+private const val TAG_BLUETOOTH_CONNECTION = 210039
+private const val TAG_BLUETOOTH_DISCONNECTION = 210040
+private const val TAG_NFC_ENABLED = 210045
+private const val TAG_NFC_DISABLED = 210046
 }

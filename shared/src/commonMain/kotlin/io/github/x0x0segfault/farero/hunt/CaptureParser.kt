@@ -232,6 +232,8 @@ class CaptureParser(parsersJson: String) {
             p.str("max_lines")?.toIntOrNull()?.let { lines = lines.take(it) }
             fieldValue(lines, spec)?.let { row[name] = it }
         }
+        // require: emit only when this field was found (for example a kernel panic line).
+        p.str("require")?.let { if (it !in row) return emptyList() }
         return if (row.isEmpty()) emptyList() else listOf(row)
     }
 

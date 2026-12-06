@@ -32,7 +32,8 @@ class CaptureReportTest {
     @Test fun summaryOrdersWhatToReadFirst() {
         val s = summary()
         assertEquals(3, s.apps)
-        assertEquals(listOf("high", "medium", "medium", "medium", "low", "low", "low", "low", "low"), s.flags.map { it.level })
+        // The kernel crash (KASAN, memory error in a system process) and the USB keyboard add a medium and a low.
+        assertEquals(listOf("high", "medium", "medium", "medium", "medium", "low", "low", "low", "low", "low", "low"), s.flags.map { it.level })
         // Installed with adb (com.android.shell) and reads the screen.
         assertEquals("farero_app_adb_installed_accessibility", s.flags.first().ruleId)
         assertEquals("com.example.helper", s.powers.first().packageName)
@@ -42,7 +43,7 @@ class CaptureReportTest {
         // Not from a store and in the background first.
         assertEquals(CaptureFindings.PrivateOp.MICROPHONE, s.opUses.first().op)
         assertTrue(s.opUses.first().background)
-        assertEquals(listOf("system_server_native_crash", "SYSTEM_TOMBSTONE"), s.crashes.map { it.crashTag })
+        assertEquals(listOf("system_server_native_crash", "SYSTEM_TOMBSTONE", "last_kmsg"), s.crashes.map { it.crashTag })
         assertEquals(listOf("com.example.oldspy"), s.removed)
         assertEquals(listOf("com.example.helper", "com.example.notes"), s.battery.map { it.packageName })
         assertEquals("12.5", CaptureFindings.mah(s.battery.first().powerMah))

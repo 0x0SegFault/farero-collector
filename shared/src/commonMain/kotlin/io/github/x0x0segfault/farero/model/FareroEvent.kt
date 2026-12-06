@@ -126,6 +126,21 @@ data class FareroEvent(
     @SerialName("crash_abort") val crashAbort: String? = null,
     @SerialName("crash_frame") val crashFrame: String? = null,
     @SerialName("crash_memory_error") val crashMemoryError: Boolean? = null,
+    @SerialName("crash_missing_fix") val crashMissingFix: Boolean? = null,
+    @SerialName("crash_missing_cves") val crashMissingCves: List<String>? = null,
+    @SerialName("android_release") val androidRelease: String? = null,
+    @SerialName("soc_manufacturer") val socManufacturer: String? = null,
+    @SerialName("gpu_driver") val gpuDriver: String? = null,
+    @SerialName("manufacturer") val manufacturer: String? = null,
+    // input devices (bug report): INPUT_DEVICE
+    @SerialName("input_name") val inputName: String? = null,
+    @SerialName("input_bus") val inputBus: String? = null,
+    @SerialName("input_vendor") val inputVendor: String? = null,
+    @SerialName("input_product") val inputProduct: String? = null,
+    @SerialName("keyboard") val keyboard: Boolean? = null,
+    @SerialName("exploited_fixes_missing") val exploitedFixesMissing: Boolean? = null,
+    @SerialName("exploited_fixes_missing_count") val exploitedFixesMissingCount: Int? = null,
+    @SerialName("exploited_fixes_missing_cves") val exploitedFixesMissingCves: List<String>? = null,
     @SerialName("crash_mte") val crashMte: Boolean? = null,
     @SerialName("crash_killed") val crashKilled: Boolean? = null,
     @SerialName("crash_null_deref") val crashNullDeref: Boolean? = null,
@@ -235,6 +250,20 @@ data class FareroEvent(
         "crash_abort" -> crashAbort
         "crash_frame" -> crashFrame
         "crash_memory_error" -> crashMemoryError?.toString()
+        "crash_missing_fix" -> crashMissingFix?.toString()
+        "crash_missing_cves" -> crashMissingCves?.joinToString(",")
+        "android_release" -> androidRelease
+        "soc_manufacturer" -> socManufacturer
+        "gpu_driver" -> gpuDriver
+        "manufacturer" -> manufacturer
+        "input_name" -> inputName
+        "input_bus" -> inputBus
+        "input_vendor" -> inputVendor
+        "input_product" -> inputProduct
+        "keyboard" -> keyboard?.toString()
+        "exploited_fixes_missing" -> exploitedFixesMissing?.toString()
+        "exploited_fixes_missing_count" -> exploitedFixesMissingCount?.toString()
+        "exploited_fixes_missing_cves" -> exploitedFixesMissingCves?.joinToString(",")
         "crash_mte" -> crashMte?.toString()
         "crash_killed" -> crashKilled?.toString()
         "crash_null_deref" -> crashNullDeref?.toString()

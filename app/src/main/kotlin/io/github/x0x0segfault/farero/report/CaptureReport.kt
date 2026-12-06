@@ -97,6 +97,7 @@ object CaptureReport {
             val surface = if (CaptureFindings.attackSurface(c)) " · " + str(R.string.crash_attack_surface) else ""
             line("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind$surface")
             crashKindRes(CaptureFindings.crashKind(c))?.let { line("  " + str(it)) }
+            c.crashMissingCves?.takeIf { c.crashMissingFix == true }?.let { line("  " + str(R.string.crash_missing_fix, it.joinToString(", "))) }
             CaptureFindings.crashHow(c)?.let { line("  $it") }
         }
 
@@ -105,6 +106,9 @@ object CaptureReport {
         fun onOff(b: Boolean?) = when (b) { true -> str(R.string.capture_on); false -> str(R.string.capture_off); null -> str(R.string.capture_unknown) }
         val patch = p?.securityPatch ?: str(R.string.capture_unknown)
         line(if (p?.securityPatchOutdated == true) str(R.string.capture_patch_old, patch) else str(R.string.capture_patch, patch))
+        p?.exploitedFixesMissingCount?.takeIf { it > 0 }?.let {
+            line(str(R.string.capture_exploited_missing, it, p.exploitedFixesMissingCves.orEmpty().joinToString(", ")))
+        }
         p?.buildDate?.let { line(str(R.string.capture_update, it.take(10))) }
         p?.buildType?.takeIf { it != "user" }?.let { line(str(R.string.capture_build_type, it)) }
         line(p?.lastBackup?.let { str(R.string.capture_backup, time(it)) } ?: str(R.string.capture_backup_none))

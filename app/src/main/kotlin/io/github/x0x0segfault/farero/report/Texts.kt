@@ -88,6 +88,11 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_title
             "farero_crash_system_server" -> R.string.rule_crash_system_title
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_title
+            "farero_input_usb_keyboard" -> R.string.rule_usb_keyboard_title
+            "farero_input_bluetooth_keyboard" -> R.string.rule_bt_keyboard_title
+            "farero_bluetooth_connect_burst" -> R.string.rule_bt_burst_title
+            "farero_posture_exploited_fix_missing" -> R.string.rule_exploited_missing_title
+            "farero_crash_memory_missing_fix" -> R.string.rule_crash_missing_fix_title
             "farero_crash_memory_attack_surface" -> R.string.rule_crash_memory_surface_title
             "farero_crash_mte_fault" -> R.string.rule_crash_mte_title
             "farero_crash_memory_system" -> R.string.rule_crash_memory_system_title
@@ -134,6 +139,11 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_advice
             "farero_crash_system_server" -> R.string.rule_crash_system_advice
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_advice
+            "farero_input_usb_keyboard" -> R.string.rule_usb_keyboard_advice
+            "farero_input_bluetooth_keyboard" -> R.string.rule_bt_keyboard_advice
+            "farero_bluetooth_connect_burst" -> R.string.rule_bt_burst_advice
+            "farero_posture_exploited_fix_missing" -> R.string.rule_exploited_missing_advice
+            "farero_crash_memory_missing_fix" -> R.string.rule_crash_missing_fix_advice
             "farero_crash_memory_attack_surface" -> R.string.rule_crash_memory_surface_advice
             "farero_crash_mte_fault" -> R.string.rule_crash_mte_advice
             "farero_crash_memory_system" -> R.string.rule_crash_memory_system_advice

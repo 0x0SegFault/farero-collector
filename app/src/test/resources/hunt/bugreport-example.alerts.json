@@ -27,10 +27,28 @@
     "timestamp": "2026-01-02T00:22:00Z"
   },
   {
+    "rule_id": "farero_input_usb_keyboard",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 8,
+    "matched_tag": "INPUT_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_crash_memory_system",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 9,
+    "matched_tag": "SYSTEM_CRASH",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
     "rule_id": "farero_app_sideloaded_admin",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 7,
+    "matched_event_id": 10,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -39,7 +57,7 @@
     "rule_id": "farero_app_adb_installed_accessibility",
     "rule_level": "high",
     "rule_detail": null,
-    "matched_event_id": 7,
+    "matched_event_id": 10,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -48,7 +66,7 @@
     "rule_id": "farero_app_sideloaded_install_apps",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 7,
+    "matched_event_id": 10,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -57,7 +75,7 @@
     "rule_id": "farero_app_sideloaded_call_receiver",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 7,
+    "matched_event_id": 10,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -66,7 +84,7 @@
     "rule_id": "farero_app_sideloaded_sms_receiver",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 7,
+    "matched_event_id": 10,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -75,7 +93,7 @@
     "rule_id": "farero_posture_adb_enabled",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 13,
     "matched_tag": "DEVICE_POSTURE",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"
@@ -84,7 +102,7 @@
     "rule_id": "farero_crash_tombstone_system",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 12,
+    "matched_event_id": 15,
     "matched_tag": "SYSTEM_CRASH",
     "package_name": null,
     "timestamp": "2026-01-01T21:15:30Z"

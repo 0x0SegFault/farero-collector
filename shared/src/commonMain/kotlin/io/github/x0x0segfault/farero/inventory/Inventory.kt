@@ -37,6 +37,10 @@ data class Posture(
     val userCaCount: Int?,
     val autoTime: Boolean,
     val lockSecure: Boolean,
+    val androidRelease: String? = null,
+    /** Exploited Android bugs this patch level lacks the fix of (farero-vulns.json). */
+    val exploitedMissing: List<String> = emptyList(),
+    val exploitedMissingCount: Int = 0,
 )
 
 /**
@@ -102,6 +106,10 @@ object Inventory {
             adbEnabled = current.adbEnabled, developerOptions = current.developerOptions,
             securityPatch = current.securityPatch, userCaCount = current.userCaCount,
             autoTime = current.autoTime, lockSecure = current.lockSecure,
+            androidRelease = current.androidRelease,
+            exploitedFixesMissing = current.exploitedMissingCount > 0,
+            exploitedFixesMissingCount = current.exploitedMissingCount,
+            exploitedFixesMissingCves = current.exploitedMissing.ifEmpty { null },
         )
     }
 
