@@ -250,6 +250,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 CaptureState(result = CaptureReader.read(ctx, uri))
             } catch (_: CaptureReader.NotACapture) {
                 CaptureState(error = R.string.capture_error)
+            } catch (_: CaptureReader.NoAppList) {
+                CaptureState(error = R.string.capture_error_pick_zip)
             } catch (e: Exception) {
                 android.util.Log.w("FareroCapture", "cannot read the capture", e)
                 CaptureState(error = R.string.capture_error_read)

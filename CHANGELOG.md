@@ -3,6 +3,13 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.3 (experimental)
+
+- **Hunt:** says which file to pick: the bug report ZIP, not the .txt files or the
+  screenshot that Android saves next to it. A file with no app list now gives a clear error,
+  never an empty "nothing found".
+- **Hunt:** says that Android saves a screenshot with each bug report, so you can delete it.
+
 ## 0.2.2 (experimental)
 
 - **Hunt result and report: "What was checked".** The rules by type and how many can apply

@@ -1,0 +1,2 @@
+- Hunt says which file to pick: the bug report ZIP, not the .txt files or the screenshot next to it.
+- A file with no app list now gives a clear error, never an empty result.

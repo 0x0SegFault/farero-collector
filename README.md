@@ -78,7 +78,7 @@ Events and alerts go to your SIEM, or stay on the phone.
 4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.2.2.apk
+   adb install farero-collector-0.2.3.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
    ```
@@ -104,12 +104,14 @@ screens:
 1. Install Farero and open **Hunt → Check a bug report**.
 2. **Open About phone** and tap Build number 7 times. Come back: the step shows ✓.
 3. **Open Developer options** → **Take bug report** → **Full report**. Full report has all
-   that Farero reads. Interactive report also works, but asks more and can add a screenshot.
+   that Farero reads. Interactive report also works, but asks more.
 4. After 1 to 5 minutes, the notice says the report is ready: tap it → **Share** → **Farero**.
-   Or tap **Pick a bug report file**.
+   Or tap **Pick the bug report ZIP file**. Android saves several files: pick the `.zip`
+   (the biggest, 10 to 50 MB), not the `.txt` files or the screenshot.
    If Farero is device owner, one button does all this: **Make a bug report now**.
 5. Read the result in **Hunt**. Share the report, or export the events for an analyst.
-6. Turn Developer options off, and delete the bug report.
+6. Turn Developer options off, and delete the bug report and its screenshot (Android takes
+   one of your screen with each report).
 
 On a computer, with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report-or-an-androidqf-archive):
 
@@ -227,8 +229,8 @@ and turn on **Include prereleases** (0.x versions are pre-releases):
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.2.2.apk.sha256
-apksigner verify --print-certs farero-collector-0.2.2.apk
+sha256sum -c farero-collector-0.2.3.apk.sha256
+apksigner verify --print-certs farero-collector-0.2.3.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:

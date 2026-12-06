@@ -28,6 +28,9 @@ object CaptureReader {
 
     class NotACapture : Exception("not a bug report or an AndroidQF archive")
 
+    /** A file next to the bug report (the short .txt summary): it has no app list. */
+    class NoAppList : Exception("no app list: pick the .zip bug report")
+
     /** A bug report text is about 50 to 300 MB. Stop reading after this many characters. */
     private const val MAX_CHARS = 1_500_000_000L
 
@@ -72,6 +75,8 @@ object CaptureReader {
             }
         }
         val events = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
+        // Never show "nothing found" for a file that held nothing to check.
+        if (events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
         val checked = CaptureFindings.checked(Rules.load(context).rules, Rules.iocs(context), feeds, events)
         val matcher = Rules.matcher(context)
