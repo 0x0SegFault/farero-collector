@@ -178,7 +178,6 @@ you remove anything.
 | **farero-collector** (this one) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
 | [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines for Splunk and Elastic, the indicator pack and feed importers. The app's rules are exported from here. |
 | [farero-intel](https://github.com/0x0SegFault/farero-intel) | Static analysis of malicious APKs, to turn them into indicators (design stage) |
-| [farero-atomics](https://github.com/0x0SegFault/farero-atomics) | Tests of the rules with real actions on a test phone, like Atomic Red Team (plan) |
 | [farero.org](https://farero.org) | The website: how it works, a story of one phone over one week, the status |
 
 The repositories share data models, not code: the event model and the indicator pack are
