@@ -105,8 +105,6 @@ flowchart LR
   a live alarm.
 - No app can see an exploit in memory or in the kernel. Farero sees the traces around it.
   A clean report does not prove a clean phone.
-- It is **telemetry and light detection, not a full EDR**. Android gives an agent little
-  room to respond.
 
 ## Privacy
 
