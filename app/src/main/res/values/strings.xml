@@ -16,7 +16,6 @@
 
     <!-- Enrollment -->
     <string name="enrollment_title">Device owner</string>
-    <string name="enrollment_yes">This app is device owner. It can read the security log.</string>
     <string name="enrollment_no">This app is not device owner yet. It cannot read the security log.</string>
     <string name="enrollment_hint">On a device with no accounts, run once:\nadb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver</string>
 
@@ -275,7 +274,6 @@
     <string name="hunt_installer">Installed by: %1$s</string>
     <string name="hunt_domains_title">Domains contacted</string>
     <string name="hunt_domains_none">No network log yet. It needs Device Owner and the network log switch in Settings.</string>
-    <string name="hunt_domain_new">new in the last 24 hours</string>
     <plurals name="hunt_domain_count">
         <item quantity="one">%1$d lookup</item>
         <item quantity="other">%1$d lookups</item>
@@ -355,4 +353,19 @@
         <item quantity="one">%1$d rule fired</item>
         <item quantity="other">%1$d rules fired</item>
     </plurals>
+    <!-- Home and the badge light -->
+    <string name="home_title_watching">On watch</string>
+    <string name="home_title_off">Not on watch</string>
+    <string name="home_title_flag">Needs a look</string>
+    <string name="beacon_watching">The light turns: Farero keeps watch.</string>
+    <string name="beacon_off">The light is off: Farero cannot read the logs.</string>
+    <string name="beacon_flag">The light is red: a flag needs a look.</string>
+    <string name="pill_security_log">Security log</string>
+    <string name="pill_network_log">Network log</string>
+    <string name="pill_app_scan">App scan</string>
+    <string name="pill_siem">Server</string>
+    <string name="hunt_tile_apps">Apps to check</string>
+    <string name="hunt_tile_new">New domains</string>
+    <string name="hunt_tile_known">Known bad</string>
+    <string name="hunt_domain_new_tag">New</string>
 </resources>

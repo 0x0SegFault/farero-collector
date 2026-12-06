@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Platform Material theme, no non-free dependency. Compose draws the real UI. -->
-    <style name="Theme.Farero" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Platform Material theme, no non-free dependency. Compose draws the real UI.
+         The window colour matches the sea, so the first frame does not flash white. -->
+    <style name="Theme.Farero" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sea_sky</item>
+    </style>
 </resources>

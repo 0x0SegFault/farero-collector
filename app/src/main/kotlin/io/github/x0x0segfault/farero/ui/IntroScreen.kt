@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,10 +62,10 @@ fun IntroScreen(onDone: () -> Unit, replay: Boolean = false) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     val primary = MaterialTheme.colorScheme.primary
     val warn = MaterialTheme.colorScheme.tertiary
+    SeaBox {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .padding(20.dp),
     ) {
@@ -83,7 +81,7 @@ fun IntroScreen(onDone: () -> Unit, replay: Boolean = false) {
         ) {
             when (page) {
                 0 -> {
-                    Image(painterResource(R.drawable.ic_farero_logo), null, Modifier.size(112.dp))
+                    KeeperBadge(Modifier.size(176.dp), ringText = stringResource(R.string.app_tagline).uppercase())
                     Title(R.string.intro_what_title)
                     Text(
                         stringResource(R.string.app_tagline), style = MaterialTheme.typography.titleSmall,
@@ -149,6 +147,7 @@ fun IntroScreen(onDone: () -> Unit, replay: Boolean = false) {
                 )
             }
         }
+    }
     }
 }
 

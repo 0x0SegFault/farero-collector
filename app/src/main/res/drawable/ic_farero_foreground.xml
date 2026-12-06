@@ -1,48 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon foreground: a lighthouse casting a beam. Content sits in the central
-     safe zone of the 108x108 canvas. -->
+<!-- Adaptive icon foreground: the Keeper's Log badge. A lighthouse in a brass ring, its
+     beam to the right, the sea at its foot. Scaled to 0.7 so the ring stays inside the
+     72 dp circle that every launcher mask shows. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Light beams -->
-    <path android:pathData="M54,35 L22,22 L22,48 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="54" android:startY="35" android:endX="22" android:endY="35">
-                <item android:offset="0" android:color="#F2FFD66B" />
-                <item android:offset="1" android:color="#00FFD66B" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M54,35 L86,22 L86,48 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="54" android:startY="35" android:endX="86" android:endY="35">
-                <item android:offset="0" android:color="#F2FFD66B" />
-                <item android:offset="1" android:color="#00FFD66B" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Base / rocks -->
-    <path android:fillColor="#5B6670" android:pathData="M42,80 h24 v6 h-24 z" />
-
-    <!-- Tower (tapered) -->
-    <path android:fillColor="#F5F5F0" android:pathData="M48,80 L51,41 L57,41 L60,80 Z" />
-
-    <!-- Red bands -->
-    <path android:fillColor="#D7263D" android:pathData="M49.9,54 L58.1,54 L58.35,60 L49.65,60 Z" />
-    <path android:fillColor="#D7263D" android:pathData="M49.2,67 L58.8,67 L59.0,73 L49.0,73 Z" />
-
-    <!-- Gallery deck -->
-    <path android:fillColor="#5B6670" android:pathData="M48.5,41 h11 v2.5 h-11 z" />
-
-    <!-- Lantern room -->
-    <path android:fillColor="#2B3A4A" android:pathData="M50,31 h8 v10 h-8 z" />
-    <!-- Light -->
-    <path android:fillColor="#FFC24B" android:pathData="M54,36 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
-    <!-- Roof -->
-    <path android:fillColor="#D7263D" android:pathData="M48.5,31 L54,24 L59.5,31 Z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+        <group>
+            <clip-path android:pathData="M10,54a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z" />
+            <path android:fillColor="#24344A" android:pathData="M10,54a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z" />
+            <path android:pathData="M54,42L98,32L98,52Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="54" android:startY="42" android:endX="98" android:endY="42">
+                        <item android:offset="0" android:color="#F2F7E7BE" />
+                        <item android:offset="1" android:color="#00C9A15A" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:fillColor="#F3EADB" android:pathData="M47,80L61,80L58,47L50,47Z" />
+            <path android:fillColor="#A8382C" android:pathData="M48.5,68L59.5,68L59,61L49,61Z" />
+            <path android:fillColor="#A8382C" android:pathData="M49.3,57L58.7,57L58.4,52L49.6,52Z" />
+            <path android:fillColor="#C9A15A" android:pathData="M49,38h10v9h-10z" />
+            <path android:fillColor="#F7E7BE" android:pathData="M51.4,42a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0z" />
+            <path android:fillColor="#F3EADB" android:pathData="M47,38L61,38L54,31Z" />
+            <path android:strokeColor="#C9A15A" android:strokeWidth="1.2"
+                android:pathData="M10,84q4,-2.6 8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0" />
+            <path android:strokeColor="#99C9A15A" android:strokeWidth="1.2"
+                android:pathData="M10,90q4,-2.6 8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0" />
+        </group>
+        <path android:strokeColor="#C9A15A" android:strokeWidth="1.8"
+            android:pathData="M10,54a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z" />
+    </group>
 </vector>

@@ -12,7 +12,9 @@ and farero-intel (APK → IOC analysis).
 farero-collector is a **Device Owner** Android app. It turns `DevicePolicyManager` security
 logging into the normalized [Farero event model](../farero-detect/schema/event-model.md), runs
 a small on-device rule subset for a fast "this looks weird" flag, and forwards events to a
-SIEM the user configures. Without a SIEM, it alerts on the phone and writes a plain report
+SIEM the user configures. Farero does both: it ships the raw log, and on top of it its own
+low-signal and IOC detections, as `FARERO_ALERT` events the SIEM can alert on directly.
+Without a SIEM, it alerts on the phone and writes a plain report
 (for example after a trip or a border check) that a person can send to a helpline.
 
 It is a **managed-device security tool, not a Play consumer app**. Kotlin, offline-capable,
@@ -75,6 +77,11 @@ Also done: intro tour, encrypted backup and restore, tests and CI.
 The app ships indicators from [Echap's stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators)
 (CC-BY 4.0), converted by farero-detect into `app/src/main/assets/farero-iocs.json`. The
 app shows this source in Settings, under threat-intel feeds.
+
+Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and
+[IBM Plex Sans and Plex Mono](https://github.com/IBM/plex), under the SIL Open Font License
+1.1 ([`docs/fonts/`](docs/fonts/)). The app ships static Latin subsets of them in
+`app/src/main/res/font/`.
 
 ## License
 

@@ -54,7 +54,7 @@ object Alerts {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         fun base() = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_farero_monochrome)
+            .setSmallIcon(R.drawable.ic_stat_farero)
             .setContentTitle(context.getString(R.string.alert_title))
             .setContentText(context.getString(R.string.alert_discreet_text))
             .setContentIntent(open)

@@ -1,6 +1,31 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,17 +39,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,10 +58,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import android.util.Base64
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,8 +80,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
@@ -98,46 +116,99 @@ fun AppRoot(vm: FareroViewModel) {
 @Composable
 private fun ConsentScreen(onAccept: () -> Unit) {
     val activity = LocalContext.current as? android.app.Activity
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        BrandHeader()
-        Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.consent_body), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onAccept, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.consent_accept))
-        }
-        // Declining collects nothing: the app simply closes.
-        OutlinedButton(onClick = { activity?.finish() }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.consent_decline))
+    SeaBox {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BrandHeader()
+            Spacer(Modifier.height(24.dp))
+            Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.headlineMedium)
+            GlassPane {
+                Text(stringResource(R.string.consent_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            Button(onClick = onAccept, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.consent_accept))
+            }
+            // Declining collects nothing: the app simply closes.
+            OutlinedButton(onClick = { activity?.finish() }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.consent_decline))
+            }
         }
     }
 }
 
-/** Lighthouse mark, app name and the FARERO acronym. */
+/** The badge, the name and the FARERO acronym. */
 @Composable
-fun BrandHeader() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Image(
-            painter = painterResource(R.drawable.ic_farero_logo),
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-        )
+fun BrandHeader(beacon: Beacon = Beacon.WATCHING) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        KeeperBadge(Modifier.size(56.dp), beacon)
         Column {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** Small mono label above a section, like a chart label. */
+@Composable
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier)
+}
+
+/** Top of each tab: the small badge with the name, then the screen title in large serif. */
+@Composable
+private fun ScreenHeader(title: String, beacon: Beacon, subtitle: String? = null, action: @Composable (() -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            KeeperBadge(Modifier.size(34.dp), beacon, description = stringResource(beaconLabel(beacon)))
+            Spacer(Modifier.width(10.dp))
+            Text("FARERO", style = MaterialTheme.typography.labelMedium, letterSpacing = 0.3.em, modifier = Modifier.weight(1f))
+            action?.invoke()
+        }
+        Spacer(Modifier.height(36.dp))
+        Text(title, style = MaterialTheme.typography.displaySmall)
+        subtitle?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun beaconLabel(b: Beacon) = when (b) {
+    Beacon.WATCHING -> R.string.beacon_watching
+    Beacon.OFF -> R.string.beacon_off
+    Beacon.FLAG -> R.string.beacon_flag
+}
+
+/** The light shows the state: off without device owner, red with a recent medium or high flag. */
+private fun beaconOf(state: FareroUiState): Beacon {
+    if (!state.isDeviceOwner) return Beacon.OFF
+    val weekAgo = System.currentTimeMillis() - 7 * DAY_SECONDS * 1000
+    val flagged = state.alerts.any { it.createdAt >= weekAgo && it.level in setOf("medium", "high", "critical") }
+    return if (flagged) Beacon.FLAG else Beacon.WATCHING
 }
 
 private enum class Tab { HOME, HUNT, SETTINGS }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** A tab: a scrolling list over the sea, clear of the status bar and the floating navigation. */
+@Composable
+private fun TabList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 20.dp, bottom = bottom + 112.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
 @Composable
 private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -148,55 +219,66 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
         vm.clearMessage()
         snackbar.showSnackbar(text)
     }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    val res = when (tab) {
-                        Tab.HOME -> R.string.app_name
-                        Tab.HUNT -> R.string.tab_hunt
-                        Tab.SETTINGS -> R.string.tab_settings
-                    }
-                    Text(stringResource(res))
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == Tab.HOME, onClick = { tab = Tab.HOME },
-                    icon = { Icon(Icons.Outlined.Home, null) },
-                    label = { Text(stringResource(R.string.tab_home)) },
-                )
-                NavigationBarItem(
-                    selected = tab == Tab.HUNT, onClick = { tab = Tab.HUNT },
-                    icon = { Icon(Icons.Outlined.Search, null) },
-                    label = { Text(stringResource(R.string.tab_hunt)) },
-                )
-                NavigationBarItem(
-                    selected = tab == Tab.SETTINGS, onClick = { tab = Tab.SETTINGS },
-                    icon = { Icon(Icons.Outlined.Settings, null) },
-                    label = { Text(stringResource(R.string.tab_settings)) },
-                )
+    SeaBox {
+        Crossfade(tab, label = "tab") { t ->
+            when (t) {
+                Tab.HOME -> HomeTab(vm, state)
+                Tab.HUNT -> HuntTab(vm, state)
+                Tab.SETTINGS -> SettingsTab(vm, state)
             }
-        },
-    ) { pad ->
-        when (tab) {
-            Tab.HOME -> HomeTab(vm, state, Modifier.padding(pad))
-            Tab.HUNT -> HuntTab(vm, Modifier.padding(pad))
-            Tab.SETTINGS -> SettingsTab(vm, state, Modifier.padding(pad))
+        }
+        // A soft fade under the floating navigation, so the list does not run into it.
+        val sea = LocalSea.current
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 110.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, sea.skyBottom.copy(alpha = 0.92f), sea.skyBottom))),
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SnackbarHost(snackbar)
+            GlassPane(shape = RoundedCornerShape(30.dp), padding = 5.dp) {
+                Row(Modifier.fillMaxWidth().selectableGroup()) {
+                    NavItem(Icons.Outlined.Home, R.string.tab_home, tab == Tab.HOME) { tab = Tab.HOME }
+                    NavItem(Icons.Outlined.Search, R.string.tab_hunt, tab == Tab.HUNT) { tab = Tab.HUNT }
+                    NavItem(Icons.Outlined.Settings, R.string.tab_settings, tab == Tab.SETTINGS) { tab = Tab.SETTINGS }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Modifier) {
-    LazyColumn(
-        modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(vertical = 12.dp),
+private fun RowScope.NavItem(icon: ImageVector, label: Int, selected: Boolean, onClick: () -> Unit) {
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val bg by animateColorAsState(
+        if (selected) LocalSea.current.beam.copy(alpha = 0.32f) else Color.Transparent, label = "nav",
+    )
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(25.dp))
+            .background(bg)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
+        Icon(icon, null, Modifier.size(22.dp), tint = color)
+        Spacer(Modifier.height(2.dp))
+        Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = color)
+    }
+}
+
+@Composable
+private fun SettingsTab(vm: FareroViewModel, state: FareroUiState) {
+    TabList {
+        item { ScreenHeader(stringResource(R.string.tab_settings), beaconOf(state)) }
         item { SinkCard(vm, state) }
         item { SourcesCard(vm, state) }
         item { FeedsCard(vm, state) }
@@ -208,89 +290,124 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState, modifier: Mod
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HomeTab(vm: FareroViewModel, state: FareroUiState, modifier: Modifier) {
-    LazyColumn(
-        modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(vertical = 12.dp),
-    ) {
-        item { EnrollmentCard(state) }
-        item { StatusCard(state) }
-        item { ReportCard(vm, state) }
-        item { Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.titleMedium) }
+private fun HomeTab(vm: FareroViewModel, state: FareroUiState) {
+    val beacon = beaconOf(state)
+    val total = state.total.toInt()
+    val pending = state.pending.toInt()
+    val events = pluralStringResource(R.plurals.status_events, total, total)
+    // Without a server nothing is sent, so a "waiting to send" count only confuses.
+    val store = if (state.sinkConfigured) events + " · " + pluralStringResource(R.plurals.status_waiting, pending, pending) else events
+    val where = stringResource(if (state.sinkConfigured) R.string.status_forwarding_on else R.string.status_forwarding_off)
+    TabList {
+        item {
+            ScreenHeader(
+                title = stringResource(
+                    when (beacon) {
+                        Beacon.WATCHING -> R.string.home_title_watching
+                        Beacon.OFF -> R.string.home_title_off
+                        Beacon.FLAG -> R.string.home_title_flag
+                    },
+                ),
+                beacon = beacon,
+                subtitle = "$store. $where",
+            )
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SourcePill(stringResource(R.string.pill_security_log), state.isDeviceOwner)
+                SourcePill(stringResource(R.string.pill_network_log), state.networkLogOn)
+                SourcePill(stringResource(R.string.pill_app_scan), state.appScan && state.isDeviceOwner)
+                if (state.sinkConfigured) SourcePill(stringResource(R.string.pill_siem), state.forwardBlocked == null)
+            }
+        }
+        if (!state.isDeviceOwner) item { EnrollmentCard() }
+        state.forwardBlocked?.let { why ->
+            item {
+                GlassPane {
+                    Eyebrow(stringResource(R.string.status_title), color = LocalSea.current.warn)
+                    Text(stringResource(R.string.status_forwarding_blocked, why), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item { Eyebrow(stringResource(R.string.alerts_title), modifier = Modifier.padding(top = 12.dp)) }
         if (state.alerts.isEmpty()) {
-            item { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodySmall) }
+            item { GlassPane { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodyMedium) } }
         } else {
-            items(state.alerts) { a ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        val title = ReportTexts.ruleTitleRes(a.ruleId)?.let { stringResource(it) } ?: a.ruleId
-                        Text("${a.level.uppercase()} · $title", style = MaterialTheme.typography.bodyMedium)
-                        if (!a.detail.isNullOrBlank()) Text(a.detail, style = MaterialTheme.typography.bodySmall)
-                        Text(a.timestamp, style = MaterialTheme.typography.bodySmall)
+            items(state.alerts, key = { "alert:" + it.rowId }) { a -> FlagPane(a) }
+        }
+        item { Spacer(Modifier.height(4.dp)) }
+        item { ReportCard(vm, state) }
+        item { Eyebrow(stringResource(R.string.events_title), modifier = Modifier.padding(top = 12.dp)) }
+        item {
+            GlassPane(padding = 0.dp) {
+                if (state.events.isEmpty()) {
+                    Text(stringResource(R.string.events_empty), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                }
+                state.events.forEachIndexed { i, e ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.tag, style = MaterialTheme.typography.bodySmall, fontFamily = Mono, modifier = Modifier.weight(1f))
+                        Text(shortTime(e.timestamp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        item { Text(stringResource(R.string.events_title), style = MaterialTheme.typography.titleMedium) }
-        if (state.events.isEmpty()) {
-            item { Text(stringResource(R.string.events_empty), style = MaterialTheme.typography.bodySmall) }
-        } else {
-            items(state.events) { e ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text("${e.tag} · ${e.deliveryState.name.lowercase()}", style = MaterialTheme.typography.bodyMedium)
-                    Text(e.timestamp, style = MaterialTheme.typography.bodySmall)
-                    HorizontalDivider()
-                }
-            }
+        item {
+            Text(stringResource(R.string.status_latency), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
 @Composable
-private fun EnrollmentCard(state: FareroUiState) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun SourcePill(label: String, on: Boolean) {
+    val sea = LocalSea.current
+    GlassPane(shape = RoundedCornerShape(50), padding = 0.dp, fill = false) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(if (on) sea.beam else MaterialTheme.colorScheme.outline))
+            Spacer(Modifier.width(7.dp))
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall,
+                color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun FlagPane(a: io.github.x0x0segfault.farero.store.AlertRow) {
+    val sea = LocalSea.current
+    val title = ReportTexts.ruleTitleRes(a.ruleId)?.let { stringResource(it) } ?: a.ruleId
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Eyebrow("${a.level} · ${shortTime(a.timestamp)}", color = if (a.level == "low" || a.level == "info") sea.info else sea.warn)
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (!a.detail.isNullOrBlank()) Text(a.detail, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** "6 Dec 06:21" in the phone's time zone, from an ISO-8601 timestamp. */
+private fun shortTime(iso: String): String = runCatching {
+    java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))
+}.getOrDefault(iso)
+
+@Composable
+private fun EnrollmentCard() {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.enrollment_title), style = MaterialTheme.typography.titleMedium)
-            if (state.isDeviceOwner) {
-                Text(stringResource(R.string.enrollment_yes), style = MaterialTheme.typography.bodyMedium)
-            } else {
-                Text(stringResource(R.string.enrollment_no), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.enrollment_hint), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusCard(state: FareroUiState) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.status_title), style = MaterialTheme.typography.titleMedium)
-            val total = state.total.toInt()
-            val pending = state.pending.toInt()
-            val events = pluralStringResource(R.plurals.status_events, total, total)
-            // Without a server nothing is sent, so a "waiting to send" count only confuses.
-            Text(if (state.sinkConfigured) events + " · " + pluralStringResource(R.plurals.status_waiting, pending, pending) else events)
-            if (state.forwardBlocked != null) {
-                Text(
-                    stringResource(R.string.status_forwarding_blocked, state.forwardBlocked),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                )
-            } else {
-                val forwarding = if (state.sinkConfigured) R.string.status_forwarding_on else R.string.status_forwarding_off
-                Text(stringResource(forwarding), style = MaterialTheme.typography.bodySmall)
-            }
-            Text(stringResource(R.string.status_latency), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.enrollment_no), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.enrollment_hint), style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
         }
     }
 }
 
 @Composable
 private fun LockCard(vm: FareroViewModel, state: FareroUiState) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+    GlassPane {
+        Column {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.lock_app), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = state.appLock, onCheckedChange = vm::setAppLock)
@@ -306,8 +423,8 @@ private fun LockCard(vm: FareroViewModel, state: FareroUiState) {
 @Composable
 private fun SinkCard(vm: FareroViewModel, state: FareroUiState) {
     var expanded by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sink_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (state.sinkConfigured) stringResource(R.string.sink_set) else stringResource(R.string.sink_none),
@@ -462,8 +579,8 @@ private fun SinkForm(vm: FareroViewModel, onDone: () -> Unit) {
 private fun VpnCard(vm: FareroViewModel, state: FareroUiState) {
     var selected by remember(state.alwaysOnVpn) { mutableStateOf(state.alwaysOnVpn) }
     var lockdown by remember { mutableStateOf(true) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.vpn_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.vpn_help), style = MaterialTheme.typography.bodySmall)
             if (!state.isDeviceOwner) {
@@ -520,8 +637,8 @@ private fun BackupCard(vm: FareroViewModel, state: FareroUiState) {
         context.startActivity(Intent.createChooser(send, shareTitle))
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.backup_help), style = MaterialTheme.typography.bodySmall)
             if (state.busy) {
@@ -570,8 +687,8 @@ private fun BackupCard(vm: FareroViewModel, state: FareroUiState) {
 @Composable
 private fun AboutCard(state: FareroUiState) {
     var tour by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BrandHeader()
             Text(stringResource(R.string.about_version, state.appVersion), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall)
@@ -621,8 +738,8 @@ private fun ReportCard(vm: FareroViewModel, state: FareroUiState) {
     }
     val ready = !state.busy && !(range == Range.TRIP && tripFrom == null)
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.report_card_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.report_card_help), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -702,8 +819,8 @@ private fun AlertsCard(vm: FareroViewModel, state: FareroUiState) {
         if (!granted) openSettings() // denied before: only Android settings can turn it on
         vm.refresh()
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.alerts_card_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.alerts_card_help), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -740,8 +857,8 @@ private fun alertModeHelp(m: AlertMode) = when (m) {
 /** The log sources: security log (always), network log, app scan. */
 @Composable
 private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sources_card_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.sources_card_help), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.sources_security), style = MaterialTheme.typography.bodyLarge)
@@ -769,67 +886,102 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
  * traits and IOC matches, domains (known stalkerware, then new), and the apps that send most.
  */
 @Composable
-private fun HuntTab(vm: FareroViewModel, modifier: Modifier) {
+private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
     val h by vm.hunt.collectAsState()
+    val sea = LocalSea.current
     LaunchedEffect(Unit) { vm.loadHunt() }
-    LazyColumn(
-        modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    TabList {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.hunt_intro, h.iocCount), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                TextButton(enabled = !h.loading, onClick = { vm.loadHunt() }) { Text(stringResource(R.string.hunt_refresh)) }
-            }
+            ScreenHeader(
+                title = stringResource(R.string.tab_hunt), beacon = beaconOf(state),
+                subtitle = stringResource(R.string.hunt_intro, h.iocCount),
+                action = {
+                    IconButton(enabled = !h.loading, onClick = { vm.loadHunt() }) {
+                        Icon(Icons.Outlined.Refresh, stringResource(R.string.hunt_refresh))
+                    }
+                },
+            )
         }
         if (h.loading) {
-            item { CircularProgressIndicator() }
-            return@LazyColumn
+            item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            return@TabList
         }
-        item { Text(stringResource(R.string.hunt_apps_title), style = MaterialTheme.typography.titleMedium) }
+        item {
+            val newDomains = h.domains.count { it.firstSeen >= h.newSince }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile(h.apps.size, stringResource(R.string.hunt_tile_apps), if (h.apps.isNotEmpty()) sea.warn else null, Modifier.weight(1f))
+                Tile(newDomains, stringResource(R.string.hunt_tile_new), null, Modifier.weight(1f))
+                Tile(h.domains.count { it.family != null }, stringResource(R.string.hunt_tile_known), if (h.domains.any { it.family != null }) sea.warn else null, Modifier.weight(1f))
+            }
+        }
+        item { Eyebrow(stringResource(R.string.hunt_apps_title), modifier = Modifier.padding(top = 12.dp)) }
         when {
-            !h.appsScanned -> item { Text(stringResource(R.string.hunt_apps_not_scanned), style = MaterialTheme.typography.bodyMedium) }
-            h.apps.isEmpty() -> item { Text(stringResource(R.string.hunt_apps_none), style = MaterialTheme.typography.bodyMedium) }
+            !h.appsScanned -> item { GlassPane { Text(stringResource(R.string.hunt_apps_not_scanned), style = MaterialTheme.typography.bodyMedium) } }
+            h.apps.isEmpty() -> item { GlassPane { Text(stringResource(R.string.hunt_apps_none), style = MaterialTheme.typography.bodyMedium) } }
             else -> items(h.apps, key = { "app:" + it.app.packageName }) { f -> AppFindingCard(f) }
         }
 
-        item { Text(stringResource(R.string.hunt_domains_title), style = MaterialTheme.typography.titleMedium) }
-        if (h.domains.isEmpty()) {
-            item { Text(stringResource(R.string.hunt_domains_none), style = MaterialTheme.typography.bodyMedium) }
-        } else {
-            items(h.domains, key = { "dns:" + it.packageName + "/" + it.domain }) { d -> DomainRow(d, h.newSince) }
-        }
-
-        item { Text(stringResource(R.string.hunt_uploads_title), style = MaterialTheme.typography.titleMedium) }
-        if (h.uploads.isEmpty()) {
-            item { Text(stringResource(R.string.hunt_uploads_none), style = MaterialTheme.typography.bodyMedium) }
-        } else {
-            items(h.uploads, key = { "up:" + it.packageName }) { u ->
-                Column {
-                    Text(u.packageName ?: "?", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        stringResource(R.string.hunt_upload_line, mb(u.txBytes), mb(u.rxBytes)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (Hunt.sendsMoreThanReceives(u)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        item { Eyebrow(stringResource(R.string.hunt_domains_title), modifier = Modifier.padding(top = 12.dp)) }
+        item {
+            GlassPane(padding = 0.dp) {
+                if (h.domains.isEmpty()) {
+                    Text(stringResource(R.string.hunt_domains_none), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                }
+                h.domains.forEachIndexed { i, d ->
+                    if (i > 0) HorizontalDivider(color = divider)
+                    DomainRow(d, h.newSince)
                 }
             }
         }
-        item { Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall) }
+
+        item { Eyebrow(stringResource(R.string.hunt_uploads_title), modifier = Modifier.padding(top = 12.dp)) }
+        item {
+            GlassPane(padding = 0.dp) {
+                if (h.uploads.isEmpty()) {
+                    Text(stringResource(R.string.hunt_uploads_none), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                }
+                h.uploads.forEachIndexed { i, u ->
+                    if (i > 0) HorizontalDivider(color = divider)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Text(u.packageName ?: "?", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+                        Text(
+                            stringResource(R.string.hunt_upload_line, mb(u.txBytes), mb(u.rxBytes)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (Hunt.sendsMoreThanReceives(u)) sea.warn else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** A number with its label, in a small glass tile. */
+@Composable
+private fun Tile(value: Int, label: String, accent: Color?, modifier: Modifier) {
+    GlassPane(modifier, shape = MaterialTheme.shapes.medium, padding = 12.dp) {
+        Text(java.text.NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.headlineMedium,
+            color = accent ?: MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(2.dp))
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun AppFindingCard(f: Hunt.AppFinding) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(f.app.label ?: f.app.packageName, style = MaterialTheme.typography.titleSmall)
-            Text(f.app.packageName, style = MaterialTheme.typography.bodySmall)
-            f.family?.let {
-                Text(stringResource(R.string.hunt_known, it), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error)
-            }
+    val sea = LocalSea.current
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            f.family?.let { Eyebrow(stringResource(R.string.hunt_known, it), color = sea.warn) }
+            Text(f.app.label ?: f.app.packageName, style = MaterialTheme.typography.titleMedium)
+            Text(f.app.packageName, style = MaterialTheme.typography.bodySmall, fontFamily = Mono,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
             for (r in f.reasons) {
                 if (r == Hunt.Reason.KNOWN_STALKERWARE) continue
                 val text = if (r == Hunt.Reason.SENSITIVE_PERMISSIONS) {
@@ -837,28 +989,37 @@ private fun AppFindingCard(f: Hunt.AppFinding) {
                 } else {
                     stringResource(reasonText(r))
                 }
-                Text("• $text", style = MaterialTheme.typography.bodySmall)
+                Row {
+                    Text("·", style = MaterialTheme.typography.bodySmall, color = sea.info, modifier = Modifier.width(14.dp))
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                }
             }
-            f.app.installer?.let { Text(stringResource(R.string.hunt_installer, it), style = MaterialTheme.typography.bodySmall) }
+            f.app.installer?.let {
+                Text(stringResource(R.string.hunt_installer, it), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
 
 @Composable
 private fun DomainRow(d: Hunt.DomainStat, newSince: Long) {
-    Column {
-        Text(
-            d.domain, style = MaterialTheme.typography.bodyMedium,
-            color = if (d.family != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
-        val tags = buildList {
-            d.family?.let { add(stringResource(R.string.hunt_known, it)) }
-            if (d.firstSeen >= newSince) add(stringResource(R.string.hunt_domain_new))
+    val sea = LocalSea.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(d.domain, style = MaterialTheme.typography.bodyMedium, fontFamily = Mono,
+                color = if (d.family != null) sea.warn else MaterialTheme.colorScheme.onSurface)
+            Text(
+                listOfNotNull(d.packageName ?: "?", pluralStringResource(R.plurals.hunt_domain_count, d.count, d.count),
+                    d.family?.let { stringResource(R.string.hunt_known, it) }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            (listOf(d.packageName ?: "?", pluralStringResource(R.plurals.hunt_domain_count, d.count, d.count)) + tags).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        if (d.firstSeen >= newSince) {
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.hunt_domain_new_tag).uppercase(), style = MaterialTheme.typography.labelSmall,
+                color = sea.info, modifier = Modifier.clip(RoundedCornerShape(50)).background(sea.beam.copy(alpha = 0.22f)).padding(horizontal = 8.dp, vertical = 3.dp))
+        }
     }
 }
 
@@ -880,8 +1041,8 @@ private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_048_576.0)
 @Composable
 private fun FeedsCard(vm: FareroViewModel, state: FareroUiState) {
     var editing by remember { mutableStateOf<FeedConfig?>(null) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.feeds_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.feeds_help), style = MaterialTheme.typography.bodySmall)
             Text(

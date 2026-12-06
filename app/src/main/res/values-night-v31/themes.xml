@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: the badge icon on the sea colour, then the app's own opening. -->
+    <style name="Theme.Farero" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sea_sky</item>
+        <item name="android:windowSplashScreenBackground">@color/sea_sky</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#1E2A3A</item>
+    </style>
+</resources>

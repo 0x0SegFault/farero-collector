@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon monochrome layer: a single-colour lighthouse silhouette (the system
-     tints it). No beams/colour so it reads at small sizes. -->
+<!-- Themed (monochrome) icon: the badge outline, the tower and the beam in one colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#000000" android:pathData="M42,80 h24 v6 h-24 z" />
-    <path android:fillColor="#000000" android:pathData="M48,80 L51,41 L57,41 L60,80 Z" />
-    <path android:fillColor="#000000" android:pathData="M48.5,39 h11 v3 h-11 z" />
-    <path android:fillColor="#000000" android:pathData="M50,31 h8 v9 h-8 z" />
-    <path android:fillColor="#000000" android:pathData="M48.5,31 L54,24 L59.5,31 Z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+            android:pathData="M10,54a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z" />
+        <path android:fillColor="#99FFFFFF" android:pathData="M54,42L92,33L92,51Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M47,80L61,80L58,47L50,47Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M49,38h10v9h-10z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M47,36L61,36L54,29Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
+            android:pathData="M16,86q4,-2.6 8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0t8,0" />
+    </group>
 </vector>

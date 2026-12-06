@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.github.x0x0segfault.farero.ui.BrandHeader
 import io.github.x0x0segfault.farero.ui.FareroTheme
 import io.github.x0x0segfault.farero.ui.Splash
+import io.github.x0x0segfault.farero.ui.SeaBox
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Let the sea run under the 3-button bar too; the buttons stay readable on its pale or dark tone.
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: false
 
         setContent {
@@ -67,13 +70,15 @@ class MainActivity : FragmentActivity() {
                         } else {
                             // Locked. Never a dead end: if the user dismissed the prompt, they
                             // can open it again here instead of leaving and coming back.
-                            Column(
-                                Modifier.fillMaxSize().padding(24.dp),
-                                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                BrandHeader()
-                                Button(onClick = { authenticate() }) { Text(stringResource(R.string.unlock_title)) }
+                            SeaBox {
+                                Column(
+                                    Modifier.fillMaxSize().padding(24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    BrandHeader()
+                                    Button(onClick = { authenticate() }) { Text(stringResource(R.string.unlock_title)) }
+                                }
                             }
                         }
                         if (splash) Splash { splash = false }
