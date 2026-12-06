@@ -47,6 +47,19 @@ No root, no account, no Google services, no telemetry. Built by CabaneLab (`0x0S
 The repositories share data models, not code: the event model and the indicator pack are
 defined in farero-detect.
 
+```mermaid
+flowchart LR
+  intel["farero-intel<br/>APKs → indicators"] --> detect
+  echap["Echap indicators"] --> detect
+  detect["farero-detect<br/>Sigma rules · IOC pack"] -- "device rules + IOC pack" --> app
+  feeds["Your feeds<br/>MISP · OpenCTI · STIX"] --> app
+  subgraph phone["The phone"]
+    logs["Security log · network log<br/>app scan · settings"] --> app["farero-collector<br/>encrypted store · rules · traces"]
+  end
+  app -- "raw log + FARERO_ALERT<br/>syslog TLS · HEC · CEF · NDJSON" --> siem["Your SIEM"]
+  app -. "no SIEM" .-> report["Alerts and a report<br/>on the phone"]
+```
+
 ## What it does
 
 - **Collect.** The security log (app starts with APK hash, installs, CA certificates,
