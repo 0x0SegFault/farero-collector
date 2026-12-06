@@ -317,7 +317,13 @@ private fun CrashRow(g: CaptureFindings.CrashGroup) {
             false -> " · " + stringResource(R.string.capture_crash_app)
             null -> ""
         }
-        Text("${g.what}$kind", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+        val surface = if (CaptureFindings.attackSurface(c)) " · " + stringResource(R.string.crash_attack_surface) else ""
+        Text("${g.what}$kind$surface", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+        CaptureReport.crashKindRes(g.kind)?.let {
+            val serious = g.kind == CaptureFindings.CrashKind.MTE || g.kind == CaptureFindings.CrashKind.MEMORY_ERROR
+            Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
+                color = if (serious) LocalSea.current.warn else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(
             if (g.count == 1) time(c.timestamp)
             else stringResource(R.string.capture_crash_count, g.count, time(g.first.timestamp), time(c.timestamp)),

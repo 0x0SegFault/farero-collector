@@ -88,6 +88,12 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_title
             "farero_crash_system_server" -> R.string.rule_crash_system_title
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_title
+            "farero_crash_memory_attack_surface" -> R.string.rule_crash_memory_surface_title
+            "farero_crash_mte_fault" -> R.string.rule_crash_mte_title
+            "farero_crash_memory_system" -> R.string.rule_crash_memory_system_title
+            "farero_crash_burst" -> R.string.rule_crash_burst_title
+            "farero_app_adb_installed_accessibility" -> R.string.rule_adb_a11y_title
+            "farero_app_adb_installed_notification" -> R.string.rule_adb_notif_title
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_title
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_title
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_title
@@ -128,6 +134,12 @@ data class ReportTexts(
             "farero_appop_background_mic_camera" -> R.string.rule_appop_background_advice
             "farero_crash_system_server" -> R.string.rule_crash_system_advice
             "farero_crash_tombstone_system" -> R.string.rule_crash_tombstone_advice
+            "farero_crash_memory_attack_surface" -> R.string.rule_crash_memory_surface_advice
+            "farero_crash_mte_fault" -> R.string.rule_crash_mte_advice
+            "farero_crash_memory_system" -> R.string.rule_crash_memory_system_advice
+            "farero_crash_burst" -> R.string.rule_crash_burst_advice
+            "farero_app_adb_installed_accessibility" -> R.string.rule_adb_a11y_advice
+            "farero_app_adb_installed_notification" -> R.string.rule_adb_notif_advice
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_advice
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_advice
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_advice

@@ -904,6 +904,15 @@ private fun SourcesCard(vm: FareroViewModel, state: FareroUiState) {
             }
             Text(stringResource(R.string.sources_apps_help), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = state.appScan, onClick = vm::scanNow) { Text(stringResource(R.string.sources_scan_now)) }
+            Text(stringResource(R.string.sources_crashes), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(if (state.crashLogAccess) R.string.sources_crashes_on else R.string.sources_crashes_off),
+                style = MaterialTheme.typography.bodySmall)
+            if (!state.crashLogAccess) {
+                Text("adb shell pm grant ${LocalContext.current.packageName} android.permission.READ_LOGS\n" +
+                    "adb shell pm grant ${LocalContext.current.packageName} android.permission.READ_DROPBOX_DATA\n" +
+                    "adb shell appops set ${LocalContext.current.packageName} GET_USAGE_STATS allow",
+                    style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+            }
         }
     }
 }

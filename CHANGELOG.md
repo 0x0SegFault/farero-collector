@@ -3,6 +3,24 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.7 (experimental)
+
+- **Crash triage.** For each crash, Farero shows what it most likely is: a memory error (this
+  can be an attack), a memory error stopped by memory tagging (MTE), stopped by another
+  process (a person or a tool), or a null pointer (most often a bug). A process that reads
+  data from outside (media, messages, Bluetooth, NFC, radio) is marked.
+- **Live crash records.** With three rights given once with adb (see the README), Farero
+  reads the crash records that Android keeps (DropBox) at each scan, so the crash rules also
+  run live, not only in Hunt.
+- **New crash rules:** memory error in a process that reads data from outside (high), MTE
+  fault (high), memory error in a system process (medium), 3 or more crashes of one system
+  process in 10 minutes (medium).
+- **New rules for apps installed over USB (adb)** that read the screen or the notifications
+  (high). In 2024, spyware was installed this way on the phones of journalists and
+  activists in Serbia after a forensic unlock. Farero records which app started each
+  install (Android 11 and later), live and in Hunt.
+- 46 rules now.
+
 ## 0.2.6 (experimental)
 
 - **MVT indicators built in.** 1,507 indicators of mercenary spyware (Predator, Candiru,

@@ -17,6 +17,20 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- Optional: read the crash records that Android keeps (DropBox), to see crashes that a
+         failed exploit leaves. Only adb can grant it (pm grant). Without it Farero works the
+         same and reads no crash records. Android 14 and later also need READ_DROPBOX_DATA
+         (also adb only), and all versions need usage access (PACKAGE_USAGE_STATS, an app-op:
+         adb, or Settings > Usage access). Farero uses it only for the crash records. -->
+    <uses-permission
+        android:name="android.permission.READ_LOGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.READ_DROPBOX_DATA"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Lets Farero list installed VPN apps for the optional always-on VPN, without the broad
          QUERY_ALL_PACKAGES permission. -->

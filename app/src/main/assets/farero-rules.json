@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@c8f2079",
+  "source_ref": "farero-detect@082f065",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -153,6 +153,105 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "adb_enabled"
+      ]
+    },
+    {
+      "id": "farero_crash_memory_attack_surface",
+      "level": "high",
+      "tag": "SYSTEM_CRASH",
+      "true": [
+        "crash_memory_error"
+      ],
+      "contains": {
+        "process_name": [
+          "media.extractor",
+          "media.codec",
+          "media.swcodec",
+          "mediaserver",
+          "media.c2",
+          "bluetooth",
+          "com.android.nfc",
+          "rild",
+          "com.android.phone",
+          "sandboxed_process",
+          "com.google.android.apps.messaging",
+          "com.android.messaging",
+          "com.android.mms",
+          "com.whatsapp",
+          "org.thoughtcrime.securesms",
+          "org.telegram.messenger",
+          "com.facebook.orca",
+          "com.viber.voip",
+          "surfaceflinger"
+        ]
+      }
+    },
+    {
+      "id": "farero_crash_mte_fault",
+      "level": "high",
+      "tag": "SYSTEM_CRASH",
+      "true": [
+        "crash_mte"
+      ]
+    },
+    {
+      "id": "farero_crash_memory_system",
+      "level": "medium",
+      "tag": "SYSTEM_CRASH",
+      "true": [
+        "crash_memory_error",
+        "system_process"
+      ]
+    },
+    {
+      "id": "farero_crash_burst",
+      "level": "medium",
+      "tag": "SYSTEM_CRASH",
+      "true": [
+        "system_process"
+      ],
+      "false": [
+        "crash_killed"
+      ],
+      "correlation": {
+        "type": "event_count",
+        "group_by": "process_name",
+        "timespan_seconds": 600,
+        "gte": 3
+      }
+    },
+    {
+      "id": "farero_app_adb_installed_accessibility",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "initiating_package": "com.android.shell"
+      },
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "accessibility_service"
+      ],
+      "false": [
+        "system_app"
+      ]
+    },
+    {
+      "id": "farero_app_adb_installed_notification",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "initiating_package": "com.android.shell"
+      },
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "notification_listener"
+      ],
+      "false": [
+        "system_app"
       ]
     },
     {

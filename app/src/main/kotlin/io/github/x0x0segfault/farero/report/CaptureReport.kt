@@ -94,7 +94,9 @@ object CaptureReport {
                 false -> " · " + str(R.string.capture_crash_app)
                 null -> ""
             }
-            line("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind")
+            val surface = if (CaptureFindings.attackSurface(c)) " · " + str(R.string.crash_attack_surface) else ""
+            line("${time(c.timestamp)}  ${CaptureFindings.crashWhat(c)}$kind$surface")
+            crashKindRes(CaptureFindings.crashKind(c))?.let { line("  " + str(it)) }
             CaptureFindings.crashHow(c)?.let { line("  $it") }
         }
 
@@ -123,6 +125,14 @@ object CaptureReport {
 
     fun formatName(format: String, s: (Int, Array<out Any>) -> String) =
         s(if (format == "androidqf") R.string.capture_format_androidqf else R.string.capture_format_bugreport, emptyArray())
+
+    fun crashKindRes(k: CaptureFindings.CrashKind): Int? = when (k) {
+        CaptureFindings.CrashKind.MTE -> R.string.crash_kind_mte
+        CaptureFindings.CrashKind.MEMORY_ERROR -> R.string.crash_kind_memory
+        CaptureFindings.CrashKind.NULL_POINTER -> R.string.crash_kind_null
+        CaptureFindings.CrashKind.KILLED -> R.string.crash_kind_killed
+        CaptureFindings.CrashKind.UNKNOWN -> null
+    }
 
     fun origin(fromStore: Boolean, installer: String?, s: (Int, Array<out Any>) -> String) = when {
         fromStore -> s(R.string.capture_from_store, arrayOf(installer.orEmpty()))

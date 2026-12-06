@@ -32,7 +32,9 @@ class CaptureReportTest {
     @Test fun summaryOrdersWhatToReadFirst() {
         val s = summary()
         assertEquals(3, s.apps)
-        assertEquals(listOf("medium", "medium", "medium", "low", "low", "low", "low", "low"), s.flags.map { it.level })
+        assertEquals(listOf("high", "medium", "medium", "medium", "low", "low", "low", "low", "low"), s.flags.map { it.level })
+        // Installed with adb (com.android.shell) and reads the screen.
+        assertEquals("farero_app_adb_installed_accessibility", s.flags.first().ruleId)
         assertEquals("com.example.helper", s.powers.first().packageName)
         assertTrue(s.powers.first().flagged)
         // Not from a store: the SMS, call and install powers are listed.

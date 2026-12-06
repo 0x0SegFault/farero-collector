@@ -89,6 +89,7 @@ data class FareroEvent(
     @SerialName("sms_receiver") val smsReceiver: Boolean? = null,
     @SerialName("call_receiver") val callReceiver: Boolean? = null,
     @SerialName("install_apps") val installApps: Boolean? = null,
+    @SerialName("initiating_package") val initiatingPackage: String? = null,
     @SerialName("input_method") val inputMethod: Boolean? = null,
     val permissions: List<String>? = null,
 
@@ -124,6 +125,10 @@ data class FareroEvent(
     @SerialName("crash_cause") val crashCause: String? = null,
     @SerialName("crash_abort") val crashAbort: String? = null,
     @SerialName("crash_frame") val crashFrame: String? = null,
+    @SerialName("crash_memory_error") val crashMemoryError: Boolean? = null,
+    @SerialName("crash_mte") val crashMte: Boolean? = null,
+    @SerialName("crash_killed") val crashKilled: Boolean? = null,
+    @SerialName("crash_null_deref") val crashNullDeref: Boolean? = null,
 
     // farero_alert: FARERO_ALERT, a hit of an on-phone rule, shipped like any event
     @SerialName("rule_id") val ruleId: String? = null,
@@ -229,6 +234,11 @@ data class FareroEvent(
         "crash_cause" -> crashCause
         "crash_abort" -> crashAbort
         "crash_frame" -> crashFrame
+        "crash_memory_error" -> crashMemoryError?.toString()
+        "crash_mte" -> crashMte?.toString()
+        "crash_killed" -> crashKilled?.toString()
+        "crash_null_deref" -> crashNullDeref?.toString()
+        "initiating_package" -> initiatingPackage
         "rule_id" -> ruleId
         "rule_level" -> ruleLevel
         "rule_detail" -> ruleDetail

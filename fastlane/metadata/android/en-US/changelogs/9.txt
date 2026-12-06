@@ -1,0 +1,4 @@
+- Crash triage: memory error (can be an attack), MTE fault, stopped by another process, or a bug.
+- Live crash records, with rights given once with adb.
+- New rules: memory errors in media, messaging, Bluetooth and radio processes; MTE faults; crash bursts.
+- New rules: apps installed over USB (adb) that read the screen or notifications.

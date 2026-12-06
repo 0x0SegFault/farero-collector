@@ -27,6 +27,7 @@ import io.github.x0x0segfault.farero.match.Rules
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import io.github.x0x0segfault.farero.collect.Access
+import io.github.x0x0segfault.farero.collect.CrashLogReader
 import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.managed.ManagedConfig
 import io.github.x0x0segfault.farero.net.SinkConfig
@@ -62,6 +63,8 @@ data class FareroUiState(
     val deviceOwner: Boolean = false,
     val securityLogAccess: Boolean = false,
     val networkLogAccess: Boolean = false,
+    /** READ_LOGS and usage access, granted with adb: the crash records are read. */
+    val crashLogAccess: Boolean = false,
     val managedLocked: Boolean = false,
     val managedServer: Boolean = false,
     val appLock: Boolean = true,
@@ -416,7 +419,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
             val store = EventStore.get(ctx)
             runCatching { ManagedConfig.apply(ctx) }
             val rights = Access.of(ctx)
-            if (rights.anyLog) Work.schedulePeriodicScan(ctx)
+            val crashLog = CrashLogReader.works(ctx)
+            if (rights.anyLog || crashLog) Work.schedulePeriodicScan(ctx)
             FareroUiState(
                 introDone = settings.introDone,
                 consentGiven = settings.consentGiven,
@@ -428,6 +432,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 deviceOwner = rights.mode == Access.Mode.DEVICE_OWNER,
                 securityLogAccess = rights.securityLog,
                 networkLogAccess = rights.networkLog,
+                crashLogAccess = crashLog,
                 managedLocked = settings.managedLocked,
                 managedServer = settings.managedServer,
                 appLock = settings.appLock,

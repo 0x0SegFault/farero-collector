@@ -24,6 +24,8 @@ data class AppInfo(
     val smsReceiver: Boolean? = null,
     val callReceiver: Boolean? = null,
     val installApps: Boolean? = null,
+    /** The app that started the install (Android 11+). com.android.shell: adb. */
+    val initiatingPackage: String? = null,
 )
 
 /** The device settings snapshot. */
@@ -67,7 +69,7 @@ object Inventory {
             val change = when {
                 previous == null -> "baseline"
                 before == null -> "new"
-                before.copy(label = null) != app.copy(label = null) -> "changed"
+                before.copy(label = null) != app.copy(label = null, initiatingPackage = before.initiatingPackage?.let { app.initiatingPackage }) -> "changed"
                 else -> null
             } ?: continue
             out += event(app, change, deviceId, timestamp, id++)
@@ -88,6 +90,7 @@ object Inventory {
         notificationListener = app.notificationListener, inputMethod = app.inputMethod,
         permissions = app.permissions.ifEmpty { null },
         smsReceiver = app.smsReceiver, callReceiver = app.callReceiver, installApps = app.installApps,
+        initiatingPackage = app.initiatingPackage,
     )
 
     /** A posture event when the settings changed since [previous] (or on the first scan). */

@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.collect.AppScanner
+import io.github.x0x0segfault.farero.collect.CrashLogReader
 import io.github.x0x0segfault.farero.collect.DataUsageReader
 import io.github.x0x0segfault.farero.collect.Logging
 import io.github.x0x0segfault.farero.collect.PreRebootLogs
@@ -56,7 +57,16 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             Work.enqueueCollect(ctx, events)
         }
 
-        val keepPending = store.loadSinkConfigJson()?.let { j ->
+        // Crash records (DropBox), when READ_LOGS was granted with adb.
+        if (CrashLogReader.granted(ctx)) {
+            runCatching {
+                val now = Instant.now().toEpochMilli() * 1000 + 500_000
+                CrashLogReader.read(ctx, store, DeviceId.get(ctx), now)
+            }.onSuccess { Work.enqueueCollect(ctx, it) }
+                .onFailure { Log.w(TAG, "crash records failed", it) }
+        }
+
+        val keepPending =store.loadSinkConfigJson()?.let { j ->
             runCatching { EventStore.json.decodeFromString(SinkConfig.serializer(), j).isValid() }.getOrDefault(false)
         } ?: false
         runCatching {

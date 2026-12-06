@@ -53,6 +53,7 @@ object AppScanner {
                 label = app?.let { runCatching { pm.getApplicationLabel(it).toString() }.getOrNull() },
                 versionCode = p.longVersionCode,
                 installer = installer(pm, p.packageName),
+                initiatingPackage = initiating(pm, p.packageName),
                 certSha1 = cert?.let { hex("SHA-1", it) },
                 certSha256 = cert?.let { hex("SHA-256", it) },
                 firstInstallTime = Instant.ofEpochMilli(p.firstInstallTime).toString(),
@@ -121,6 +122,11 @@ object AppScanner {
         if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
         else @Suppress("DEPRECATION") pm.getInstallerPackageName(pkg)
     }.getOrNull()
+
+    /** The app that started the install, also when the installer name was faked. */
+    private fun initiating(pm: PackageManager, pkg: String): String? = if (Build.VERSION.SDK_INT >= 30) {
+        runCatching { pm.getInstallSourceInfo(pkg).initiatingPackageName }.getOrNull()
+    } else null
 
     private fun secureComponents(context: Context, key: String): Set<String> =
         secureComponentsOrNull(context, key).orEmpty()

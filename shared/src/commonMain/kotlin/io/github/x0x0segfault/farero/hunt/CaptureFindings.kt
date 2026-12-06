@@ -89,13 +89,44 @@ object CaptureFindings {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
 
-    /** Crashes of one process (or one DropBox tag): how many, the last one first. */
-    data class CrashGroup(val what: String, val count: Int, val last: FareroEvent, val first: FareroEvent)
+    /** Crashes of one process (or one DropBox tag): how many, the last one first, and the most serious kind. */
+    data class CrashGroup(val what: String, val count: Int, val last: FareroEvent, val first: FareroEvent, val kind: CrashKind = crashKind(last))
+
+    /**
+     * What a crash most likely is, most serious first. A memory-safety error is what a failed
+     * exploit leaves; a null pointer or a signal from another process is most often a bug or
+     * a person.
+     */
+    enum class CrashKind { MTE, MEMORY_ERROR, NULL_POINTER, KILLED, UNKNOWN }
+
+    fun crashKind(e: FareroEvent): CrashKind = when {
+        e.crashMte == true -> CrashKind.MTE
+        e.crashMemoryError == true -> CrashKind.MEMORY_ERROR
+        e.crashKilled == true -> CrashKind.KILLED
+        e.crashNullDeref == true -> CrashKind.NULL_POINTER
+        else -> CrashKind.UNKNOWN
+    }
+
+    /**
+     * Processes that read data from other people (media, Bluetooth, NFC, radio, messaging,
+     * the browser sandbox): the targets of zero-click and one-click exploits. Same list as the
+     * farero-detect rule farero_crash_memory_attack_surface.
+     */
+    val ATTACK_SURFACE = listOf(
+        "media.extractor", "media.codec", "media.swcodec", "mediaserver", "media.c2", "bluetooth",
+        "com.android.nfc", "rild", "com.android.phone", "sandboxed_process", "com.google.android.apps.messaging",
+        "com.android.messaging", "com.android.mms", "com.whatsapp", "org.thoughtcrime.securesms",
+        "org.telegram.messenger", "com.facebook.orca", "com.viber.voip", "surfaceflinger",
+    )
+
+    fun attackSurface(e: FareroEvent): Boolean = e.processName?.let { p -> ATTACK_SURFACE.any { p.contains(it) } } == true
 
     /** [crashes] grouped by what crashed, the group with the latest crash first. */
     fun crashGroups(crashes: List<FareroEvent>): List<CrashGroup> =
         crashes.groupBy { crashWhat(it) }
-            .map { (what, list) -> CrashGroup(what, list.size, list.maxBy { it.timestamp }, list.minBy { it.timestamp }) }
+            .map { (what, list) ->
+                CrashGroup(what, list.size, list.maxBy { it.timestamp }, list.minBy { it.timestamp }, list.minOf { crashKind(it) })
+            }
             .sortedByDescending { it.last.timestamp }
 
     /** What crashed: the process from a crash file, or the DropBox tag. */

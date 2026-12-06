@@ -78,9 +78,13 @@ Events and alerts go to your SIEM, or stay on the phone.
 4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.2.6.apk
+   adb install farero-collector-0.2.7.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
+   # Optional: crash records (how a process crashed: memory error, bug, stopped by a person)
+   adb shell pm grant io.github.x0x0segfault.farero android.permission.READ_LOGS
+   adb shell pm grant io.github.x0x0segfault.farero android.permission.READ_DROPBOX_DATA   # Android 14+
+   adb shell appops set io.github.x0x0segfault.farero GET_USAGE_STATS allow
    ```
 4. Open Farero, read the tour and the safety page, and turn on logging. Add your accounts
    back if you want, and a server later if you want.
@@ -233,8 +237,8 @@ and turn on **Include prereleases** (0.x versions are pre-releases):
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.2.6.apk.sha256
-apksigner verify --print-certs farero-collector-0.2.6.apk
+sha256sum -c farero-collector-0.2.7.apk.sha256
+apksigner verify --print-certs farero-collector-0.2.7.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:

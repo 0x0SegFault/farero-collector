@@ -11,8 +11,11 @@ allowed=$(printf '%s\n' \
   android.permission.ACCESS_NETWORK_STATE \
   android.permission.FOREGROUND_SERVICE \
   android.permission.INTERNET \
+  android.permission.PACKAGE_USAGE_STATS \
   android.permission.POST_NOTIFICATIONS \
   android.permission.QUERY_ALL_PACKAGES \
+  android.permission.READ_DROPBOX_DATA \
+  android.permission.READ_LOGS \
   android.permission.RECEIVE_BOOT_COMPLETED \
   android.permission.USE_BIOMETRIC \
   android.permission.USE_FINGERPRINT \

@@ -357,6 +357,17 @@ class CaptureParser(parsersJson: String) {
         return ""
     }
 
+    /**
+     * The crash event of one tombstone text, read with the bug-report tombstone parser: the
+     * same fields for a crash file in a bug report and a crash record read live from DropBox.
+     * Null when the parser finds no crash in it.
+     */
+    fun parseTombstone(lines: Sequence<String>, fallbackZone: TimeZone?): FareroEvent? {
+        val need = needFor(needs("bugreport"), TOMBSTONE_FILE) ?: return null
+        return parse("bugreport", mapOf(TOMBSTONE_FILE to collect(lines, need)), deviceId = "", fallbackZone = fallbackZone)
+            .firstOrNull { it.tag == "SYSTEM_CRASH" && it.crashTag == "tombstone" }
+    }
+
     private fun toUtc(value: String, zone: TimeZone?): String {
         if (zone == null || value.length != 19 || !LOCAL_TIME.matches(value.replace('T', ' '))) return value
         return runCatching { LocalDateTime.parse(value).toInstant(zone).toString() }.getOrDefault(value)
@@ -364,6 +375,8 @@ class CaptureParser(parsersJson: String) {
 
     companion object {
         const val MAIN = "main"
+        /** A name that the tombstone parser's file pattern matches. */
+        private const val TOMBSTONE_FILE = "FS/data/tombstones/tombstone_00"
         val FORMATS = listOf("bugreport", "androidqf")
         private val TIME_FIELDS = listOf("timestamp", "last_access_time", "first_install_time")
         private val SERVICE_HEADER = Regex("^DUMP OF SERVICE (?:CRITICAL |HIGH |NORMAL )?(\\S+):\\s*$")

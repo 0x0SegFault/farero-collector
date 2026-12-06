@@ -49,6 +49,7 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 | `INTERNET` | Forward events to the SIEM you configure. **Off until you set up a sink.** Disclosed as the F-Droid `NonFreeNetwork` anti-feature. |
 | `POST_NOTIFICATIONS` | Alerts on the phone when a rule fires. Android asks you first. Discreet by default: no details, hidden on the lock screen. |
 | `QUERY_ALL_PACKAGES` | The app scan: see every installed app, its installer, signing certificate and powers (accessibility, device admin, keyboard). Stalkerware hides its icon, not its package. The list stays on the phone unless you set up a SIEM. |
+| `READ_LOGS`, `READ_DROPBOX_DATA`, `PACKAGE_USAGE_STATS` (optional, adb only) | Read the crash records that Android keeps for a few days (DropBox): which process crashed, and how. A failed exploit often crashes the process it attacks. Android lets only a computer (adb) grant these. Farero does not read the general log (logcat) or your app use with them: only the crash records. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm security logging and recover the pre-reboot log tail after a restart. |
 | `BIND_DEVICE_ADMIN` (receiver) | Required to be Device Owner, which is the only way to read security logs. |
 | `ACCESS_NETWORK_STATE` | Added by Android WorkManager: send only when a network is up. |

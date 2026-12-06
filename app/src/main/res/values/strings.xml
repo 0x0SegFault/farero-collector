@@ -7,7 +7,7 @@
 
     <!-- Consent (shown before any collection or forwarding is enabled) -->
     <string name="consent_title">Before Farero starts</string>
-    <string name="consent_body">Farero is the device owner. It reads the system security log (app starts, installs, certificate changes, unlock attempts), the network log (which app looks up which domain and connects to which address), the list of installed apps with their permissions, and data use per app. It does not read your messages, files or the content of your traffic.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe logs arrive in batches, minutes to hours late. Farero is not a live alarm.</string>
+    <string name="consent_body">Farero is the device owner. It reads the system security log (app starts, installs, certificate changes, unlock attempts), the network log (which app looks up which domain and connects to which address), the list of installed apps with their permissions, data use per app and, if you give the right with a computer, the crash records that Android keeps. It does not read your messages, files or the content of your traffic.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe logs arrive in batches, minutes to hours late. Farero is not a live alarm.</string>
     <string name="consent_accept">Turn on logging</string>
     <string name="consent_decline">Not now</string>
 
@@ -459,6 +459,18 @@
     <string name="rule_appop_background_advice">The app recorded while it was not on the screen. Call, voice assistant and recorder apps do this. If the owner does not use this app for that, look at when it was used.</string>
     <string name="rule_crash_system_title">Core Android service crashed</string>
     <string name="rule_crash_tombstone_title">A system process crashed</string>
+    <string name="rule_crash_memory_surface_title">Memory error in a process that reads data from outside</string>
+    <string name="rule_crash_memory_surface_advice">A process that reads messages, media, Bluetooth, NFC or radio data crashed with a memory error. Zero-click and one-click exploits target these processes, and a failed try often leaves this crash. A bug can too, but it is rare. Note the date: did a strange message, call, file or link arrive then? Keep the bug report, update the phone, and ask a digital-security helpline to look at it.</string>
+    <string name="rule_crash_mte_title">Memory tagging stopped a memory error</string>
+    <string name="rule_crash_mte_advice">The phone\'s memory tagging (MTE) stopped a process that used memory it does not own. This is what an exploit for a memory bug does. MTE blocked it. Note the process and the time, keep the bug report and ask a digital-security helpline to look at it.</string>
+    <string name="rule_crash_memory_system_title">Memory error in a system process</string>
+    <string name="rule_crash_memory_system_advice">A system process crashed with a memory error. A system process has more rights than an app, so attacks target it. Bugs in vendor services also do this, often with the same cause again and again. If it started at a moment you remember, or you are at risk, ask a helpline.</string>
+    <string name="rule_crash_burst_title">Many crashes of one system process</string>
+    <string name="rule_crash_burst_advice">One system process crashed three times or more in ten minutes. An exploit that does not work at once is tried again, and each try crashes the target. A bug in a loop does the same. Look at the kind of each crash: memory errors need a closer look by a helpline.</string>
+    <string name="rule_adb_a11y_title">App installed over USB reads the screen</string>
+    <string name="rule_adb_a11y_advice">This app was installed from a computer over USB (adb), and it can read the screen. In 2024, police in Serbia unlocked the phones of journalists and activists with a forensic tool, then installed spyware this way. Stalkerware is installed this way too. Did you or your IT team install it? If not, do not remove it yet: it is evidence. Ask a digital-security helpline first.</string>
+    <string name="rule_adb_notif_title">App installed over USB reads notifications</string>
+    <string name="rule_adb_notif_advice">This app was installed from a computer over USB (adb), and it can read your notifications, so also the messages in them. In 2024, police in Serbia unlocked the phones of journalists and activists with a forensic tool, then installed spyware this way. Did you or your IT team install it? If not, do not remove it yet: it is evidence. Ask a digital-security helpline first.</string>
     <string name="rule_crash_tombstone_advice">A crash file shows that a system process stopped with an error. A failed attack can crash the process it attacks, for example a media service that reads a received file. Bugs also crash processes, often vendor or modem services, again and again with the same cause. Look at the list of crashes: many crashes of one process at the time of a strange message or call need a closer look by a helpline.</string>
     <string name="rule_sms_receiver_title">App from outside a store receives incoming SMS</string>
     <string name="rule_sms_receiver_advice">Android wakes this app each time an SMS arrives. Banking malware from phishing SMS uses this to steal login codes, and stalkerware to copy messages. Is this your SMS app, or an app you installed on purpose from a file? If not, do not open it and ask for help before you remove it.</string>
@@ -534,11 +546,16 @@
     <string name="capture_battery_row">%1$s: %2$s mAh</string>
     <string name="capture_build_type">System build: %1$s (a test or changed system, not a normal phone)</string>
     <string name="capture_crashes">Crashes</string>
-    <string name="capture_crashes_help">Crash records of system processes, and crash files of native processes (system and apps). Android keeps the last 30 or so crash files, sometimes for months. A failed attack can crash the process it attacks. Bugs crash processes too: look for many crashes of one process at the time of a strange message or call.</string>
+    <string name="capture_crashes_help">Crash records of system processes, and crash files of native processes (system and apps). Android keeps the last 30 or so crash files, sometimes for months. A failed attack can crash the process it attacks. Bugs crash processes too. Farero shows the kind of each crash: a memory error, most of all in a process that reads data from outside (media, messages, Bluetooth, radio), can be an attack. A null pointer is most often a bug. Look also for many crashes of one process at the time of a strange message or call.</string>
     <string name="capture_no_crashes">No crash found.</string>
     <string name="capture_crash_system">system process</string>
     <string name="capture_crash_count">Crashes: %1$d, from %2$s to %3$s</string>
     <string name="capture_crash_app">app</string>
+    <string name="crash_kind_mte">Memory tagging stopped a memory error. This can be an attack.</string>
+    <string name="crash_kind_memory">Memory error. This can be an attack.</string>
+    <string name="crash_kind_null">Null pointer. Most often a bug.</string>
+    <string name="crash_kind_killed">Stopped by another process (a person or a tool), not a bug.</string>
+    <string name="crash_attack_surface">reads data from outside</string>
     <string name="capture_settings">Phone settings</string>
     <string name="capture_limits">A bug report has no security log and no network log. It cannot show unlocks, restarts, adb use or the domains apps call. For those, use the always-on watch. Neither reads SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>
     <string name="capture_share_report">Share the report</string>
@@ -594,4 +611,7 @@
     <string name="capture_report_cannot">What this check cannot see</string>
     <string name="capture_report_note_findings">This report holds only the findings, not the full app list or other personal data from the bug report. Read it before you share it.</string>
     <string name="capture_report_note_last">Android keeps only the last uses of private data, not a full history.</string>
+    <string name="sources_crashes">Crash records</string>
+    <string name="sources_crashes_on">On. Farero reads the crashes that Android records and shows how each process crashed: a memory error can be an attack, a null pointer is most often a bug.</string>
+    <string name="sources_crashes_off">Off. Android lets only a computer turn this on. With adb, run these commands once (the second one only on Android 14 and later):</string>
 </resources>

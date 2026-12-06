@@ -69,4 +69,17 @@ class CaptureCheckedTest {
         kotlin.test.assertEquals(2, groups[1].count)
         kotlin.test.assertEquals("2026-01-02T00:00:00Z", groups[1].last.timestamp)
     }
+
+    @Test fun crashGroupKeepsTheMostSeriousKind() {
+        val f = io.github.x0x0segfault.farero.hunt.CaptureFindings
+        fun crash(t: String, mem: Boolean? = null, killed: Boolean? = null, nul: Boolean? = null) = io.github.x0x0segfault.farero.model.FareroEvent(
+            timestamp = t, eventId = 1, tag = "SYSTEM_CRASH", category = "system", source = "dropbox",
+            deviceId = "d", processName = "media.swcodec", crashMemoryError = mem, crashKilled = killed, crashNullDeref = nul)
+        val g = f.crashGroups(listOf(crash("2026-01-01T00:00:00Z", mem = true), crash("2026-01-02T00:00:00Z", killed = true))).single()
+        // The last crash was a kill, but an earlier one was a memory error: show the memory error.
+        kotlin.test.assertEquals(io.github.x0x0segfault.farero.hunt.CaptureFindings.CrashKind.MEMORY_ERROR, g.kind)
+        kotlin.test.assertTrue(f.attackSurface(g.last))
+        kotlin.test.assertEquals(io.github.x0x0segfault.farero.hunt.CaptureFindings.CrashKind.NULL_POINTER, f.crashKind(crash("2026-01-01T00:00:00Z", nul = true)))
+        kotlin.test.assertEquals(io.github.x0x0segfault.farero.hunt.CaptureFindings.CrashKind.UNKNOWN, f.crashKind(crash("2026-01-01T00:00:00Z")))
+    }
 }
