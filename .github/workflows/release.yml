@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v0.1.0 to test, build, sign and publish farero-collector-0.1.0.apk.
+# Push a tag like v0.1.0 to test, build, sign and publish farero-collector-0.1.0.apk
+# and the Android App Bundle farero-collector-0.1.0.aab.
 on:
   push:
     tags: ["v*"]
@@ -45,7 +46,7 @@ jobs:
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
 
       - name: Test and build
-        run: ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+        run: ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:bundleRelease
 
       - name: Verify the APK
         run: |
@@ -55,6 +56,15 @@ jobs:
           scripts/check_permissions.sh "$APK"
           cp "$APK" "farero-collector-$VERSION.apk"
           sha256sum "farero-collector-$VERSION.apk" > "farero-collector-$VERSION.apk.sha256"
+
+      - name: Verify the bundle
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -certs "$AAB" | grep -q "jar verified" || { echo "AAB is not signed"; exit 1; }
+          keytool -printcert -jarfile "$AAB" | grep "SHA256:" | tr -d ':' | tr 'A-F' 'a-f' | grep -q "$(awk '{print $NF}' cert.txt)" \
+            || { echo "AAB certificate differs from the APK certificate"; exit 1; }
+          cp "$AAB" "farero-collector-$VERSION.aab"
+          sha256sum "farero-collector-$VERSION.aab" > "farero-collector-$VERSION.aab.sha256"
 
       - name: Publish the release
         env:
@@ -66,10 +76,13 @@ jobs:
             echo "Signing certificate $(cat cert.txt)"
             echo
             echo "Check the APK before you install it: \`sha256sum -c farero-collector-$VERSION.apk.sha256\`, then \`apksigner verify --print-certs\` must show the same certificate."
+            echo
+            echo "The \`.aab\` file is the same build as an Android App Bundle, signed with the same key. To install on a phone, use the \`.apk\`."
           } > notes.md
           PRE=""
           case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" "farero-collector-$VERSION.apk" "farero-collector-$VERSION.apk.sha256" \
+            "farero-collector-$VERSION.aab" "farero-collector-$VERSION.aab.sha256" \
             --title "Farero Collector $VERSION" --notes-file notes.md --verify-tag $PRE
 
       - name: Remove the signing key

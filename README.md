@@ -67,6 +67,31 @@ flowchart LR
   app -. "no SIEM" .-> report["Alerts and a report<br/>on the phone"]
 ```
 
+## Three ways to use it
+
+| Who | How | What you need |
+|---|---|---|
+| **Company phones** | Always on. Your MDM (Fleet, or any Android Management API MDM) stays the device owner, installs Farero as a required app, gives it the log rights and pushes the server settings, locked. See [docs/MDM.md](docs/MDM.md). | An MDM. No adb. |
+| **One-shot check** (journalists, people at risk, helplines) | Make an Android bug report and hunt in it with the same rules and indicators, including MVT STIX files. Works today on a computer with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report). In the app: in progress. | No adb, no device owner. Developer options on. |
+| **Your own phone, always on** | Farero is the device owner. It reads the security and network log all the time. | adb once, on a phone with no accounts. |
+
+### adb commands
+
+```sh
+adb devices                                     # the phone must show as "device"
+adb install farero-collector-0.1.0.apk          # install (or update) the app
+
+# Always on: make Farero the device owner (the phone must have no accounts)
+adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
+adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
+
+# One-shot check: take a bug report, then hunt in it with farero-detect
+adb bugreport farero-check.zip
+python3 farero-detect/scripts/bugreport_hunt.py farero-check.zip
+```
+
+A bug report holds personal data. Keep it on your computer, and delete it when you are done.
+
 ## What it does
 
 - **Collect.** The security log (app starts with APK hash, installs, CA certificates,
@@ -96,8 +121,8 @@ flowchart LR
 
 ## Honest limits
 
-- A normal app **cannot** read these logs. The app must be **Device Owner**, set once with
-  adb on a phone with **no accounts**:
+- A normal app **cannot** read these logs. For the always-on watch the app must be
+  **Device Owner**, set once with adb on a phone with **no accounts**:
   ```sh
   adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
   ```
@@ -127,7 +152,9 @@ python3 scripts/check_translations.py              # strings and store texts
 ## Releases
 
 Download the signed APK from the
-[Releases](https://github.com/0x0SegFault/farero-collector/releases) page. Version 0.1.0 is
+[Releases](https://github.com/0x0SegFault/farero-collector/releases) page. From 0.2, each
+release also has an Android App Bundle (`.aab`), signed with the same key. Install the
+`.apk` on a phone. Version 0.1.0 is
 the first release. It is experimental: rules and the report format can change. Changes are
 in [CHANGELOG.md](CHANGELOG.md).
 

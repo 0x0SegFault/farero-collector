@@ -5,15 +5,17 @@
    at most) and a section in `CHANGELOG.md`.
 3. Run the checks:
    ```sh
-   ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+   ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:bundleRelease
    python3 scripts/check_translations.py
    scripts/check_permissions.sh app/build/outputs/apk/release/app-release.apk
    scripts/verify_reproducible.sh .
    ```
 4. Install the previous release, add data, install the new APK over it: the data stays.
 5. Commit, push, then tag: `git tag -a vX.Y.Z -m "Farero Collector X.Y.Z" && git push origin vX.Y.Z`.
-6. The `Release` workflow tests, builds, signs and publishes the APK, its SHA-256 and the
-   certificate fingerprint. Versions 0.x are marked as pre-releases.
+6. The `Release` workflow tests, builds, signs and publishes the APK, the Android App
+   Bundle (`.aab`), their SHA-256 files and the certificate fingerprint. It stops if the
+   bundle is not signed with the same certificate as the APK. Versions 0.x are marked as
+   pre-releases.
 
 ## Signing key
 
