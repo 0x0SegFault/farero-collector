@@ -7,7 +7,7 @@
 
     <!-- Consent (shown before any collection or forwarding is enabled) -->
     <string name="consent_title">Before Farero starts</string>
-    <string name="consent_body">Farero is the device owner. It reads the system security log: app starts, installs, certificate changes, unlock attempts and more. It does not read your messages or files.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe log arrives in batches, minutes to hours late. Farero is not a live alarm.</string>
+    <string name="consent_body">Farero is the device owner. It reads the system security log (app starts, installs, certificate changes, unlock attempts), the network log (which app looks up which domain and connects to which address), the list of installed apps with their permissions, and data use per app. It does not read your messages, files or the content of your traffic.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe logs arrive in batches, minutes to hours late. Farero is not a live alarm.</string>
     <string name="consent_accept">Turn on logging</string>
     <string name="consent_decline">Not now</string>
 

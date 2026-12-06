@@ -77,6 +77,7 @@ import androidx.compose.material3.rememberDateRangePickerState
 import io.github.x0x0segfault.farero.report.ReportPeriod
 import io.github.x0x0segfault.farero.store.AlertMode
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.net.ProxyConfig
 import io.github.x0x0segfault.farero.net.ProxyType
 import io.github.x0x0segfault.farero.net.SinkConfig
@@ -151,7 +152,14 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (tab == Tab.HOME) R.string.app_name else R.string.tab_settings)) },
+                title = {
+                    val res = when (tab) {
+                        Tab.HOME -> R.string.app_name
+                        Tab.HUNT -> R.string.tab_hunt
+                        Tab.SETTINGS -> R.string.tab_settings
+                    }
+                    Text(stringResource(res))
+                },
             )
         },
         bottomBar = {
@@ -217,8 +225,10 @@ private fun HomeTab(vm: FareroViewModel, state: FareroUiState, modifier: Modifie
             items(state.alerts) { a ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("${a.level.uppercase()} · ${a.ruleId}", style = MaterialTheme.typography.bodyMedium)
-                        Text("${a.tag} · ${a.timestamp}", style = MaterialTheme.typography.bodySmall)
+                        val title = ReportTexts.ruleTitleRes(a.ruleId)?.let { stringResource(it) } ?: a.ruleId
+                        Text("${a.level.uppercase()} · $title", style = MaterialTheme.typography.bodyMedium)
+                        if (!a.detail.isNullOrBlank()) Text(a.detail, style = MaterialTheme.typography.bodySmall)
+                        Text(a.timestamp, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -260,10 +270,9 @@ private fun StatusCard(state: FareroUiState) {
             Text(stringResource(R.string.status_title), style = MaterialTheme.typography.titleMedium)
             val total = state.total.toInt()
             val pending = state.pending.toInt()
-            Text(
-                pluralStringResource(R.plurals.status_events, total, total) + " · " +
-                    pluralStringResource(R.plurals.status_waiting, pending, pending),
-            )
+            val events = pluralStringResource(R.plurals.status_events, total, total)
+            // Without a server nothing is sent, so a "waiting to send" count only confuses.
+            Text(if (state.sinkConfigured) events + " · " + pluralStringResource(R.plurals.status_waiting, pending, pending) else events)
             if (state.forwardBlocked != null) {
                 Text(
                     stringResource(R.string.status_forwarding_blocked, state.forwardBlocked),

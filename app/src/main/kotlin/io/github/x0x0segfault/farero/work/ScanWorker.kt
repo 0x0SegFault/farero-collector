@@ -17,6 +17,8 @@ import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.store.Settings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -37,7 +39,9 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         Logging.apply(ctx)
 
         if (settings.appScan) {
-            val events = runCatching { scan(ctx, store) }
+            // One scan at a time: the periodic scan and "scan now" can start together, and
+            // both would see no saved app list and record every app twice.
+            val events = SCAN_LOCK.withLock { runCatching { scan(ctx, store) } }
                 .onFailure { Log.w(TAG, "scan failed", it) }
                 .getOrDefault(emptyList())
             Work.enqueueCollect(ctx, events)
@@ -89,5 +93,6 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         const val DAY = 86_400L
         const val HARD_CAP_ROWS = 400_000
         val APPS = MapSerializer(String.serializer(), AppInfo.serializer())
+        val SCAN_LOCK = Mutex()
     }
 }
