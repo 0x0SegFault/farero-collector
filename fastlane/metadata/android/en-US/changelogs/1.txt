@@ -1,8 +1,7 @@
-First version.
-• Reads the security log as device owner.
-• Flags certificate changes, boot state, unknown sources and unlock brute force.
-• Sends events to your SIEM: syslog over TLS, Splunk HEC, NDJSON or CEF.
-• Alerts on the phone and plain reports, for example after a trip.
-• Pinned CA, client certificate, proxy and always-on VPN.
-• Encrypted store and encrypted backups.
-• Intro tour, app lock, screenshot blocking.
+First version. Experimental.
+• Reads the security log, the network log and the app list as device owner.
+• 25 Sigma rules and 4 exploit-trace rules on the phone.
+• Indicators: Echap stalkerware list, your MISP, OpenCTI, STIX or plain lists.
+• Sends logs and alerts to your SIEM: syslog over TLS, Splunk HEC, NDJSON or CEF.
+• No SIEM: alerts, Hunt tab and a plain report, for example after a trip.
+• Encrypted store and backups, app lock, intro tour with a safety page.

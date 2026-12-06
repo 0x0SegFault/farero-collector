@@ -37,23 +37,8 @@ jobs:
         run: ./gradlew :app:lintDebug
       - name: Build
         run: ./gradlew :app:assembleDebug
-      # The merged manifest also holds permissions that libraries add (WorkManager,
-      # biometric). Any change here must also go in PRIVACY.md and the in-app list.
       - name: Check permissions (must match PRIVACY.md)
-        run: |
-          scripts/list_permissions.sh app/build/outputs/apk/debug/app-debug.apk > found.txt
-          printf '%s\n' \
-            DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION \
-            android.permission.ACCESS_NETWORK_STATE \
-            android.permission.FOREGROUND_SERVICE \
-            android.permission.INTERNET \
-            android.permission.POST_NOTIFICATIONS \
-            android.permission.QUERY_ALL_PACKAGES \
-            android.permission.RECEIVE_BOOT_COMPLETED \
-            android.permission.USE_BIOMETRIC \
-            android.permission.USE_FINGERPRINT \
-            android.permission.WAKE_LOCK | sort > allowed.txt
-          diff allowed.txt found.txt || { echo "Permissions changed: update PRIVACY.md, the in-app list and this check"; exit 1; }
+        run: scripts/check_permissions.sh app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -40,6 +40,14 @@ data class Posture(
  * `changed` and `removed`. A label change alone is not a change (it follows the language).
  */
 object Inventory {
+    /**
+     * True for the app scan event of Farero itself. Farero is installed with adb and is the
+     * device admin, so app rules would always flag it. Its event is still stored and sent;
+     * it only raises no alert.
+     */
+    fun isOwnApp(e: FareroEvent, ownPackage: String): Boolean =
+        e.tag == "APP_INVENTORY" && e.packageName == ownPackage
+
 
     fun diff(
         previous: Map<String, AppInfo>?,

@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.x0x0segfault.farero.detect.ExploitTraces
+import io.github.x0x0segfault.farero.inventory.Inventory
 import io.github.x0x0segfault.farero.match.Rules
 import io.github.x0x0segfault.farero.match.SigmaMatcher
 import io.github.x0x0segfault.farero.model.FareroEvent
@@ -79,8 +80,11 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         }
 
         val hits = ArrayList<SigmaMatcher.Hit>()
+        val own = applicationContext.packageName
         for ((e, t) in timed) {
-            for (hit in matcher.onEvent(e, t)) {
+            val found = matcher.onEvent(e, t)
+            if (Inventory.isOwnApp(e, own)) continue
+            for (hit in found) {
                 store.insertAlert(hit, e)
                 hits.add(hit)
             }

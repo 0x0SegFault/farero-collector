@@ -13,6 +13,7 @@ import io.github.x0x0segfault.farero.match.RuleSet
 import io.github.x0x0segfault.farero.match.SigmaMatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -114,5 +115,13 @@ class IocAndInventoryTest {
         assertEquals("READ_SMS", Inventory.shortSensitive("android.permission.READ_SMS"))
         assertNull(Inventory.shortSensitive("android.permission.INTERNET"))
         assertNull(Inventory.shortSensitive("com.vendor.permission.READ_SMS"))
+    }
+
+    @Test
+    fun ownAppRaisesNoAlertButOthersDo() {
+        val self = Inventory.event(AppInfo("io.github.x0x0segfault.farero", deviceAdmin = true), "new", "d", "t", 1)
+        val other = Inventory.event(AppInfo("com.example.sync", deviceAdmin = true), "new", "d", "t", 2)
+        assertTrue(Inventory.isOwnApp(self, "io.github.x0x0segfault.farero"))
+        assertFalse(Inventory.isOwnApp(other, "io.github.x0x0segfault.farero"))
     }
 }

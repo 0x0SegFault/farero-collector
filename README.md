@@ -10,7 +10,7 @@
   <img alt="No Google services" src="https://img.shields.io/badge/Google%20services-none-C9A15A?style=flat-square">
   <img alt="Device Owner, no root" src="https://img.shields.io/badge/Device%20Owner-no%20root-C9A15A?style=flat-square">
   <img alt="Sigma rules" src="https://img.shields.io/badge/rules-Sigma-C9A15A?style=flat-square">
-  <img alt="Status: v0.1 in progress" src="https://img.shields.io/badge/status-v0.1%20in%20progress-A8382C?style=flat-square">
+  <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-A8382C?style=flat-square">
   <a href="https://farero.org"><img alt="Website: farero.org" src="https://img.shields.io/badge/web-farero.org-1E2A3A?style=flat-square"></a>
 </p>
 <p align="center">
@@ -126,16 +126,27 @@ python3 scripts/check_translations.py              # strings and store texts
 
 ## Releases
 
-There is no release yet. The first signed release comes with v0.1, on the
-[Releases](https://github.com/0x0SegFault/farero-collector/releases) page. Each release
-will have:
+Download the signed APK from the
+[Releases](https://github.com/0x0SegFault/farero-collector/releases) page. Version 0.1.0 is
+the first release. It is experimental: rules and the report format can change. Changes are
+in [CHANGELOG.md](CHANGELOG.md).
 
-- the signed APK and its SHA-256;
-- the signing certificate fingerprint, so you can check the APK before you install it;
-- the changes, also in [`fastlane/metadata/android/en-US/changelogs/`](fastlane/metadata/android/en-US/changelogs/).
+Check the APK before you install it:
 
-Until then, build from source (see above) to test it. To get a notice when it is out, use
-**Watch → Custom → Releases** on GitHub.
+```sh
+sha256sum -c farero-collector-0.1.0.apk.sha256
+apksigner verify --print-certs farero-collector-0.1.0.apk
+```
+
+The certificate must be `CN=Farero` with this SHA-256 fingerprint:
+
+```
+a68aeb0fd30562d60a3649a111947cba5334e7b03bb2f058a81341385007c9be
+```
+
+Builds are reproducible: the same commit gives the same APK
+(`scripts/verify_reproducible.sh`). To get a notice of new releases, use
+**Watch → Custom → Releases** on GitHub. How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Contributing
 
