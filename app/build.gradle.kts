@@ -96,10 +96,10 @@ dependencies {
     implementation("androidx.sqlite:sqlite-ktx:2.7.0")
 
     // SIEM forwarder (no Google transitive deps)
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.1")
 
     // JVM unit tests: a local HTTPS server, and test certificates made at run time.
     testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.1")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.1")
 }
