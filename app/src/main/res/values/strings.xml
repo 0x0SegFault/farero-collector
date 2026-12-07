@@ -7,7 +7,7 @@
 
     <!-- Consent (shown before any collection or forwarding is enabled) -->
     <string name="consent_title">Before Farero starts</string>
-    <string name="consent_body">Farero is the device owner. It reads the system security log (app starts, installs, certificate changes, unlock attempts), the network log (which app looks up which domain and connects to which address), the list of installed apps with their permissions, data use per app and, if you give the right with a computer, the crash records that Android keeps. It does not read your messages, files or the content of your traffic.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe logs arrive in batches, minutes to hours late. Farero is not a live alarm.</string>
+    <string name="consent_body">What Farero reads depends on the rights you give it. Always: the list of installed apps with their permissions, phone settings, and data use per app. As device owner, or through your MDM: the system security log (app starts, installs, certificate changes, unlock attempts) and the network log (which app looks up which domain and connects to which address). With the DNS watch on: the domain each app looks up. If you give the right with a computer: the crash records that Android keeps. It does not read your messages, files or the content of your traffic.\n\nEvents stay on this device, encrypted, unless you set up a server. Then only these events go to that one server over a secure link.\n\nThe logs arrive in batches, minutes to hours late. Farero is not a live alarm.</string>
     <string name="consent_accept">Turn on logging</string>
     <string name="consent_decline">Not now</string>
 

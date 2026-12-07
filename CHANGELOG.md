@@ -3,6 +3,11 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## Unreleased
+
+- Fix: the first-run text said "Farero is the device owner" on every phone. It now says
+  what Farero reads with each kind of right.
+
 ## 0.5.0 (experimental)
 
 - **Data tab.** Every stored event, newest first, with a search (`word`, `field:word`,
