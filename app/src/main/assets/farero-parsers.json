@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@fa4450d",
+  "source_ref": "farero-detect@163a639",
   "parsers": [
     {
       "id": "bugreport_accessibility",
@@ -1037,6 +1037,40 @@
       }
     },
     {
+      "id": "intrusion_bluetooth_connection",
+      "title": "BLUETOOTH_CONNECTION (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "bluetooth_connection",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "address": {
+          "path": [
+            "bluetooth_connection.addr",
+            "bluetooth_connection.mac_address"
+          ]
+        },
+        "outcome": {
+          "path": "bluetooth_connection.success",
+          "type": "outcome"
+        },
+        "reason": {
+          "path": "bluetooth_connection.reason"
+        }
+      },
+      "emit": {
+        "tag": "BLUETOOTH_CONNECTION",
+        "category": "network"
+      }
+    },
+    {
       "id": "intrusion_cert_authority_installed",
       "title": "CERT_AUTHORITY_INSTALLED (intrusion log)",
       "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
@@ -1062,6 +1096,62 @@
       "emit": {
         "tag": "CERT_AUTHORITY_INSTALLED",
         "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_crypto_self_test_completed",
+      "title": "CRYPTO_SELF_TEST_COMPLETED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "crypto_self_test_completed",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "outcome": {
+          "path": [
+            "crypto_self_test_completed.success",
+            "crypto_self_test_completed"
+          ],
+          "type": "outcome"
+        }
+      },
+      "emit": {
+        "tag": "CRYPTO_SELF_TEST_COMPLETED",
+        "category": "crypto"
+      }
+    },
+    {
+      "id": "intrusion_key_integrity_violation",
+      "title": "KEY_INTEGRITY_VIOLATION (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "key_integrity_violation",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "key_alias": {
+          "path": "key_integrity_violation.key_id"
+        },
+        "uid": {
+          "path": "key_integrity_violation.uid",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "KEY_INTEGRITY_VIOLATION",
+        "category": "crypto"
       }
     },
     {
@@ -1108,6 +1198,27 @@
       "emit": {
         "tag": "KEYGUARD_DISMISSED",
         "category": "auth"
+      }
+    },
+    {
+      "id": "intrusion_logging_stopped",
+      "title": "LOGGING_STOPPED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "logging_stopped",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        }
+      },
+      "emit": {
+        "tag": "LOGGING_STOPPED",
+        "category": "system"
       }
     },
     {
