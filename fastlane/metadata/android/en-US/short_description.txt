@@ -1,1 +1,1 @@
-Find signs of spyware in the Android security log and send them to your SIEM
+Find signs of spyware on Android: bug report check, security log, your SIEM

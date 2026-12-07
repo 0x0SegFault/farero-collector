@@ -3,13 +3,16 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
-## Unreleased
+## 0.3.0 (experimental)
 
 - **Boot check (Hunt).** Key attestation: the secure hardware signs a record of how the
   phone started (verified boot state, bootloader lock, patch levels). Farero checks the
   chain against the Google roots and shows the result. Share the chain as a file and check
   it on a computer with farero-detect `scripts/verify_attestation.py`, with a code you
   choose so the file cannot be an old one.
+- Library updates: Kotlin 2.5.0, coroutines 1.11.0, OkHttp 4.12.1, Fragment 1.9.1,
+  WorkManager 2.12.0.
+- Store text: Hunt and the boot check are in the description.
 
 ## 0.2.9 (experimental)
 

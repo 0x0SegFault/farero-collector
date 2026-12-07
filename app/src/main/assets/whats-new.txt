@@ -1,5 +1,2 @@
-Flags banking malware (screen reader that draws over apps, default SMS app), NFC relay apps, fake app names, a faked store installer and VPN apps from outside a store.
-Hunt: USB devices from the logs, the crash records list, and the last result kept.
-Gaps in the security log are flagged.
-New "What Farero did" list in Settings.
-61 rules.
+Boot check in Hunt: the secure hardware of the phone signs a record of how the phone started (verified boot, bootloader lock, patch levels). Farero checks it against the Google roots. Share the file to check it on a computer, with a code you choose.
+Library updates (Kotlin 2.5, WorkManager 2.12, OkHttp 4.12.1).

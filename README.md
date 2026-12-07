@@ -78,7 +78,7 @@ Events and alerts go to your SIEM, or stay on the phone.
 4. Run:
    ```sh
    adb devices                                     # the phone must show as "device"
-   adb install farero-collector-0.2.9.apk
+   adb install farero-collector-0.3.0.apk
    adb shell dpm set-device-owner io.github.x0x0segfault.farero/.FareroAdminReceiver
    adb shell dumpsys device_policy | grep -A3 "Device Owner"   # check
    # Optional: crash records (how a process crashed: memory error, bug, stopped by a person)
@@ -241,8 +241,8 @@ and turn on **Include prereleases** (0.x versions are pre-releases):
 Check the APK before you install it:
 
 ```sh
-sha256sum -c farero-collector-0.2.9.apk.sha256
-apksigner verify --print-certs farero-collector-0.2.9.apk
+sha256sum -c farero-collector-0.3.0.apk.sha256
+apksigner verify --print-certs farero-collector-0.3.0.apk
 ```
 
 The certificate must be `CN=Farero` with this SHA-256 fingerprint:
