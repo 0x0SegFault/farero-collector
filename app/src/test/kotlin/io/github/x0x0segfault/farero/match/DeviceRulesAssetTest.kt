@@ -35,6 +35,7 @@ class DeviceRulesAssetTest {
                 "farero_app_stalkerware_package", "farero_app_stalkerware_cert",
                 "farero_app_hidden_accessibility", "farero_app_sideloaded_admin", "farero_posture_adb_enabled",
                 "farero_posture_patch_outdated", "farero_crash_tombstone_system",
+                "farero_posture_user_ca", "farero_posture_proxy_set", "farero_posture_other_device_owner",
                 "farero_crash_memory_attack_surface", "farero_crash_mte_fault", "farero_crash_memory_system", "farero_crash_burst",
                 "farero_app_adb_installed_accessibility", "farero_app_adb_installed_notification",
                 "farero_posture_exploited_fix_missing", "farero_crash_memory_missing_fix",
@@ -155,5 +156,17 @@ class DeviceRulesAssetTest {
     @Test fun crashOfTheCryptoSelfTestFires() {
         assertTrue("farero_crypto_self_test_failed" in firing(ev("CRYPTO_SELF_TEST_COMPLETED") { copy(outcome = "failure") }))
         assertFalse("farero_crypto_self_test_failed" in firing(ev("CRYPTO_SELF_TEST_COMPLETED") { copy(outcome = "success") }))
+    }
+
+    @Test fun postureInterceptionAndOwnerRulesFire() {
+        val e = ev("DEVICE_POSTURE") {
+            copy(category = "system", source = "posture", userCaPresent = true, httpProxySet = true, deviceOwnerOther = true)
+        }
+        val ids = firing(e)
+        assertTrue(ids.toString(), "farero_posture_user_ca" in ids)
+        assertTrue(ids.toString(), "farero_posture_proxy_set" in ids)
+        assertTrue(ids.toString(), "farero_posture_other_device_owner" in ids)
+        val clean = ev("DEVICE_POSTURE") { copy(userCaPresent = false, httpProxySet = false, deviceOwnerOther = false) }
+        assertFalse(firing(clean).any { it in setOf("farero_posture_user_ca", "farero_posture_proxy_set", "farero_posture_other_device_owner") })
     }
 }

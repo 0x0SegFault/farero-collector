@@ -273,7 +273,7 @@
     <string name="hunt_reason_permissions">Asks for: %1$s</string>
     <string name="hunt_installer">Installed by: %1$s</string>
     <string name="hunt_domains_title">Domains contacted</string>
-    <string name="hunt_domains_none">No network log yet. It needs Device Owner and the network log switch in Settings.</string>
+    <string name="hunt_domains_none">No lookups recorded yet. They come from the network log (device owner or MDM) or from the DNS monitor in Settings.</string>
     <plurals name="hunt_domain_count">
         <item quantity="one">%1$d lookup</item>
         <item quantity="other">%1$d lookups</item>
@@ -513,6 +513,12 @@
     <string name="rule_usb_chain_advice">A forensic tool emulated this kind of device (a webcam, sound card, mouse or touch pad) to exploit bugs in the Android USB drivers. These are real devices too. Did you connect such a device? Was the phone out of your hands? Look at the other USB devices and restarts at the same time.</string>
     <string name="rule_usb_connected_title">USB device connected to the phone</string>
     <string name="rule_bt_keyboard_paired_title">A Bluetooth keyboard is paired with the phone</string>
+    <string name="rule_user_ca_title">The phone trusts a certificate that was added</string>
+    <string name="rule_user_ca_advice">A CA certificate was added by a person or an app. With it and a proxy or VPN, someone can read the encrypted traffic of some apps. Does it belong to your work, school or a VPN you use? If not, remove it in Settings, Security, Encryption and credentials, User credentials.</string>
+    <string name="rule_proxy_title">A network proxy is set</string>
+    <string name="rule_proxy_advice">Apps send their web traffic through another computer first. That computer sees where the apps connect. Did you, your work or your school set it? If not, set Proxy to None in the Wi-Fi network settings.</string>
+    <string name="rule_other_owner_title">Another app controls the whole phone</string>
+    <string name="rule_other_owner_advice">An app is the device owner: it can install apps, read the network log and set rules for the phone. This is normal on a phone that work or school manages. If nobody manages your phone, ask a digital-security helpline before you change anything: the person who set it up may notice.</string>
     <string name="rule_bt_keyboard_paired_advice">The phone keeps a pairing with a device that says it is a keyboard. It can type on the phone each time it is near, also after a restart. Did you pair a keyboard? If not, remove it in Settings, Connected devices, and update the phone.</string>
     <string name="rule_usb_connected_advice">A device was plugged into the phone: a keyboard, a USB stick, a hub, an adapter, or a forensic tool. A charger or a computer does not show here. Do you know this device? Was the phone out of your hands at that time?</string>
     <string name="rule_install_apps_advice">A dropper looks harmless, then installs the real malware. Is this an app store such as F-Droid, or a file manager, that you installed on purpose? If not, look for apps that appeared at the same time, and ask for help.</string>
@@ -666,6 +672,15 @@
     <string name="selfcheck_signer_other">This app is signed with another key: it is not a Farero build from CabaneLab. Install Farero from the Releases page.</string>
     <string name="selfcheck_signer_unknown">Android did not give the signer of this app.</string>
     <string name="selfcheck_access">Log access now: %1$s</string>
+    <string name="dns_vpn_session">Farero DNS monitor</string>
+    <string name="dns_title">DNS monitor</string>
+    <string name="dns_help">With no device owner, Farero can still see the names of the servers each app looks up, and check them against the indicators. It uses Android\'s VPN slot for DNS only: other traffic does not go through Farero, and lookups go on to the DNS servers your network gives, as before.</string>
+    <string name="dns_switch">Watch DNS lookups</string>
+    <string name="dns_block">Block known bad domains</string>
+    <string name="dns_limits">Android runs one VPN at a time: this stops when you start another VPN app. With Private DNS set to a provider name, or in an app with its own secure DNS, lookups do not come here. To start it again after a restart, turn on Always-on VPN for Farero in Android settings.</string>
+    <string name="dns_not_needed">Farero already reads the network log as device owner or through your MDM: the DNS monitor is not needed.</string>
+    <string name="activity_dns_started">DNS monitor started</string>
+    <string name="activity_dns_stopped">DNS monitor stopped</string>
     <string name="activity_failed">failed</string>
     <string name="crash_src_tombstone">native crash, with its crash file</string>
     <string name="crash_src_app_native">native crash of an app</string>

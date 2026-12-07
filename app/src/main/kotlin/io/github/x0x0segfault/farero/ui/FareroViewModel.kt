@@ -71,6 +71,8 @@ data class FareroUiState(
     val activity: List<io.github.x0x0segfault.farero.audit.Audit.Entry> = emptyList(),
     val signer: io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.UNKNOWN,
     val accessMode: String = "NONE",
+    val dnsMonitor: Boolean = false,
+    val dnsBlock: Boolean = false,
     val managedLocked: Boolean = false,
     val managedServer: Boolean = false,
     val appLock: Boolean = true,
@@ -514,7 +516,11 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
             val rights = Access.of(ctx)
             val crashLog = CrashLogReader.works(ctx)
             io.github.x0x0segfault.farero.selfcheck.SelfCheck.recordAccess(ctx, rights)
-            if (rights.anyLog || crashLog) Work.schedulePeriodicScan(ctx)
+            // The app and settings scan needs no rights: it runs for everyone after consent.
+            if (rights.anyLog || crashLog || settings.consentGiven) Work.schedulePeriodicScan(ctx)
+            // The DNS monitor after a restart of the app (Android keeps the VPN permission).
+            if (settings.dnsMonitor && !io.github.x0x0segfault.farero.dns.DnsVpnService.running &&
+                android.net.VpnService.prepare(ctx) == null) io.github.x0x0segfault.farero.dns.DnsVpnService.start(ctx)
             FareroUiState(
                 introDone = settings.introDone,
                 consentGiven = settings.consentGiven,
@@ -530,6 +536,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 activity = io.github.x0x0segfault.farero.audit.Audit.recent(ctx, 50),
                 signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.signer(ctx),
                 accessMode = rights.mode.name,
+                dnsMonitor = settings.dnsMonitor,
+                dnsBlock = settings.dnsBlock,
                 managedLocked = settings.managedLocked,
                 managedServer = settings.managedServer,
                 appLock = settings.appLock,
@@ -605,6 +613,22 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     private fun refreshWhenDone(work: java.util.UUID) = viewModelScope.launch {
         WorkManager.getInstance(getApplication()).getWorkInfoByIdFlow(work)
             .first { it == null || it.state.isFinished }
+        refresh()
+    }
+
+    /** Turns the local DNS monitor on (after Android's VPN dialog said yes) or off. */
+    fun setDnsMonitor(on: Boolean) {
+        val ctx = getApplication<Application>()
+        settings.dnsMonitor = on
+        if (on) io.github.x0x0segfault.farero.dns.DnsVpnService.start(ctx)
+        else io.github.x0x0segfault.farero.dns.DnsVpnService.stop(ctx)
+        refresh()
+        // The service writes its "started" or "stopped" entry a moment later: show it.
+        viewModelScope.launch { kotlinx.coroutines.delay(1000); refresh() }
+    }
+
+    fun setDnsBlock(on: Boolean) {
+        settings.dnsBlock = on
         refresh()
     }
 

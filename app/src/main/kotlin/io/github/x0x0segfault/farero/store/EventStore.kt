@@ -267,7 +267,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
 
     /** Events of the period except the high-volume network sources, oldest first. */
     fun eventsBetweenExceptNetwork(fromEpoch: Long?, toEpoch: Long?): List<FareroEvent> {
-        val where = StringBuilder("event_time IS NOT NULL AND (source IS NULL OR source NOT IN ('network_log','net_stats'))")
+        val where = StringBuilder("event_time IS NOT NULL AND (source IS NULL OR source NOT IN ('network_log','dns_vpn','net_stats'))")
         val args = ArrayList<Any>()
         if (fromEpoch != null) { where.append(" AND event_time >= ?"); args.add(fromEpoch) }
         if (toEpoch != null) { where.append(" AND event_time <= ?"); args.add(toEpoch) }
@@ -382,11 +382,11 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         val now = System.currentTimeMillis() / 1000
         val pendingGuard = if (keepPending) " AND delivery_state != '${DeliveryState.PENDING.name}'" else ""
         db.execSQL(
-            "DELETE FROM events WHERE source IN ('network_log','net_stats') AND event_time < ?$pendingGuard",
+            "DELETE FROM events WHERE source IN ('network_log','dns_vpn','net_stats') AND event_time < ?$pendingGuard",
             arrayOf<Any?>(now - networkRetainDays * 86_400L),
         )
         db.execSQL(
-            "DELETE FROM events WHERE (source IS NULL OR source NOT IN ('network_log','net_stats')) AND event_time < ?$pendingGuard",
+            "DELETE FROM events WHERE (source IS NULL OR source NOT IN ('network_log','dns_vpn','net_stats')) AND event_time < ?$pendingGuard",
             arrayOf<Any?>(now - retainDays * 86_400L),
         )
         val total = totalCount()
@@ -394,7 +394,7 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
             val excess = total - hardCapRows
             db.execSQL(
                 "DELETE FROM events WHERE id IN (SELECT id FROM events ORDER BY " +
-                    "CASE WHEN source IN ('network_log','net_stats') THEN 0 ELSE 1 END, id ASC LIMIT ?)",
+                    "CASE WHEN source IN ('network_log','dns_vpn','net_stats') THEN 0 ELSE 1 END, id ASC LIMIT ?)",
                 arrayOf<Any?>(excess),
             )
         }

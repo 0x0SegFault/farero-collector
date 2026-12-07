@@ -24,6 +24,15 @@ It also reads, each on by default and each with a switch in Settings:
   security patch, user certificates, screen lock set or not) and data use per app per day.
   Only changes are recorded.
 
+- **DNS monitor** (off by default): with no device owner, Farero can run a local VPN that
+  carries only DNS. It reads the name each app looks up, the addresses in the answer and
+  the app that asked. Not the content of any other traffic: only DNS goes into this VPN.
+  Kept on the phone for 30 days, as the network log.
+
+The app scan also reads settings that any app can read: the names of user CA
+certificates, the proxy and Private DNS of the network in use, whether another VPN is on,
+and which apps are device or profile owner.
+
 Security, app and settings events are kept 365 days on the phone. With a SIEM, events that
 wait for delivery are kept until sent, up to a fixed limit, so the phone never fills up.
 
@@ -38,6 +47,11 @@ export only.
 downloads them once a day over HTTPS, through the SIEM proxy if you set one. The request
 carries only the API key or token you gave for that feed. Matching happens on the phone;
 no event, app list or domain from the phone goes to the feed server.
+
+**DNS monitor**: each lookup goes on, unchanged, to the DNS servers of the network the
+phone uses, the same servers it uses without Farero. Farero adds no server of its own.
+With **Block known bad domains** on, a lookup of a domain in the indicators does not
+leave the phone: Farero answers "no such domain".
 
 `device_id` is a **random UUID** generated at enrollment. It is never the IMEI, serial,
 MAC, phone number or any account — enforced in code and asserted in tests.
@@ -56,6 +70,10 @@ MAC, phone number or any account — enforced in code and asserted in tests.
 | `FOREGROUND_SERVICE`, `WAKE_LOCK` | Added by Android WorkManager: finish a long send or collection run safely. |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | App lock: unlock with your fingerprint or screen lock. Farero never sees your fingerprint. |
 | `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX: keeps internal app messages private to Farero. |
+
+The DNS monitor needs no permission: Android shows its own dialog the first time, and a key
+icon while it runs. `BIND_VPN_SERVICE` in the manifest protects the service, so that only
+Android can start it.
 
 CI fails if the app asks for a permission that is not in this list.
 

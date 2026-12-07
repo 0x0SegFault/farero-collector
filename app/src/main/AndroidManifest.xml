@@ -130,5 +130,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- Local DNS monitor (dns/DnsVpnService): only DNS goes through it. The user turns it on. -->
+        <service
+            android:name=".dns.DnsVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

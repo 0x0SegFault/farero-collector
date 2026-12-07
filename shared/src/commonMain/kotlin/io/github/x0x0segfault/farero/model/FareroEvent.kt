@@ -118,6 +118,16 @@ data class FareroEvent(
     @SerialName("user_ca_count") val userCaCount: Int? = null,
     @SerialName("auto_time") val autoTime: Boolean? = null,
     @SerialName("lock_secure") val lockSecure: Boolean? = null,
+    @SerialName("user_ca_present") val userCaPresent: Boolean? = null,
+    @SerialName("user_ca_names") val userCaNames: List<String>? = null,
+    @SerialName("http_proxy") val httpProxy: String? = null,
+    @SerialName("http_proxy_set") val httpProxySet: Boolean? = null,
+    @SerialName("private_dns") val privateDns: String? = null,
+    @SerialName("vpn_active") val vpnActive: Boolean? = null,
+    @SerialName("device_owner_app") val deviceOwnerApp: String? = null,
+    @SerialName("device_owner_other") val deviceOwnerOther: Boolean? = null,
+    @SerialName("profile_owner_apps") val profileOwnerApps: List<String>? = null,
+    @SerialName("profiles") val profiles: Int? = null,
 
     // bugreport / androidqf: APP_OP_USED, SYSTEM_CRASH
     @SerialName("app_op") val appOp: String? = null,
@@ -187,6 +197,8 @@ data class FareroEvent(
     fun values(name: String): List<String> = when (name) {
         "resolved_ips" -> resolvedIps.orEmpty()
         "permissions" -> permissions.orEmpty()
+        "user_ca_names" -> userCaNames.orEmpty()
+        "profile_owner_apps" -> profileOwnerApps.orEmpty()
         else -> listOfNotNull(field(name))
     }
 
@@ -262,6 +274,16 @@ data class FareroEvent(
         "user_ca_count" -> userCaCount?.toString()
         "auto_time" -> autoTime?.toString()
         "lock_secure" -> lockSecure?.toString()
+        "user_ca_present" -> userCaPresent?.toString()
+        "user_ca_names" -> userCaNames?.joinToString(",")
+        "http_proxy" -> httpProxy
+        "http_proxy_set" -> httpProxySet?.toString()
+        "private_dns" -> privateDns
+        "vpn_active" -> vpnActive?.toString()
+        "device_owner_app" -> deviceOwnerApp
+        "device_owner_other" -> deviceOwnerOther?.toString()
+        "profile_owner_apps" -> profileOwnerApps?.joinToString(",")
+        "profiles" -> profiles?.toString()
         "app_op" -> appOp
         "app_op_mode" -> appOpMode
         "last_access_time" -> lastAccessTime

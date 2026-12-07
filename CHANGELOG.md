@@ -5,6 +5,14 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 
 ## Unreleased
 
+- **DNS monitor (Settings, optional).** For phones with no device owner: a local VPN for
+  DNS only shows the domains each app looks up, in Hunt, and checks them with the domain
+  indicators and rules. Optional: block known bad domains. Lookups go on to the DNS
+  servers of the network, as before. Stops when another VPN app starts.
+- **More settings in the app scan**, readable with no special access: user CA
+  certificates by name, a proxy, Private DNS, another VPN, another device or profile owner.
+  New flags (medium): a user CA certificate, a proxy, another app as device owner.
+
 - **Paired Bluetooth devices (Hunt).** The bug report lists the devices paired with the
   phone. A flag (low) for a paired keyboard: a pairing stays after a restart, so this also
   shows a keyboard that is not connected now.

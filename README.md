@@ -147,7 +147,25 @@ The report you share holds only these findings, not the full app list. A bug rep
 no security log and no network log, so it cannot show unlocks, restarts or domains: use
 way 1 or 2 for those. The bug report itself holds personal data: keep it private.
 
-**In all three ways**, a clean result does not prove a clean phone. No app can see an
+### Without device owner: the DNS monitor
+
+Settings → **Watch DNS lookups**. Farero uses Android's VPN slot for DNS only: the phone
+gets one DNS server inside Farero and one route to it. All other traffic goes out as before.
+Each lookup goes on to the DNS servers your network gives, and Android tells Farero which
+app made it (Android 10 and later). The lookups go into **Hunt → Domains contacted** and
+are checked with the same domain indicators and rules as the network log.
+**Block known bad domains** answers "no such domain" for a domain in the indicators.
+
+Limits:
+- Android has one VPN slot. With another VPN app on (Proton VPN or others), the DNS
+  monitor cannot run, and Android stops it when the other VPN starts.
+- With Private DNS set to a provider name (strict mode), Android encrypts lookups to that
+  provider and they do not come to Farero.
+- An app with its own encrypted DNS (DNS over HTTPS) is not seen.
+- With device owner or an MDM, the network log already has all this, next to any VPN: the
+  DNS monitor is not needed.
+
+**In all these ways**, a clean result does not prove a clean phone. No app can see an
 exploit in memory or in the kernel; Farero sees the traces around it. If someone may watch
 your phone, read the safety page in the app first, and talk to a support service before
 you remove anything.
@@ -159,8 +177,11 @@ you remove anything.
   Android keeps from just before a restart. The network log (DNS lookups and connections
   per app). A scan of installed apps (installer, signer, accessibility, device admin,
   keyboard, hidden icon), device settings and data use per app. Only changes are recorded.
-  See [docs/contract-v0.2.md](docs/contract-v0.2.md).
-- **Detect on the phone.** 61 Sigma rules exported from farero-detect
+  The settings include what any app can read with no special access: user CA
+  certificates, a proxy, Private DNS, a VPN, and an app other than Farero as device or
+  profile owner. See [docs/contract-v0.2.md](docs/contract-v0.2.md).
+- **DNS monitor (optional, no device owner needed).** See below.
+- **Detect on the phone.** 65 Sigma rules exported from farero-detect
   (`app/src/main/assets/farero-rules.json`), and 4 exploit-trace rules in code: an unlock
   with no PIN after a restart, adb used before the owner unlocked, a restart with no clean
   shutdown, and a browser that loads a plain-HTTP page and then a never-seen domain. They

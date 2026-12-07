@@ -35,6 +35,9 @@ class IocAndInventoryTest {
         assertNull(index.match("farero_stalkerware_domain", "notthetruthspy.com", "domain"))
         assertNull(index.match("farero_stalkerware_domain", "com", "domain"))
         assertNull(index.match("farero_stalkerware_domain", "api.thetruthspy.com", "exact"))
+        // The DNS monitor blocks with this call: any list of type domain.
+        assertEquals("X", index.matchType("domain", "c2.spy.example", "domain"))
+        assertNull(index.matchType("domain", "example.org", "domain"))
     }
 
     @Test fun certsAreNormalised() {

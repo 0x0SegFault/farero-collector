@@ -293,6 +293,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState) {
         item { ScreenHeader(stringResource(R.string.tab_settings), beaconOf(state)) }
         item { SinkCard(vm, state) }
         item { SourcesCard(vm, state) }
+        item { DnsMonitorCard(vm, state) }
         item { ActivityCard(state) }
         item { SelfCheckCard(state) }
         item { FeedsCard(vm, state) }
@@ -992,7 +993,7 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
         }
         item(key = "hunt:boot") { BootCheckCard(vm) }
 
-        if (!live) {
+        if (!live && !state.dnsMonitor) {
             item {
                 Text(stringResource(R.string.hunt_footer), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -1284,6 +1285,8 @@ internal fun ActivityCard(state: FareroUiState) {
                     io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP -> stringResource(R.string.activity_backup)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.REPORT -> stringResource(R.string.activity_report)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.BOOT_CHECK -> stringResource(R.string.activity_boot_check)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.DNS_MONITOR ->
+                        stringResource(if (e.to == "started") R.string.activity_dns_started else R.string.activity_dns_stopped)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.ACCESS_CHANGE -> (e.to ?: "").split(">").let {
                         stringResource(R.string.activity_access_change, accessName(it.getOrNull(0)), accessName(it.getOrNull(1)))
                     }
@@ -1338,6 +1341,40 @@ private fun SelfCheckCard(state: FareroUiState) {
             }), style = MaterialTheme.typography.bodyMedium,
                 color = if (state.signer == io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.OTHER) sea.warn else MaterialTheme.colorScheme.onSurface)
             Text(stringResource(R.string.selfcheck_access, accessName(state.accessMode)), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Settings: the local DNS monitor (dns/DnsVpnService), for phones with no device owner. */
+@Composable
+private fun DnsMonitorCard(vm: FareroViewModel, state: FareroUiState) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) vm.setDnsMonitor(true)
+    }
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.dns_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.dns_help), style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.dns_switch), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = state.dnsMonitor, onCheckedChange = { on ->
+                    if (!on) vm.setDnsMonitor(false)
+                    else {
+                        val intent = android.net.VpnService.prepare(context)
+                        if (intent == null) vm.setDnsMonitor(true) else {
+                            LockGate.skipNextLock()
+                            ask.launch(intent)
+                        }
+                    }
+                })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.dns_block), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = state.dnsBlock, enabled = state.dnsMonitor, onCheckedChange = vm::setDnsBlock)
+            }
+            Text(stringResource(if (state.networkLogAccess) R.string.dns_not_needed else R.string.dns_limits),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

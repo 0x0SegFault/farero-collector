@@ -85,9 +85,17 @@ object AppScanner {
         val cr = context.contentResolver
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         val rights = Access.of(context)
-        val caCount = if (rights.caCerts) {
+        // CAs added by the user or an app: any app may read their names in AndroidCAStore.
+        val userCas = userCaNames()
+        val caCount = userCas?.size ?: if (rights.caCerts) {
             runCatching { dpm.getInstalledCaCerts(Access.admin(context, rights)).size }.getOrNull()
         } else null
+        val net = network(context)
+        val own = context.packageName
+        val admins = runCatching { dpm.activeAdmins.orEmpty().map { it.packageName }.distinct() }.getOrDefault(emptyList())
+        val deviceOwner = admins.firstOrNull { it != own && runCatching { dpm.isDeviceOwnerApp(it) }.getOrDefault(false) }
+        val profileOwners = admins.filter { it != own && runCatching { dpm.isProfileOwnerApp(it) }.getOrDefault(false) }
+        val profiles = runCatching { context.getSystemService(android.os.UserManager::class.java).userProfiles.size }.getOrNull()
         return Posture(
             adbEnabled = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, 0) == 1,
             developerOptions = Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1,
@@ -95,6 +103,9 @@ object AppScanner {
             userCaCount = caCount,
             autoTime = Settings.Global.getInt(cr, Settings.Global.AUTO_TIME, 1) == 1,
             lockSecure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure,
+            userCaNames = userCas.orEmpty().take(20),
+            httpProxy = net.proxy, privateDns = net.privateDns, vpnActive = net.otherVpn,
+            deviceOwnerOther = deviceOwner, profileOwnerOther = profileOwners, profiles = profiles,
         ).let { p ->
             val miss = runCatching {
                 val v = CaptureReader.vulns(context)
@@ -102,8 +113,35 @@ object AppScanner {
             }.getOrDefault(emptyList())
             p.copy(androidRelease = Build.VERSION.RELEASE, exploitedMissing = miss.map { it.cve }.takeLast(10),
                 exploitedMissingCount = miss.size)
-        }
+        }.also { if (io.github.x0x0segfault.farero.BuildConfig.DEBUG) android.util.Log.d("FareroScan", "posture $it") }
     }
+
+    /** Names of the user-added CA certificates, or null when the store cannot be read. */
+    private fun userCaNames(): List<String>? = runCatching {
+        val ks = java.security.KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+        ks.aliases().toList().filter { it.startsWith("user:") }.map { alias ->
+            val c = ks.getCertificate(alias) as? java.security.cert.X509Certificate
+            c?.subjectX500Principal?.name?.let { dn -> Regex("CN=([^,]+)").find(dn)?.groupValues?.get(1) ?: dn } ?: alias
+        }.sorted()
+    }.getOrNull()
+
+    private data class Net(val proxy: String?, val privateDns: String?, val otherVpn: Boolean?)
+
+    /** Proxy, Private DNS and VPN of the networks the phone uses now. */
+    private fun network(context: Context): Net = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val proxy = cm.defaultProxy?.let { p ->
+            if (p.pacFileUrl != null && p.pacFileUrl != android.net.Uri.EMPTY) p.pacFileUrl.toString()
+            else p.host?.takeIf { it.isNotBlank() }?.let { "$it:${p.port}" }
+        }
+        val lp = cm.activeNetwork?.let { cm.getLinkProperties(it) }
+        val privateDns = lp?.takeIf { it.isPrivateDnsActive }?.privateDnsServerName
+        @Suppress("DEPRECATION")
+        val vpn = cm.allNetworks.any { n ->
+            cm.getNetworkCapabilities(n)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+        } && !io.github.x0x0segfault.farero.dns.DnsVpnService.running
+        Net(proxy, privateDns, vpn)
+    }.getOrDefault(Net(null, null, null))
 
     private fun launcherPackages(pm: PackageManager): Set<String> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

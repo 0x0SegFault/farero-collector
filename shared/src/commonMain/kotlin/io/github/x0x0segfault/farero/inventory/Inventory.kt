@@ -58,6 +58,20 @@ data class Posture(
     /** Exploited Android bugs this patch level lacks the fix of (farero-vulns.json). */
     val exploitedMissing: List<String> = emptyList(),
     val exploitedMissingCount: Int = 0,
+    /** Names (CN) of the CA certificates a user or an app added (AndroidCAStore "user:"). */
+    val userCaNames: List<String> = emptyList(),
+    /** host:port of a proxy set for all traffic, or a PAC URL. */
+    val httpProxy: String? = null,
+    /** Private DNS server name when the phone uses one (strict mode). */
+    val privateDns: String? = null,
+    /** A VPN of another app is up. */
+    val vpnActive: Boolean? = null,
+    /** The device owner app, when it is not Farero. */
+    val deviceOwnerOther: String? = null,
+    /** Profile owner apps (work profile, or a profile made by an app), when not Farero. */
+    val profileOwnerOther: List<String> = emptyList(),
+    /** Profiles of this user (2 or more: a work profile or a cloned-app profile). */
+    val profiles: Int? = null,
 )
 
 /**
@@ -129,6 +143,12 @@ object Inventory {
             exploitedFixesMissing = current.exploitedMissingCount > 0,
             exploitedFixesMissingCount = current.exploitedMissingCount,
             exploitedFixesMissingCves = current.exploitedMissing.ifEmpty { null },
+            userCaPresent = current.userCaCount?.let { it > 0 },
+            userCaNames = current.userCaNames.ifEmpty { null },
+            httpProxy = current.httpProxy, httpProxySet = current.httpProxy != null,
+            privateDns = current.privateDns, vpnActive = current.vpnActive,
+            deviceOwnerApp = current.deviceOwnerOther, deviceOwnerOther = current.deviceOwnerOther != null,
+            profileOwnerApps = current.profileOwnerOther.ifEmpty { null }, profiles = current.profiles,
         )
     }
 

@@ -48,6 +48,16 @@ class Settings(context: Context) {
 
     /** The first-run tour was shown (or skipped). */
     /** The version code whose "What's new" the person saw. 0: never. */
+    /** The local DNS monitor (dns/DnsVpnService) is on. */
+    var dnsMonitor: Boolean
+        get() = prefs.getBoolean("dns_monitor", false)
+        set(v) = prefs.edit { putBoolean("dns_monitor", v) }
+
+    /** The DNS monitor answers "no such name" for domains in the indicators. */
+    var dnsBlock: Boolean
+        get() = prefs.getBoolean("dns_block", false)
+        set(v) = prefs.edit { putBoolean("dns_block", v) }
+
     var whatsNewSeen: Int
         get() = prefs.getInt("whats_new_seen", 0)
         set(v) = prefs.edit { putInt("whats_new_seen", v) }

@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@580180d",
+  "source_ref": "farero-detect@c300aaa",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -419,6 +419,30 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "security_patch_outdated"
+      ]
+    },
+    {
+      "id": "farero_posture_user_ca",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "user_ca_present"
+      ]
+    },
+    {
+      "id": "farero_posture_proxy_set",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "http_proxy_set"
+      ]
+    },
+    {
+      "id": "farero_posture_other_device_owner",
+      "level": "medium",
+      "tag": "DEVICE_POSTURE",
+      "true": [
+        "device_owner_other"
       ]
     },
     {
