@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -386,7 +387,7 @@ private fun SettingsSection(s: CaptureFindings.Summary) {
 
 @Composable
 private fun CheckedCard(c: CaptureFindings.Checked) {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Eyebrow(stringResource(R.string.capture_checked_title), modifier = Modifier.padding(top = 12.dp))
