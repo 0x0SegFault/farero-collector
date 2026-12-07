@@ -39,7 +39,7 @@ object CaptureReport {
         }
 
         heading(str(R.string.capture_report_result))
-        line(if (sum.flags.isEmpty()) str(R.string.capture_verdict_clean) else str(R.string.capture_verdict_flags, sum.flags.size))
+        line(verdict(sum, s))
         line(str(R.string.capture_apps_line, sum.apps, sum.userApps, sum.notFromStore))
 
         heading(str(R.string.capture_flags))
@@ -47,7 +47,29 @@ object CaptureReport {
         for (f in sum.flags) {
             val what = listOfNotNull(f.packageName, f.detail).joinToString(" · ")
             line("${f.level.uppercase()}  ${ruleTitle(f.ruleId)}" + (if (what.isNotEmpty()) "  ($what)" else ""))
+            line("  " + (if (f.count > 1) str(R.string.capture_flag_times, f.count, time(f.first), time(f.time)) else time(f.time)) +
+                "  [${f.ruleId}]")
+            if (f.recurring) line("  " + str(R.string.capture_flag_recurring))
             ruleAdvice(f.ruleId).takeIf { it.isNotBlank() }?.let { line("  $it") }
+        }
+
+        if (sum.flags.isNotEmpty()) {
+            heading(str(R.string.capture_overview))
+            line(str(R.string.capture_overview_help))
+            line()
+            line(str(R.string.capture_by_rule) + ":")
+            for (r in sum.byRule) {
+                line("  ${r.level.uppercase()}  ${ruleTitle(r.ruleId)}  [${r.ruleId}]")
+                line("    " + str(R.string.capture_by_rule_row, r.hits, r.subjects, time(r.first), time(r.last)))
+            }
+            line(str(R.string.capture_by_subject) + ":")
+            for (w in sum.bySubject) {
+                line("  ${w.level.uppercase()}  ${w.subject}")
+                line("    " + str(R.string.capture_by_subject_row, w.hits, w.rules.joinToString(", ")))
+            }
+            line(str(R.string.capture_by_indicator) + ":")
+            if (sum.byIndicator.isEmpty()) line("  " + str(R.string.capture_no_indicator_hits))
+            for (i in sum.byIndicator) line("  ${i.list}: " + str(R.string.capture_by_indicator_row, i.hits, i.names.joinToString(", ")))
         }
 
         heading(str(R.string.capture_powers))
@@ -129,6 +151,12 @@ object CaptureReport {
         line("• " + str(R.string.capture_report_note_findings))
         line("• " + str(R.string.report_note_safety))
         return out.toString()
+    }
+
+    fun verdict(sum: CaptureFindings.Summary, s: (Int, Array<out Any>) -> String): String = when {
+        sum.flags.isEmpty() -> s(R.string.capture_verdict_clean, emptyArray())
+        sum.hits > sum.flags.size -> s(R.string.capture_verdict_hits, arrayOf(sum.flags.size, sum.hits))
+        else -> s(R.string.capture_verdict_flags, arrayOf(sum.flags.size))
     }
 
     fun formatName(format: String, s: (Int, Array<out Any>) -> String) = s(formatRes(format), emptyArray())

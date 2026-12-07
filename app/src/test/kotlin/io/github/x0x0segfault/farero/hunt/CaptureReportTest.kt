@@ -33,7 +33,9 @@ class CaptureReportTest {
         val s = summary()
         assertEquals(3, s.apps)
         // The kernel crash (KASAN, memory error in a system process) and the USB keyboard add a medium and a low.
-        assertEquals(List(5) { "high" } + List(8) { "medium" } + List(14) { "low" }, s.flags.map { it.level })
+        // 27 hits; the same rule on the same app or process is one flag.
+        assertEquals(27, s.hits)
+        assertEquals(List(3) { "high" } + List(7) { "medium" } + List(9) { "low" }, s.flags.map { it.level })
         // Installed with adb (com.android.shell) and reads the screen.
         assertEquals("farero_app_adb_installed_accessibility", s.flags.first().ruleId)
         assertEquals("com.example.helper", s.powers.first().packageName)

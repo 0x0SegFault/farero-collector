@@ -85,6 +85,49 @@ class CaptureCheckedTest {
         assertEquals(0, seen[CaptureFindings.DataPart.CRASHES])
     }
 
+    @Test fun repeated_hits_of_one_rule_on_one_process_give_one_flag() {
+        fun f(rule: String, who: String?, t: String, level: String = "low", list: String? = null, detail: String? = null) =
+            CaptureFindings.Flag(rule, level, detail, who, t, "SYSTEM_CRASH", iocList = list)
+        val months = (1..9).map { f("mem", "/vendor/bin/example_daemon", "2026-0$it-01T00:00:00Z", level = "medium") }
+        val flags = months + listOf(
+            f("crash", "/vendor/bin/example_daemon", "2026-01-01T00:00:00Z"),
+            f("crash", "com.example.nfc", "2026-02-01T00:00:00Z"),
+            f("crash", "com.example.nfc", "2026-03-01T00:00:00Z"),
+            f("pkg", "com.example.spy", "2026-01-05T00:00:00Z", level = "high", list = "farero_stalkerware_pkg", detail = "ExampleSpy"),
+        )
+        val s = CaptureFindings.summarize("bugreport", emptyList(), flags.shuffled(kotlin.random.Random(1)))
+        assertEquals(4, s.flags.size)
+        assertEquals(13, s.hits)
+        // Most serious first; in a level, a hit that repeats for months comes last.
+        assertEquals(listOf("pkg", "mem", "crash", "crash"), s.flags.map { it.ruleId })
+        val mem = s.flags[1]
+        assertEquals(9, mem.count)
+        assertEquals("2026-01-01T00:00:00Z", mem.first)
+        assertEquals("2026-09-01T00:00:00Z", mem.time)
+        kotlin.test.assertTrue(mem.recurring)
+        kotlin.test.assertFalse(s.flags[2].recurring)
+        assertEquals(listOf("pkg" to 1, "mem" to 9, "crash" to 3), s.byRule.map { it.ruleId to it.hits })
+        assertEquals(2, s.byRule.last().subjects)
+        assertEquals(listOf("com.example.spy", "/vendor/bin/example_daemon", "com.example.nfc"), s.bySubject.map { it.subject })
+        assertEquals(listOf("mem", "crash"), s.bySubject[1].rules)
+        assertEquals(listOf(CaptureFindings.IndicatorTotal("farero_stalkerware_pkg", 1, listOf("ExampleSpy"))), s.byIndicator)
+    }
+
+    @Test fun the_indicator_list_of_a_rule_is_kept_on_its_flag() {
+        val rule = RuleDef(id = "pkg", tag = "APP_INVENTORY", ioc = mapOf("package_name" to io.github.x0x0segfault.farero.match.IocRef("a")))
+        val m = io.github.x0x0segfault.farero.match.SigmaMatcher(io.github.x0x0segfault.farero.match.RuleSet("t", rules = listOf(rule)), pack)
+        val flag = CaptureFindings.flags(m, listOf(ev("APP_INVENTORY").copy(packageName = "com.example.x"))).single()
+        assertEquals("a", flag.iocList)
+        assertEquals("X", flag.detail)
+    }
+
+    @Test fun a_long_abort_message_keeps_its_first_line() {
+        val long = "TimeCheck timeout for IAudioPolicyService::example\\12Timeout ms 5000\\12" + "#00 pc 0000 /system/lib64/libexample.so ".repeat(50)
+        assertEquals("TimeCheck timeout for IAudioPolicyService::example …", CaptureFindings.short(long))
+        assertEquals("Scudo ERROR: corrupted chunk header", CaptureFindings.short("Scudo ERROR: corrupted chunk header"))
+        assertEquals(CaptureFindings.ABORT_MAX + 2, CaptureFindings.short("x".repeat(500)).length)
+    }
+
     @Test fun crashesGroupByProcessLatestFirst() {
         fun crash(p: String, t: String) = io.github.x0x0segfault.farero.model.FareroEvent(
             timestamp = t, eventId = 1, tag = "SYSTEM_CRASH", category = "system", source = "bugreport",

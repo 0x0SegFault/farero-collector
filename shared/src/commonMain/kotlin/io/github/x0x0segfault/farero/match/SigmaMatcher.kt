@@ -14,6 +14,9 @@ class SigmaMatcher(ruleSet: RuleSet, iocs: IocPack = IocPack.EMPTY) {
     data class Hit(val ruleId: String, val level: String, val detail: String? = null)
 
     private val selector = Selector(IocIndex(iocs))
+
+    /** The indicator list each rule looks up, if any (for the report: hits per indicator list). */
+    val iocListOf: Map<String, String> = ruleSet.rules.mapNotNull { r -> r.ioc.values.firstOrNull()?.let { r.id to it.list } }.toMap()
     private val simpleRules = ruleSet.rules.filter { it.correlation == null }
     private val correlationRules = ruleSet.rules.filter { it.correlation != null }
     private val trackers: List<WindowTracker> = correlationRules.map {

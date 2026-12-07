@@ -5,6 +5,11 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 
 ## Unreleased
 
+- **Grouped results (Hunt).** The same rule on the same app or process is now one flag,
+  with the number of hits and the first and last time. A hit that repeats for months
+  shows a note: this is more often a bug than an attack. A new "Overview" counts the hits
+  by rule, by app or process and by indicator list, in the app and in the report.
+- Long crash messages are cut to their first line.
 - **Links in SMS (Hunt).** Pick an Android backup (`backup.ab`, from `adb backup` or
   AndroidQF "SMS only"), alone or in an AndroidQF archive. Farero checks the links in the
   SMS and MMS texts against the domain indicators. It keeps only the links, not the texts

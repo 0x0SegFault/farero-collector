@@ -13,7 +13,11 @@ import io.github.x0x0segfault.farero.model.FareroEvent
  */
 object CaptureFindings {
 
-    /** A rule that fired on one event of the capture. */
+    /**
+     * A rule that fired on the capture. After [summarize], one flag stands for all hits of
+     * the same rule on the same app or process with the same detail: [count] hits, from
+     * [first] to [time] (the last).
+     */
     data class Flag(
         val ruleId: String,
         val level: String,
@@ -21,7 +25,55 @@ object CaptureFindings {
         val packageName: String?,
         val time: String,
         val tag: String,
-    )
+        val count: Int = 1,
+        val first: String = time,
+        /** The indicator list the rule looked up, for an indicator match. */
+        val iocList: String? = null,
+    ) {
+        /** Days from the first to the last hit, or null if a time is not known. */
+        val spanDays: Long? get() = runCatching {
+            (kotlinx.datetime.Instant.parse(time) - kotlinx.datetime.Instant.parse(first)).inWholeDays
+        }.getOrNull()
+
+        /** The same hit again and again for a month or more: more often a bug than an attack. */
+        val recurring: Boolean get() = count >= RECURRING_COUNT && (spanDays ?: 0) >= RECURRING_DAYS
+    }
+
+    const val RECURRING_COUNT = 5
+    const val RECURRING_DAYS = 30L
+
+    /** Totals for one rule: how many hits, on how many apps or processes. */
+    data class RuleTotal(val ruleId: String, val level: String, val hits: Int, val subjects: Int, val first: String, val last: String)
+
+    /** Totals for one app, process or domain: the rules that fired on it. */
+    data class SubjectTotal(val subject: String, val level: String, val hits: Int, val rules: List<String>)
+
+    /** Totals for one indicator list: hits and the names (families) that matched. */
+    data class IndicatorTotal(val list: String, val hits: Int, val names: List<String>)
+
+    /** Joins the hits of the same rule, subject and detail. Input in any order. */
+    fun group(flags: List<Flag>): List<Flag> =
+        flags.groupBy { Triple(it.ruleId, it.packageName, it.detail) }.values.map { same ->
+            val sorted = same.sortedBy { it.time }
+            sorted.last().copy(count = same.sumOf { it.count }, first = sorted.first().first)
+        }
+
+    private fun levelRank(level: String) = LEVELS.indexOf(level).let { if (it < 0) LEVELS.size else it }
+
+    private fun highestOf(flags: List<Flag>) = flags.minBy { levelRank(it.level) }.level
+
+    fun byRule(flags: List<Flag>): List<RuleTotal> = flags.groupBy { it.ruleId }.map { (id, l) ->
+        RuleTotal(id, highestOf(l), l.sumOf { it.count }, l.mapNotNull { it.packageName }.distinct().size,
+            l.minOf { it.first }, l.maxOf { it.time })
+    }.sortedWith(compareBy<RuleTotal>({ levelRank(it.level) }, { -it.hits }, { it.ruleId }))
+
+    fun bySubject(flags: List<Flag>): List<SubjectTotal> = flags.filter { it.packageName != null }.groupBy { it.packageName!! }
+        .map { (who, l) -> SubjectTotal(who, highestOf(l), l.sumOf { it.count }, l.map { it.ruleId }.distinct()) }
+        .sortedWith(compareBy<SubjectTotal>({ levelRank(it.level) }, { -it.hits }, { it.subject }))
+
+    fun byIndicator(flags: List<Flag>): List<IndicatorTotal> = flags.filter { it.iocList != null }.groupBy { it.iocList!! }
+        .map { (list, l) -> IndicatorTotal(list, l.sumOf { it.count }, l.mapNotNull { it.detail }.distinct().sorted()) }
+        .sortedWith(compareBy<IndicatorTotal>({ -it.hits }, { it.list }))
 
     /** An app (not part of the system) with a power stalkerware needs. */
     data class AppPowers(
@@ -146,8 +198,16 @@ object CaptureFindings {
     fun crashWhat(e: FareroEvent): String = e.processName ?: e.crashTag ?: "?"
 
     /** How it crashed, from a crash file: signal, then the cause, the abort message or the code. Null for DropBox records. */
+    const val ABORT_MAX = 160
+
+    /** The first line of an abort message, cut at [ABORT_MAX] characters: some hold a full stack. */
+    fun short(abort: String): String {
+        val first = abort.substringBefore("\\12").substringBefore('\n').trim()
+        return if (first.length <= ABORT_MAX && first.length == abort.length) first else first.take(ABORT_MAX).trimEnd() + " …"
+    }
+
     fun crashHow(e: FareroEvent): String? {
-        val why = e.crashCause ?: e.crashAbort?.let { "\"$it\"" } ?: e.crashCode
+        val why = e.crashCause ?: e.crashAbort?.let { "\"${short(it)}\"" } ?: e.crashCode
         return listOfNotNull(e.crashSignal, why, e.crashFrame).joinToString(" · ").ifEmpty { null }
     }
 
@@ -189,7 +249,10 @@ object CaptureFindings {
     fun flags(matcher: SigmaMatcher, events: List<FareroEvent>): List<Flag> {
         fun epoch(e: FareroEvent) = runCatching { kotlinx.datetime.Instant.parse(e.timestamp).epochSeconds }.getOrNull()
         return events.sortedBy { epoch(it) ?: Long.MIN_VALUE }.flatMap { e ->
-            matcher.onCaptureEvent(e, epoch(e)).map { h -> Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName ?: e.linkDomain, e.timestamp, e.tag) }
+            matcher.onCaptureEvent(e, epoch(e)).map { h ->
+                Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName ?: e.linkDomain, e.timestamp, e.tag,
+                    iocList = matcher.iocListOf[h.ruleId])
+            }
         }
     }
 
@@ -255,6 +318,11 @@ object CaptureFindings {
         val battery: List<FareroEvent> = emptyList(),
     ) {
         val highest: String? get() = flags.firstOrNull()?.level
+        /** All hits before grouping. */
+        val hits: Int get() = flags.sumOf { it.count }
+        val byRule: List<RuleTotal> get() = byRule(flags)
+        val bySubject: List<SubjectTotal> get() = bySubject(flags)
+        val byIndicator: List<IndicatorTotal> get() = byIndicator(flags)
     }
 
     const val TOP_BATTERY = 5
@@ -311,9 +379,10 @@ object CaptureFindings {
             apps = apps.size,
             userApps = user.size,
             notFromStore = user.count { !fromStore(it.installerPackage) },
-            flags = flags
-                .filter { selfPackage == null || it.packageName != selfPackage }
-                .sortedWith(compareBy<Flag>({ LEVELS.indexOf(it.level).let { i -> if (i < 0) LEVELS.size else i } }, { it.time })),
+            // One flag per rule, subject and detail. Most serious first; in a level, a hit that
+            // repeats for months comes after the others, then the latest first.
+            flags = group(flags.filter { selfPackage == null || it.packageName != selfPackage })
+                .sortedWith(compareBy<Flag>({ levelRank(it.level) }, { it.recurring }).thenByDescending { it.time }),
             powers = powers,
             opUses = ops,
             crashes = events.filter { it.tag == "SYSTEM_CRASH" }.sortedBy { it.timestamp },

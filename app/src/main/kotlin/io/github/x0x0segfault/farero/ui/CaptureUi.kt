@@ -86,6 +86,7 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
         item(key = "capture:flags-none") { GlassPane { Text(stringResource(R.string.capture_no_flags), style = MaterialTheme.typography.bodyMedium) } }
     } else {
         items(s.flags.size, key = { "capture:flag:$it" }) { i -> FlagCard(s.flags[i]) }
+        item(key = "capture:overview") { OverviewCard(s) }
     }
     item(key = "capture:powers") {
         Section(stringResource(R.string.capture_powers), stringResource(R.string.capture_powers_help),
@@ -205,9 +206,9 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
         Eyebrow(stringResource(R.string.capture_result_title), modifier = Modifier.padding(top = 12.dp))
         GlassPane {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val res = LocalResources.current
                 Text(
-                    if (s.flags.isEmpty()) stringResource(R.string.capture_verdict_clean)
-                    else stringResource(R.string.capture_verdict_flags, s.flags.size),
+                    CaptureReport.verdict(s) { id, a -> res.getString(id, *a) },
                     style = MaterialTheme.typography.titleMedium,
                     color = if (s.flags.any { it.level in setOf("critical", "high", "medium") }) sea.warn else MaterialTheme.colorScheme.onSurface,
                 )
@@ -256,13 +257,53 @@ private fun FlagCard(f: CaptureFindings.Flag) {
             f.packageName?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Text(
+                if (f.count > 1) stringResource(R.string.capture_flag_times, f.count, time(f.first), time(f.time)) else time(f.time),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (f.recurring) Text(stringResource(R.string.capture_flag_recurring), style = MaterialTheme.typography.bodySmall, color = sea.info)
             if (open) {
                 advice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                Text("${f.ruleId} · ${f.tag} · ${time(f.time)} UTC", style = MaterialTheme.typography.labelSmall,
+                Text("${f.ruleId} · ${f.tag}" + (f.iocList?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall,
                     fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = { open = !open }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Text(stringResource(if (open) R.string.capture_show_less else R.string.capture_what_to_do))
+            }
+        }
+    }
+}
+
+/** The hits counted by rule, by app or process and by indicator list, as an analyst reads them. */
+@Composable
+private fun OverviewCard(s: CaptureFindings.Summary) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    @Composable fun title(id: Int) = Text(stringResource(id), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+    @Composable fun row(head: String, body: String) = Column {
+        Text(head, style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Eyebrow(stringResource(R.string.capture_overview), modifier = Modifier.padding(top = 12.dp))
+        GlassPane {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.capture_overview_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (open) {
+                    title(R.string.capture_by_rule)
+                    for (r in s.byRule) {
+                        val name = ReportTexts.ruleTitleRes(r.ruleId)?.let { stringResource(it) } ?: r.ruleId
+                        row("${r.level.uppercase()} · $name", stringResource(R.string.capture_by_rule_row, r.hits, r.subjects, time(r.first), time(r.last)))
+                    }
+                    title(R.string.capture_by_subject)
+                    for (w in s.bySubject) row("${w.level.uppercase()} · ${w.subject}", stringResource(R.string.capture_by_subject_row, w.hits, w.rules.joinToString(", ")))
+                    title(R.string.capture_by_indicator)
+                    if (s.byIndicator.isEmpty()) Text(stringResource(R.string.capture_no_indicator_hits), style = MaterialTheme.typography.bodySmall)
+                    for (i in s.byIndicator) row(i.list, stringResource(R.string.capture_by_indicator_row, i.hits, i.names.joinToString(", ")))
+                }
+                TextButton(onClick = { open = !open }) {
+                    Text(stringResource(if (open) R.string.capture_show_less else R.string.capture_details))
+                }
             }
         }
     }
