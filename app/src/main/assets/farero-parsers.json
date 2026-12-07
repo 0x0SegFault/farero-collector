@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@94da653",
+  "source_ref": "farero-detect@15db92b",
   "parsers": [
     {
       "id": "bugreport_accessibility",
