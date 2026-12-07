@@ -1,0 +1,5 @@
+New Data tab: search all events, open one, tap a field to find the same value.
+New Rules tab: what each rule looks for, false positives, how to investigate; indicator lookup.
+Hunt: one flag per rule and app, with hit counts; crash evidence; progress bar; overview.
+Hunt reads the SMS links of an Android backup.
+Sequence rules. DNS watch: notice for a blocked domain. Home shows the DNS watch.

@@ -1,5 +1,5 @@
-DNS monitor (optional): see the domains each app looks up, with no device owner. Can block known bad domains.
-App scan: user CA certificates, proxy, Private DNS, other VPN, other device owner.
-Hunt reads the Android 16 intrusion log, also inside an AndroidQF archive.
-Paired Bluetooth keyboards. Self-check in Settings.
-Fixed: rules that count events in a time window now use the real time of each event in a checked file.
+New Data tab: search all events, open one, tap a field to find the same value.
+New Rules tab: what each rule looks for, false positives, how to investigate; indicator lookup.
+Hunt: one flag per rule and app, with hit counts; crash evidence; progress bar; overview.
+Hunt reads the SMS links of an Android backup.
+Sequence rules. DNS watch: notice for a blocked domain. Home shows the DNS watch.

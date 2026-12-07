@@ -3,7 +3,7 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
-## Unreleased
+## 0.5.0 (experimental)
 
 - **Data tab.** Every stored event, newest first, with a search (`word`, `field:word`,
   `field=value`, `-term`) and a filter by source. Tap an event for all its fields, the
