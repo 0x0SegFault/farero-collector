@@ -48,10 +48,13 @@ import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.LockGate
 
-/** File types a bug report or an AndroidQF archive can have in the file picker. */
-/** ZIP files only: Android saves a .txt summary and a screenshot next to the bug report. */
+/**
+ * File types in the file picker: a bug report or AndroidQF archive (ZIP), or an Android 16
+ * intrusion log (.txt or ZIP). The short .txt summary next to a bug report is refused with a hint.
+ */
 private val CAPTURE_TYPES = arrayOf(
     "application/zip", "application/x-zip-compressed", "application/vnd.android.bugreport", "application/octet-stream",
+    "text/plain",
 )
 
 /** The picker opens in Android's "Bug reports" folder when the phone has it. */
@@ -172,6 +175,8 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
                         LockGate.skipNextLock() // the picker stops this activity; do not re-lock
                         pick.launch(CAPTURE_TYPES)
                     }) { Text(stringResource(R.string.capture_pick)) }
+                    Text(stringResource(R.string.capture_intrusion_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -190,7 +195,8 @@ private fun Step(n: Int, text: String, done: Boolean) {
 @Composable
 private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
     val sea = LocalSea.current
-    val formatName = stringResource(if (s.format == "androidqf") R.string.capture_format_androidqf else R.string.capture_format_bugreport)
+    val formatName = stringResource(io.github.x0x0segfault.farero.report.CaptureReport.formatRes(s.format))
+    val intrusion = s.format == "intrusion_log"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Eyebrow(stringResource(R.string.capture_result_title), modifier = Modifier.padding(top = 12.dp))
         GlassPane {
@@ -201,20 +207,25 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
                     style = MaterialTheme.typography.titleMedium,
                     color = if (s.flags.any { it.level in setOf("critical", "high", "medium") }) sea.warn else MaterialTheme.colorScheme.onSurface,
                 )
-                Text("$formatName · " + stringResource(R.string.capture_made, time(s.capturedAt)), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
+                Text("$formatName · " + stringResource(if (intrusion) R.string.capture_made_intrusion else R.string.capture_made, time(s.capturedAt)), style = MaterialTheme.typography.bodySmall)
+                if (!intrusion) Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
                 s.checked?.let { c ->
                     Text(stringResource(R.string.capture_checked, c.rules, c.indicators), style = MaterialTheme.typography.bodySmall)
                 }
-                Text(stringResource(R.string.capture_limits), style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(if (intrusion) R.string.capture_limits_intrusion else R.string.capture_limits), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = vm::clearCapture) { Text(stringResource(R.string.capture_again)) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(s.flags.size, stringResource(R.string.capture_tile_flags), if (s.flags.isNotEmpty()) sea.warn else null, Modifier.weight(1f))
-            Tile(s.powers.size, stringResource(R.string.capture_tile_powers), null, Modifier.weight(1f))
-            Tile(s.opUses.size, stringResource(R.string.capture_tile_private), null, Modifier.weight(1f))
+            // An intrusion log has no app list: a 0 there would look like a clean result.
+            if (!intrusion) {
+                Tile(s.powers.size, stringResource(R.string.capture_tile_powers), null, Modifier.weight(1f))
+                Tile(s.opUses.size, stringResource(R.string.capture_tile_private), null, Modifier.weight(1f))
+            } else {
+                Spacer(Modifier.weight(2f))
+            }
         }
     }
 }
@@ -396,8 +407,9 @@ private fun CheckedCard(c: CaptureFindings.Checked) {
                 Text(stringResource(R.string.capture_checked_help), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!open) {
-                    Text(stringResource(R.string.capture_rules_applied, c.rules, c.applied), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.capture_not_in_report), style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(if (c.intrusion) R.string.capture_rules_applied_intrusion else R.string.capture_rules_applied, c.rules, c.applied),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(if (c.intrusion) R.string.capture_not_in_intrusion else R.string.capture_not_in_report), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     CaptureReport.checkedLines(c) { id, a -> res.getString(id, *a) }.forEach {

@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@c300aaa",
+  "source_ref": "farero-detect@fa4450d",
   "rules": [
     {
       "id": "farero_cert_authority_installed",

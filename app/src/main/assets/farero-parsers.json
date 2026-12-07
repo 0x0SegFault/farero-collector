@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@c300aaa",
+  "source_ref": "farero-detect@fa4450d",
   "parsers": [
     {
       "id": "bugreport_accessibility",
@@ -846,6 +846,466 @@
         "set": {
           "usb_source": "logcat"
         }
+      }
+    },
+    {
+      "id": "intrusion_connect",
+      "title": "Connections (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "connect_event",
+      "require": "dst_ip",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ms"
+        },
+        "package_name": {
+          "path": "package_name"
+        },
+        "dst_ip": {
+          "path": "ip_address",
+          "type": "ip"
+        },
+        "dst_port": {
+          "path": "port",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "NETWORK_CONNECT",
+        "category": "network"
+      }
+    },
+    {
+      "id": "intrusion_dns",
+      "title": "DNS lookups (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "dns_event",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ms"
+        },
+        "package_name": {
+          "path": "package_name"
+        },
+        "dns_query": {
+          "path": "hostname",
+          "type": "host"
+        },
+        "resolved_ips": {
+          "path": "ip_addresses",
+          "type": "ip_list"
+        }
+      },
+      "emit": {
+        "tag": "DNS_QUERY",
+        "category": "network"
+      }
+    },
+    {
+      "id": "intrusion_adb_shell_cmd",
+      "title": "ADB_SHELL_CMD (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "adb_shell_cmd",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "command": {
+          "path": "adb_shell_cmd.command"
+        }
+      },
+      "emit": {
+        "tag": "ADB_SHELL_CMD",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_adb_shell_interactive",
+      "title": "ADB_SHELL_INTERACTIVE (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "adb_shell_interactive",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        }
+      },
+      "emit": {
+        "tag": "ADB_SHELL_INTERACTIVE",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_adb_sync_recv_file",
+      "title": "SYNC_RECV_FILE (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "adb_sync_recv_file",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "path": {
+          "path": "adb_sync_recv_file.path"
+        }
+      },
+      "emit": {
+        "tag": "SYNC_RECV_FILE",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_adb_sync_send_file",
+      "title": "SYNC_SEND_FILE (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "adb_sync_send_file",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "path": {
+          "path": "adb_sync_send_file.path"
+        }
+      },
+      "emit": {
+        "tag": "SYNC_SEND_FILE",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_app_process_start",
+      "title": "APP_PROCESS_START (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "app_process_start",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "process_name": {
+          "path": "app_process_start.process"
+        },
+        "uid": {
+          "path": "app_process_start.uid",
+          "type": "int"
+        },
+        "pid": {
+          "path": "app_process_start.pid",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "APP_PROCESS_START",
+        "category": "process"
+      }
+    },
+    {
+      "id": "intrusion_cert_authority_installed",
+      "title": "CERT_AUTHORITY_INSTALLED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "cert_authority_installed",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "cert_subject": {
+          "path": "cert_authority_installed.subject"
+        },
+        "outcome": {
+          "path": "cert_authority_installed.success",
+          "type": "outcome"
+        }
+      },
+      "emit": {
+        "tag": "CERT_AUTHORITY_INSTALLED",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_keyguard_dismiss_auth_attempt",
+      "title": "KEYGUARD_DISMISS_AUTH_ATTEMPT (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "keyguard_dismiss_auth_attempt",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "outcome": {
+          "path": "keyguard_dismiss_auth_attempt.success",
+          "type": "outcome"
+        }
+      },
+      "emit": {
+        "tag": "KEYGUARD_DISMISS_AUTH_ATTEMPT",
+        "category": "auth"
+      }
+    },
+    {
+      "id": "intrusion_keyguard_dismissed",
+      "title": "KEYGUARD_DISMISSED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "keyguard_dismissed",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        }
+      },
+      "emit": {
+        "tag": "KEYGUARD_DISMISSED",
+        "category": "auth"
+      }
+    },
+    {
+      "id": "intrusion_os_shutdown",
+      "title": "OS_SHUTDOWN (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "os_shutdown",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        }
+      },
+      "emit": {
+        "tag": "OS_SHUTDOWN",
+        "category": "system"
+      }
+    },
+    {
+      "id": "intrusion_os_startup",
+      "title": "OS_STARTUP (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "os_startup",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "verified_boot_state": {
+          "path": [
+            "os_startup.boot_state",
+            "os_startup.verified_boot_state"
+          ]
+        },
+        "verity_mode": {
+          "path": [
+            "os_startup.verity_mode",
+            "os_startup.dm_verity_mode"
+          ]
+        }
+      },
+      "emit": {
+        "tag": "OS_STARTUP",
+        "category": "system"
+      }
+    },
+    {
+      "id": "intrusion_package_installed",
+      "title": "PACKAGE_INSTALLED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "package_installed",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "package_name": {
+          "path": "package_installed.package_name"
+        },
+        "version_code": {
+          "path": "package_installed.version_code",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "PACKAGE_INSTALLED",
+        "category": "package"
+      }
+    },
+    {
+      "id": "intrusion_package_uninstalled",
+      "title": "PACKAGE_UNINSTALLED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "package_uninstalled",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "package_name": {
+          "path": "package_uninstalled.package_name"
+        },
+        "version_code": {
+          "path": "package_uninstalled.version_code",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "PACKAGE_UNINSTALLED",
+        "category": "package"
+      }
+    },
+    {
+      "id": "intrusion_package_updated",
+      "title": "PACKAGE_UPDATED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "package_updated",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "package_name": {
+          "path": "package_updated.package_name"
+        },
+        "version_code": {
+          "path": "package_updated.version_code",
+          "type": "int"
+        }
+      },
+      "emit": {
+        "tag": "PACKAGE_UPDATED",
+        "category": "package"
+      }
+    },
+    {
+      "id": "intrusion_user_restriction_added",
+      "title": "USER_RESTRICTION_ADDED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "user_restriction_added",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "restriction": {
+          "path": "user_restriction_added.restriction"
+        },
+        "admin_package": {
+          "path": [
+            "user_restriction_added.package",
+            "user_restriction_added.admin_package"
+          ]
+        }
+      },
+      "emit": {
+        "tag": "USER_RESTRICTION_ADDED",
+        "category": "admin"
+      }
+    },
+    {
+      "id": "intrusion_user_restriction_removed",
+      "title": "USER_RESTRICTION_REMOVED (intrusion log)",
+      "description": "Android 16 Advanced Protection intrusion log: JSON lines, one record per line. Field names as in the records that MVT reads (mvt-project/mvt, intrusion_logs modules).",
+      "kind": "ndjson",
+      "files": {
+        "intrusion_log": "*.txt"
+      },
+      "select": "security_event",
+      "has": "user_restriction_removed",
+      "fields": {
+        "timestamp": {
+          "path": "event_time",
+          "type": "epoch_ns"
+        },
+        "restriction": {
+          "path": "user_restriction_removed.restriction"
+        },
+        "admin_package": {
+          "path": [
+            "user_restriction_removed.package",
+            "user_restriction_removed.admin_package"
+          ]
+        }
+      },
+      "emit": {
+        "tag": "USER_RESTRICTION_REMOVED",
+        "category": "admin"
       }
     }
   ]

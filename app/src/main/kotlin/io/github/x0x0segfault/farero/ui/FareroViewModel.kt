@@ -484,6 +484,18 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     init {
         refresh()
         loadSavedCapture()
+        // New flags come from background work (log batches, scans, the DNS monitor): show them
+        // when a collect run ends while the app is open.
+        viewModelScope.launch {
+            var done = -1
+            WorkManager.getInstance(getApplication())
+                .getWorkInfosByTagFlow(io.github.x0x0segfault.farero.work.CollectWorker::class.java.name)
+                .collect { infos ->
+                    val n = infos.count { it.state.isFinished }
+                    if (done >= 0 && n != done) refresh()
+                    done = n
+                }
+        }
         // After an update (not on a first install: the intro comes first there).
         if (settings.introDone && settings.whatsNewSeen != io.github.x0x0segfault.farero.BuildConfig.VERSION_CODE) whatsNew.value = true
         if (!settings.introDone) settings.whatsNewSeen = io.github.x0x0segfault.farero.BuildConfig.VERSION_CODE

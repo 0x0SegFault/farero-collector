@@ -1,0 +1,8 @@
+{"category": "network", "device_id": "intrusion_log", "dst_ip": "192.0.2.10", "dst_port": 443, "event_id": 1, "package_name": "com.example.sync", "source": "intrusion_log", "tag": "NETWORK_CONNECT", "timestamp": "2026-01-02T10:02:41Z"}
+{"category": "network", "device_id": "intrusion_log", "dns_query": "c2.example.com", "event_id": 2, "package_name": "com.example.sync", "resolved_ips": ["192.0.2.10"], "source": "intrusion_log", "tag": "DNS_QUERY", "timestamp": "2026-01-02T10:02:40Z"}
+{"category": "admin", "command": "pm install /data/local/tmp/sync.apk", "device_id": "intrusion_log", "event_id": 3, "source": "intrusion_log", "tag": "ADB_SHELL_CMD", "timestamp": "2026-01-02T10:02:00Z"}
+{"category": "process", "device_id": "intrusion_log", "event_id": 4, "pid": 4321, "process_name": "com.example.sync", "source": "intrusion_log", "tag": "APP_PROCESS_START", "timestamp": "2026-01-02T10:02:30Z", "uid": 10230}
+{"category": "admin", "cert_subject": "CN=Example Inspect CA", "device_id": "intrusion_log", "event_id": 5, "outcome": "success", "source": "intrusion_log", "tag": "CERT_AUTHORITY_INSTALLED", "timestamp": "2026-01-02T10:02:20Z"}
+{"category": "auth", "device_id": "intrusion_log", "event_id": 6, "outcome": "failure", "source": "intrusion_log", "tag": "KEYGUARD_DISMISS_AUTH_ATTEMPT", "timestamp": "2026-01-02T10:01:00Z"}
+{"category": "system", "device_id": "intrusion_log", "event_id": 7, "source": "intrusion_log", "tag": "OS_STARTUP", "timestamp": "2026-01-02T10:00:00Z", "verified_boot_state": "orange", "verity_mode": "enforcing"}
+{"category": "package", "device_id": "intrusion_log", "event_id": 8, "package_name": "com.example.sync", "source": "intrusion_log", "tag": "PACKAGE_INSTALLED", "timestamp": "2026-01-02T10:02:10Z", "version_code": 12}

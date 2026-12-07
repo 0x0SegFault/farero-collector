@@ -131,8 +131,13 @@ object CaptureReport {
         return out.toString()
     }
 
-    fun formatName(format: String, s: (Int, Array<out Any>) -> String) =
-        s(if (format == "androidqf") R.string.capture_format_androidqf else R.string.capture_format_bugreport, emptyArray())
+    fun formatName(format: String, s: (Int, Array<out Any>) -> String) = s(formatRes(format), emptyArray())
+
+    fun formatRes(format: String): Int = when (format) {
+        "androidqf" -> R.string.capture_format_androidqf
+        "intrusion_log" -> R.string.capture_format_intrusion
+        else -> R.string.capture_format_bugreport
+    }
 
     fun crashKindRes(k: CaptureFindings.CrashKind): Int? = when (k) {
         CaptureFindings.CrashKind.MTE -> R.string.crash_kind_mte
@@ -195,11 +200,11 @@ object CaptureReport {
     /** The "what was checked" lines, shared by the screen and the text report. */
     fun checkedLines(c: CaptureFindings.Checked, s: (Int, Array<out Any>) -> String): List<String> = buildList {
         fun str(id: Int, vararg a: Any) = s(id, a)
-        add(str(R.string.capture_rules_applied, c.rules, c.applied))
+        add(str(if (c.intrusion) R.string.capture_rules_applied_intrusion else R.string.capture_rules_applied, c.rules, c.applied))
         c.ruleTypes.forEach { add("  " + str(R.string.capture_rule_type_line, str(ruleTypeRes(it.type)), it.applied, it.total)) }
         add(str(R.string.capture_data_read))
         c.seen.forEach { (d, n) -> add("  " + str(R.string.capture_data_line, str(dataRes(d)), n)) }
-        add(str(R.string.capture_not_in_report))
+        add(str(if (c.intrusion) R.string.capture_not_in_intrusion else R.string.capture_not_in_report))
         add(str(R.string.capture_checked, c.rules, c.indicators))
         add(str(R.string.capture_iocs_by_type))
         c.indicatorTypes.forEach { (type, n) -> iocRes(type)?.let { add("  " + str(R.string.capture_data_line, str(it), n)) } }

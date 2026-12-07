@@ -89,6 +89,8 @@ object CaptureFindings {
         val ruleTypes: List<RuleCount> = emptyList(),
         val indicatorTypes: Map<String, Int> = emptyMap(),
         val seen: Map<DataPart, Int> = emptyMap(),
+        /** The capture is an Android intrusion log (not a bug report or AndroidQF archive). */
+        val intrusion: Boolean = false,
     ) {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
@@ -159,7 +161,19 @@ object CaptureFindings {
         ruleType(rule.tag) in setOf(RuleType.APPS, RuleType.PRIVATE_DATA, RuleType.CRASHES, RuleType.SETTINGS) &&
             rule.correlation == null && rule.equals["change"].let { it == null || it == "baseline" }
 
+    /** The events the intrusion log parsers make (farero-detect parsers/intrusion_log/). */
+    val INTRUSION_TAGS = setOf(
+        "DNS_QUERY", "NETWORK_CONNECT", "APP_PROCESS_START", "ADB_SHELL_CMD", "ADB_SHELL_INTERACTIVE",
+        "SYNC_SEND_FILE", "SYNC_RECV_FILE", "OS_STARTUP", "OS_SHUTDOWN", "USER_RESTRICTION_ADDED",
+        "USER_RESTRICTION_REMOVED", "PACKAGE_INSTALLED", "PACKAGE_UPDATED", "PACKAGE_UNINSTALLED",
+        "CERT_AUTHORITY_INSTALLED", "KEYGUARD_DISMISS_AUTH_ATTEMPT", "KEYGUARD_DISMISSED",
+    )
+
+    fun appliesToIntrusionLog(rule: RuleDef): Boolean = rule.tag in INTRUSION_TAGS && rule.correlation == null
+
     fun checked(rules: List<RuleDef>, pack: IocPack, extraSources: List<String>, events: List<FareroEvent>): Checked {
+        val intrusion = events.isNotEmpty() && events.all { it.source == "intrusion_log" }
+        val applies: (RuleDef) -> Boolean = if (intrusion) ::appliesToIntrusionLog else ::appliesToCapture
         val apps = events.filter { it.tag == "APP_INVENTORY" }
         val seen = linkedMapOf(
             DataPart.APPS to apps.size,
@@ -172,7 +186,7 @@ object CaptureFindings {
         )
         val types = RuleType.entries.map { type ->
             val of = rules.filter { ruleType(it.tag) == type }
-            RuleCount(type, of.size, of.count(::appliesToCapture))
+            RuleCount(type, of.size, of.count(applies))
         }.filter { it.total > 0 }
         val iocTypes = pack.lists.values.groupBy { it.type }
             .mapValues { (_, l) -> l.sumOf { it.entries.size } }
@@ -184,6 +198,7 @@ object CaptureFindings {
             ruleTypes = types,
             indicatorTypes = iocTypes,
             seen = seen,
+            intrusion = intrusion,
         )
     }
 

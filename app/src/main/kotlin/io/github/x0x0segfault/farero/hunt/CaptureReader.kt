@@ -35,6 +35,15 @@ object CaptureReader {
     /** A bug report text is about 50 to 300 MB. Stop reading after this many characters. */
     private const val MAX_CHARS = 1_500_000_000L
 
+    const val INTRUSION = "intrusion_log"
+    private const val INTRUSION_FILE = "intrusion.txt"
+
+    /** True when the zip [entry] starts like an intrusion log file. */
+    private fun intrusionEntry(stream: InputStream, entry: String): Boolean = ZipInputStream(stream).use { z ->
+        generateSequence { z.nextEntry }.firstOrNull { it.name == entry } ?: return@use false
+        CaptureParser.isIntrusionLog(z.bufferedReader().let { r -> generateSequence { r.readLine() }.take(5).toList() })
+    }
+
     fun read(context: Context, uri: Uri): Result {
         val parser = CaptureParser(context.assets.open("farero-parsers.json").bufferedReader().use { it.readText() })
         val resolver = context.contentResolver
@@ -43,7 +52,13 @@ object CaptureReader {
         val isZip = open().use { s -> val b = ByteArray(2); s.read(b) == 2 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte() }
         val format: String
         val files = HashMap<String, CaptureParser.FileData>()
-        if (!isZip) {
+        val firstLines = if (isZip) emptyList() else open().bufferedReader().use { r -> generateSequence { r.readLine() }.take(5).toList() }
+        if (!isZip && CaptureParser.isIntrusionLog(firstLines)) {
+            // One file of the Android 16 intrusion log.
+            format = INTRUSION
+            val need = parser.needFor(parser.needs(format), INTRUSION_FILE) ?: throw NotACapture()
+            open().bufferedReader().use { files[INTRUSION_FILE] = parser.collect(limited(boundedLines(it)), need) }
+        } else if (!isZip) {
             format = "bugreport"
             val need = parser.needs(format).getValue(CaptureParser.MAIN)
             open().bufferedReader().use { files[CaptureParser.MAIN] = parser.collect(limited(boundedLines(it)), need) }
@@ -57,13 +72,15 @@ object CaptureReader {
                     if (e.name == "main_entry.txt") mainEntryText = z.readBytes().decodeToString()
                 }
             }
-            format = CaptureParser.formatOf(names) ?: throw NotACapture()
+            format = CaptureParser.formatOf(names) ?: if (names.any { it.endsWith(".txt") && intrusionEntry(open(), it) }) INTRUSION else throw NotACapture()
             val needs = parser.needs(format)
             // Entry name -> the file name the parsers use.
             val wanted: Map<String, String> = if (format == "bugreport") {
                 val main = CaptureParser.mainEntry(names, mainEntryText) ?: throw NotACapture()
                 // The main text, and the other entries a parser names (crash files).
                 names.filter { it != main && parser.needFor(needs, it) != null }.associateWith { it } + (main to CaptureParser.MAIN)
+            } else if (format == INTRUSION) {
+                names.filter { !it.endsWith("/") && parser.needFor(needs, it) != null }.associateWith { it }
             } else {
                 names.filter { it.substringAfterLast('/') in needs }.associateWith { it.substringAfterLast('/') }
             }
@@ -80,7 +97,8 @@ object CaptureReader {
         // Which exploited bugs the phone lacks the fix of, and crashes in those parts of Android.
         val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed)
         // Never show "nothing found" for a file that held nothing to check.
-        if (events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
+        if (format == INTRUSION && events.isEmpty()) throw NotACapture()
+        if (format != INTRUSION && events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
         return result(context, format, events)
     }
 

@@ -5,6 +5,11 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 
 ## Unreleased
 
+- **Android 16 intrusion log (Hunt).** Pick an exported intrusion log (a .txt file or a ZIP
+  of them): Farero reads its DNS lookups, connections and security events and checks them
+  with the same rules and indicators.
+- New flags show on Home and Hunt as soon as a background check ends, with no restart.
+
 - **DNS monitor (Settings, optional).** For phones with no device owner: a local VPN for
   DNS only shows the domains each app looks up, in Hunt, and checks them with the domain
   indicators and rules. Optional: block known bad domains. Lookups go on to the DNS

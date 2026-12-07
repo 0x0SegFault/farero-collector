@@ -433,7 +433,7 @@
     <string name="rule_appop_sms_title">App from outside a store read or sent SMS</string>
     <string name="rule_appop_sms_advice">A phishing SMS often leads to an APK file. Malware installed this way reads SMS to steal login codes, and can send SMS to your contacts. Is this your messaging app? If not, do not open it again and ask for help before you remove it.</string>
     <string name="capture_checked_title">What was checked</string>
-    <string name="capture_checked_help">Rules look for the patterns of stalkerware and spyware: hidden apps with spy powers, apps from outside a store that use the microphone, camera or SMS, crashes of core services, risky settings. Indicators are the names, signing certificates and file hashes of known bad apps. A rule that needs a log the bug report does not have cannot fire here.</string>
+    <string name="capture_checked_help">Rules look for the patterns of stalkerware and spyware: hidden apps with spy powers, apps from outside a store that use the microphone, camera or SMS, crashes of core services, risky settings. Indicators are the names, signing certificates and file hashes of known bad apps. A rule that needs data the file does not have cannot fire here.</string>
     <string name="capture_rules_applied">Rules: %1$d. Rules that can apply to a bug report: %2$d. The others need the always-on watch.</string>
     <string name="capture_rule_type_line">%1$s: %2$d / %3$d</string>
     <string name="rule_type_apps">Apps and their powers</string>
@@ -451,6 +451,8 @@
     <string name="data_private">Private data uses</string>
     <string name="data_crashes">Crashes</string>
     <string name="data_settings">Settings records</string>
+    <string name="capture_rules_applied_intrusion">Rules: %1$d. Rules that can apply to an intrusion log: %2$d. The others need an app list or the always-on watch.</string>
+    <string name="capture_not_in_intrusion">Not in an intrusion log: the app list and app powers, private data uses, crashes, settings, SMS and messages.</string>
     <string name="capture_not_in_report">Not in a bug report: the security log, the network log, SMS and messages.</string>
     <string name="capture_iocs_by_type">Indicators by type:</string>
     <string name="ioc_package">App names</string>
@@ -558,15 +560,18 @@
     <string name="capture_checked">Rules checked: %1$d. Indicators checked: %2$d.</string>
     <string name="capture_sources">Indicator sources: %1$s.</string>
     <string name="capture_pick">Pick the bug report ZIP file</string>
+    <string name="capture_intrusion_hint">Android 16 with Advanced Protection: this button also opens an intrusion log (a .txt file, or a ZIP of them). It holds the DNS lookups, connections and security events since Intrusion logging was turned on.</string>
     <string name="capture_reading">Reading the bug report. This can take a minute.</string>
     <string name="capture_error">This file is not an Android bug report or an AndroidQF archive.</string>
     <string name="capture_error_read">Farero could not read this file.</string>
     <string name="capture_error_pick_zip">This file has no app list. Pick the ZIP file of the bug report (the biggest one), not the .txt file next to it.</string>
     <string name="capture_again">Check another</string>
-    <string name="capture_result_title">Result of the bug report</string>
+    <string name="capture_result_title">Result of the check</string>
     <string name="capture_made">Bug report from %1$s (UTC)</string>
+    <string name="capture_made_intrusion">Last event %1$s (UTC)</string>
     <string name="capture_format_bugreport">Android bug report</string>
     <string name="capture_format_androidqf">AndroidQF archive</string>
+    <string name="capture_format_intrusion">Android intrusion log</string>
     <string name="capture_verdict_flags">Flags that need a look: %1$d. Start with the first.</string>
     <string name="capture_verdict_clean">Nothing known was found. This does not prove that the phone is clean.</string>
     <string name="capture_tile_flags">Flags</string>
@@ -601,6 +606,7 @@
     <string name="crash_kind_killed">Stopped by another process (a person or a tool), not a bug.</string>
     <string name="crash_attack_surface">reads data from outside</string>
     <string name="capture_settings">Phone settings</string>
+    <string name="capture_limits_intrusion">An intrusion log has no app list, so it cannot show apps with spy powers: check a bug report for those. It shows DNS lookups, connections, installs, adb use, unlocks and restarts since Intrusion logging was turned on. It does not read SMS or messages.</string>
     <string name="capture_limits">A bug report has no security log and no network log. It cannot show unlocks, restarts, adb use or the domains apps call. For those, use the always-on watch. Neither reads SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>
     <string name="capture_share_report">Share the report</string>
     <string name="capture_share_hint">The report holds only the findings, not the full app list.</string>

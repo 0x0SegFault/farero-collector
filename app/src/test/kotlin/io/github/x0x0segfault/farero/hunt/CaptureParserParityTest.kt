@@ -59,6 +59,18 @@ class CaptureParserParityTest {
         assertTrue(got.any { it.first == "farero_appop_sideloaded_mic_camera" })
     }
 
+    @Test fun intrusionLogMatchesTheReferenceEngine() {
+        val lines = File("src/test/resources/hunt/intrusion-example.txt").readLines()
+        assertTrue(CaptureParser.isIntrusionLog(lines.take(5)))
+        val need = parser.needFor(parser.needs("intrusion_log"), "logs/2026-01-02.txt")!!
+        val files = mapOf("logs/2026-01-02.txt" to parser.collect(lines.asSequence(), need))
+        val got = parser.parse("intrusion_log", files, deviceId = "intrusion_log", fallbackZone = null)
+            .map { json.encodeToJsonElement(FareroEvent.serializer(), it).jsonObject.withoutNulls() }
+        val expected = File("src/test/resources/hunt/intrusion-example.events.ndjson").readLines()
+            .map { json.parseToJsonElement(it).jsonObject.withoutNulls() }
+        assertEquals(expected, got)
+    }
+
     @Test fun keepsOnlyTheSectionsTheParsersRead() {
         val need = parser.needs("bugreport").getValue(CaptureParser.MAIN)
         val data = parser.collect(fixture.readLines().asSequence(), need)

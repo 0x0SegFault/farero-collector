@@ -130,6 +130,7 @@ class CaptureParser(parsersJson: String) {
                     "lines" -> runLines(p, files[file])
                     "properties" -> runProperties(p, format, file, files)
                     "json_records" -> runJsonRecords(p, files[file], sets)
+                    "ndjson" -> runNdjson(p, files[file])
                     else -> emptyList()
                 }
             }
@@ -266,6 +267,42 @@ class CaptureParser(parsersJson: String) {
         return out
     }
 
+    /**
+     * One event per JSON line whose top-level key is "select" (and that has "has"): the
+     * Android 16 intrusion log. Lines that are not JSON, and lines seen before, are skipped.
+     */
+    private fun runNdjson(p: JsonObject, data: FileData?): List<Map<String, JsonElement>> {
+        val select = p.str("select")!!
+        val has = p.str("has")
+        val require = p.str("require")
+        val seen = HashSet<String>()
+        val out = ArrayList<Map<String, JsonElement>>()
+        for (raw in data?.whole.orEmpty()) {
+            val line = raw.trim()
+            if (!line.startsWith("{") || !seen.add(line)) continue
+            val item = runCatching { Json.parseToJsonElement(line).jsonObject[select] }.getOrNull() as? JsonObject ?: continue
+            if (has != null && has !in item) continue
+            val row = LinkedHashMap<String, JsonElement>()
+            for ((name, specRaw) in p.obj("fields")!!) {
+                val spec = specRaw.jsonObject
+                val paths = (spec["path"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: listOf(spec.str("path")!!)
+                val found = paths.firstNotNullOfOrNull { path ->
+                    jsonGet(item, path)?.takeIf { it !is JsonNull && !(it is JsonPrimitive && it.content.isEmpty()) }
+                }
+                val v = if (spec.str("type") == "ip_list") {
+                    val items = (found as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull } ?: listOf((found as? JsonPrimitive)?.contentOrNull)
+                    items.mapNotNull { it?.let(::ipText) }.takeIf { it.isNotEmpty() }?.let { l -> JsonArray(l.map { JsonPrimitive(it) }) } ?: JsonNull
+                } else {
+                    convert(spec, (found as? JsonPrimitive)?.contentOrNull)
+                }
+                if (v !is JsonNull) row[name] = v
+            }
+            if (require != null && require !in row) continue
+            out.add(row)
+        }
+        return out
+    }
+
     // ------------------------------------------------------------ helpers
 
     private fun fill(row: MutableMap<String, JsonElement>, fields: JsonObject?, lines: List<String>) {
@@ -301,10 +338,13 @@ class CaptureParser(parsersJson: String) {
             "bool01" -> JsonPrimitive(raw == "1" || raw.equals("true", ignoreCase = true))
             "contains" -> JsonPrimitive(spec.str("value") in raw.split(Regex("\\s+")))
             "datetime" -> LOCAL_TIME.find(raw)?.let { JsonPrimitive("${it.groupValues[1]}T${it.groupValues[2]}") } ?: JsonNull
-            "epoch_s", "epoch_ms" -> raw.toLongOrNull()
-                ?.let { if (spec.str("type") == "epoch_ms") it / 1000 else it }
+            "epoch_s", "epoch_ms", "epoch_ns" -> raw.toLongOrNull()
+                ?.let { when (spec.str("type")) { "epoch_ms" -> it / 1000; "epoch_ns" -> it / 1_000_000_000; else -> it } }
                 ?.takeIf { it > 0 }
                 ?.let { JsonPrimitive(Instant.fromEpochSeconds(it).toString()) } ?: JsonNull
+            "ip" -> ipText(raw)?.let { JsonPrimitive(it) } ?: JsonNull
+            "host" -> raw.trim().lowercase().trimEnd('.').takeIf { it.isNotEmpty() }?.let { JsonPrimitive(it) } ?: JsonNull
+            "outcome" -> JsonPrimitive(if (raw.lowercase() == "true" || raw == "1") "success" else "failure")
             "older_than" -> {
                 val then = DATE.find(raw)?.let { runCatching { LocalDate.parse(it.value) }.getOrNull() }
                 val now = DATE.find(captured)?.let { runCatching { LocalDate.parse(it.value) }.getOrNull() }
@@ -383,7 +423,18 @@ class CaptureParser(parsersJson: String) {
         const val MAIN = "main"
         /** A name that the tombstone parser's file pattern matches. */
         private const val TOMBSTONE_FILE = "FS/data/tombstones/tombstone_00"
-        val FORMATS = listOf("bugreport", "androidqf")
+        val FORMATS = listOf("bugreport", "androidqf", "intrusion_log")
+        private val NO_ADDRESS = setOf("0.0.0.0", "::", "::1", "127.0.0.1")
+        private val INTRUSION_KEYS = listOf("dns_event", "connect_event", "security_event")
+
+        /** An address as text. Java writes "host/1.2.3.4" or "/1.2.3.4": keep the part after "/". */
+        fun ipText(raw: String): String? = raw.substringAfterLast('/').trim().takeIf { it.isNotEmpty() && it !in NO_ADDRESS }
+
+        /** True when the first line that holds something is an intrusion log record. */
+        fun isIntrusionLog(firstLines: List<String>): Boolean {
+            val line = firstLines.firstOrNull { it.isNotBlank() }?.trim() ?: return false
+            return line.startsWith("{") && INTRUSION_KEYS.any { "\"$it\"" in line }
+        }
         private val TIME_FIELDS = listOf("timestamp", "last_access_time", "first_install_time")
         private val SERVICE_HEADER = Regex("^DUMP OF SERVICE (?:CRITICAL |HIGH |NORMAL )?(\\S+):\\s*$")
         private val TITLE_HEADER = Regex("^------ (.+?) \\(.*\\) ------\\s*$")
