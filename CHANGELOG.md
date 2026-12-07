@@ -3,7 +3,7 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
-## Unreleased
+## 0.4.0 (experimental)
 
 - **Android 16 intrusion log (Hunt).** Pick an exported intrusion log (a .txt file or a ZIP
   of them): Farero reads its DNS lookups, connections and security events and checks them
@@ -16,6 +16,7 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 - Fixed: in a checked file, these rules could fire on events far apart in time (for
   example 3 crashes of one process over weeks).
 - Fixed: an intrusion log showed its first event as "Last event".
+- Library update: AndroidX Biometric 1.4.0 (app lock).
 
 - **DNS monitor (Settings, optional).** For phones with no device owner: a local VPN for
   DNS only shows the domains each app looks up, in Hunt, and checks them with the domain

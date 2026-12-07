@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.x0x0segfault.farero"
         minSdk = 28
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.3.0"
+        versionCode = 13
+        versionName = "0.4.0"
     }
 
     signingConfigs {
