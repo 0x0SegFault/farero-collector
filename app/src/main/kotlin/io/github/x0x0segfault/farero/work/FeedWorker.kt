@@ -10,9 +10,7 @@ import io.github.x0x0segfault.farero.alert.Alerts
 import io.github.x0x0segfault.farero.intel.FeedFetcher
 import io.github.x0x0segfault.farero.intel.FeedStatus
 import io.github.x0x0segfault.farero.intel.FeedStore
-import io.github.x0x0segfault.farero.match.RuleSet
 import io.github.x0x0segfault.farero.match.Rules
-import io.github.x0x0segfault.farero.match.SigmaMatcher
 import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.store.Settings
@@ -59,25 +57,8 @@ class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private fun recheckHistory(ctx: Context, store: EventStore) {
-        val all = Rules.load(ctx)
-        val iocRules = all.rules.filter { it.ioc.isNotEmpty() && it.correlation == null }
-        if (iocRules.isEmpty()) return
-        val matcher = SigmaMatcher(RuleSet(all.version, all.sourceRef, iocRules), Rules.iocs(ctx))
-        val tags = iocRules.mapNotNull { it.tag }.toSet()
-        val hits = ArrayList<SigmaMatcher.Hit>()
-        var after = 0L
-        while (true) {
-            val page = store.eventsPage(after, tags, PAGE)
-            if (page.isEmpty()) break
-            for ((rowId, e) in page) {
-                after = rowId
-                for (hit in matcher.onEvent(e, 0)) {
-                    if (store.alertExists(hit.ruleId, e.eventId, e.timestamp)) continue
-                    store.insertAlert(hit, e)
-                    hits += hit
-                }
-            }
-        }
+        val iocRules = Rules.load(ctx).rules.filter { it.ioc.isNotEmpty() }
+        val hits = HistoryCheck.run(ctx, store, iocRules)
         if (hits.isNotEmpty()) {
             Alerts.post(ctx, hits, Settings(ctx).alertMode)
             // Ship the new alert events; the forward worker checks the server config itself.
@@ -87,6 +68,5 @@ class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     private companion object {
         const val TAG = "FareroFeeds"
-        const val PAGE = 2000
     }
 }

@@ -90,7 +90,16 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(MANAGED_SERVER, false)
         set(v) = prefs.edit { putBoolean(MANAGED_SERVER, v) }
 
+    /**
+     * The rule ids of the version that last checked the stored events. Null until the first
+     * scan. An app update with new rules runs them on the stored events once.
+     */
+    var knownRuleIds: Set<String>?
+        get() = prefs.getStringSet(KNOWN_RULES, null)?.toSet()
+        set(v) = prefs.edit { if (v == null) remove(KNOWN_RULES) else putStringSet(KNOWN_RULES, v) }
+
     private companion object {
+        const val KNOWN_RULES = "known_rule_ids"
         const val MANAGED_LOCKED = "managed_locked"
         const val MANAGED_SERVER = "managed_server"
         const val ALERTS = "alert_mode"

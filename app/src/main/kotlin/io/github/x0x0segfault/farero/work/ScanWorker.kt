@@ -75,6 +75,8 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         runCatching {
             store.trimLocal(settings.retainDays, settings.networkRetainDays, keepPending, HARD_CAP_ROWS)
         }.onFailure { Log.w(TAG, "retention failed", it) }
+        // After an app update, the new rules look at the stored events once.
+        runCatching { HistoryCheck.newRulesIfAny(ctx, store) }.onFailure { Log.w(TAG, "new rules check failed", it) }
         Result.success()
     }
 
