@@ -72,7 +72,7 @@ object CaptureFindings {
     }
 
     /** Kinds of rule, by the data they read. */
-    enum class RuleType { APPS, PRIVATE_DATA, CRASHES, SETTINGS, NETWORK, SECURITY_LOG }
+    enum class RuleType { APPS, PRIVATE_DATA, CRASHES, SETTINGS, NETWORK, MESSAGES, SECURITY_LOG }
 
     /** Kinds of data a bug report or an AndroidQF archive can hold, and what Farero read. */
     enum class DataPart { APPS, ACCESSIBILITY, DEVICE_ADMINS, NOTIFICATION_ACCESS, PRIVATE_DATA, CRASHES, SETTINGS }
@@ -94,6 +94,10 @@ object CaptureFindings {
         val intrusion: Boolean = false,
         /** The capture is an AndroidQF archive that also holds an intrusion log (intrusion_logs/). */
         val withIntrusionLog: Boolean = false,
+        /** The capture is an Android backup: only the links of its SMS. */
+        val smsBackup: Boolean = false,
+        /** The capture also holds the SMS links of an Android backup (AndroidQF backup.ab). */
+        val withSmsBackup: Boolean = false,
     ) {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
@@ -153,6 +157,7 @@ object CaptureFindings {
         "SYSTEM_CRASH" -> RuleType.CRASHES
         "DEVICE_POSTURE", "INPUT_DEVICE", "USB_DEVICE", "BLUETOOTH_DEVICE" -> RuleType.SETTINGS
         "DNS_QUERY", "NETWORK_CONNECT" -> RuleType.NETWORK
+        SmsBackup.TAG -> RuleType.MESSAGES
         else -> RuleType.SECURITY_LOG
     }
 
@@ -184,18 +189,23 @@ object CaptureFindings {
     fun flags(matcher: SigmaMatcher, events: List<FareroEvent>): List<Flag> {
         fun epoch(e: FareroEvent) = runCatching { kotlinx.datetime.Instant.parse(e.timestamp).epochSeconds }.getOrNull()
         return events.sortedBy { epoch(it) ?: Long.MIN_VALUE }.flatMap { e ->
-            matcher.onCaptureEvent(e, epoch(e)).map { h -> Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName, e.timestamp, e.tag) }
+            matcher.onCaptureEvent(e, epoch(e)).map { h -> Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName ?: e.linkDomain, e.timestamp, e.tag) }
         }
     }
 
     fun checked(rules: List<RuleDef>, pack: IocPack, extraSources: List<String>, events: List<FareroEvent>): Checked {
-        val intrusion = events.isNotEmpty() && events.all { it.source == "intrusion_log" }
-        val withIntrusionLog = !intrusion && events.any { it.source == "intrusion_log" }
-        val applies: (RuleDef) -> Boolean = when {
+        val sms = events.isNotEmpty() && events.all { it.source == SmsBackup.SOURCE }
+        val withSms = !sms && events.any { it.source == SmsBackup.SOURCE }
+        val rest = events.filter { it.source != SmsBackup.SOURCE }
+        val intrusion = rest.isNotEmpty() && rest.all { it.source == "intrusion_log" }
+        val withIntrusionLog = !intrusion && rest.any { it.source == "intrusion_log" }
+        val base: (RuleDef) -> Boolean = when {
+            sms -> { _ -> false }
             intrusion -> ::appliesToIntrusionLog
             withIntrusionLog -> { r -> appliesToCapture(r) || appliesToIntrusionLog(r) }
             else -> ::appliesToCapture
         }
+        val applies: (RuleDef) -> Boolean = if (sms || withSms) { r -> base(r) || r.tag == SmsBackup.TAG } else base
         val apps = events.filter { it.tag == "APP_INVENTORY" }
         val seen = linkedMapOf(
             DataPart.APPS to apps.size,
@@ -222,6 +232,8 @@ object CaptureFindings {
             seen = seen,
             intrusion = intrusion,
             withIntrusionLog = withIntrusionLog,
+            smsBackup = sms,
+            withSmsBackup = withSms,
         )
     }
 
@@ -291,10 +303,10 @@ object CaptureFindings {
         return Summary(
             format = format,
             // An intrusion log has no capture time: show its last event.
-            capturedAt = if (format == "intrusion_log") {
+            capturedAt = if (format == "intrusion_log" || format == SmsBackup.SOURCE) {
                 events.maxByOrNull { runCatching { kotlinx.datetime.Instant.parse(it.timestamp) }.getOrNull() ?: kotlinx.datetime.Instant.DISTANT_PAST }?.timestamp.orEmpty()
             } else {
-                events.firstOrNull { it.source != "intrusion_log" }?.timestamp.orEmpty()
+                events.firstOrNull { it.source != "intrusion_log" && it.source != SmsBackup.SOURCE }?.timestamp.orEmpty()
             },
             apps = apps.size,
             userApps = user.size,

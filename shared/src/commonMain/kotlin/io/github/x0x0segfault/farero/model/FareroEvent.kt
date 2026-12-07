@@ -174,6 +174,10 @@ data class FareroEvent(
     @SerialName("bt_class") val btClass: String? = null,
     @SerialName("bt_name") val btName: String? = null,
     @SerialName("bt_kind") val btKind: String? = null,
+    /** SMS_LINK: a link in an SMS or MMS of a backup, its host, and received or sent. */
+    @SerialName("link_url") val linkUrl: String? = null,
+    @SerialName("link_domain") val linkDomain: String? = null,
+    @SerialName("sms_direction") val smsDirection: String? = null,
     @SerialName("exploited_fixes_missing") val exploitedFixesMissing: Boolean? = null,
     @SerialName("exploited_fixes_missing_count") val exploitedFixesMissingCount: Int? = null,
     @SerialName("exploited_fixes_missing_cves") val exploitedFixesMissingCves: List<String>? = null,
@@ -324,6 +328,9 @@ data class FareroEvent(
         "bt_class" -> btClass
         "bt_name" -> btName
         "bt_kind" -> btKind
+        "link_url" -> linkUrl
+        "link_domain" -> linkDomain
+        "sms_direction" -> smsDirection
         "exploited_fixes_missing" -> exploitedFixesMissing?.toString()
         "exploited_fixes_missing_count" -> exploitedFixesMissingCount?.toString()
         "exploited_fixes_missing_cves" -> exploitedFixesMissingCves?.joinToString(",")

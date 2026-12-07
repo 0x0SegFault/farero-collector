@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@15db92b",
+  "source_ref": "farero-detect@4dba894",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -865,6 +865,28 @@
       "id": "farero_security_log_gap",
       "level": "medium",
       "tag": "SECURITY_LOG_GAP"
+    },
+    {
+      "id": "farero_sms_link_bad_domain",
+      "level": "high",
+      "tag": "SMS_LINK",
+      "ioc": {
+        "link_domain": {
+          "list": "farero_stalkerware_domain",
+          "match": "domain"
+        }
+      }
+    },
+    {
+      "id": "farero_sms_link_feed_domain",
+      "level": "high",
+      "tag": "SMS_LINK",
+      "ioc": {
+        "link_domain": {
+          "list": "farero_feed_domain",
+          "match": "domain"
+        }
+      }
     },
     {
       "id": "farero_seq_unknown_sources_then_install",

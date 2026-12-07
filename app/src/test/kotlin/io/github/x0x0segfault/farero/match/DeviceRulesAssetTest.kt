@@ -55,6 +55,7 @@ class DeviceRulesAssetTest {
             "farero_security_log_gap", "farero_bluetooth_bonded_keyboard",
             "farero_seq_unknown_sources_then_install", "farero_seq_new_app_gets_accessibility",
             "farero_seq_new_app_gets_device_admin",
+            "farero_sms_link_bad_domain", "farero_sms_link_feed_domain",
             ),
             rules.rules.map { it.id }.toSet(),
         )

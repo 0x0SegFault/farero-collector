@@ -177,6 +177,8 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
                     }) { Text(stringResource(R.string.capture_pick)) }
                     Text(stringResource(R.string.capture_intrusion_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.capture_backup_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -197,6 +199,8 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
     val sea = LocalSea.current
     val formatName = stringResource(io.github.x0x0segfault.farero.report.CaptureReport.formatRes(s.format))
     val intrusion = s.format == "intrusion_log"
+    // An intrusion log and an SMS backup have no app list: hide the app counts.
+    val noApps = intrusion || s.format == "sms_backup"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Eyebrow(stringResource(R.string.capture_result_title), modifier = Modifier.padding(top = 12.dp))
         GlassPane {
@@ -208,10 +212,15 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
                     color = if (s.flags.any { it.level in setOf("critical", "high", "medium") }) sea.warn else MaterialTheme.colorScheme.onSurface,
                 )
                 Text("$formatName · " + stringResource(
-                    when { intrusion -> R.string.capture_made_intrusion; s.format == "androidqf" -> R.string.capture_made_androidqf; else -> R.string.capture_made },
+                    when {
+                        intrusion -> R.string.capture_made_intrusion
+                        s.format == "sms_backup" -> R.string.capture_made_sms
+                        s.format == "androidqf" -> R.string.capture_made_androidqf
+                        else -> R.string.capture_made
+                    },
                     time(s.capturedAt),
                 ), style = MaterialTheme.typography.bodySmall)
-                if (!intrusion) Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
+                if (!noApps) Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
                 s.checked?.let { c ->
                     Text(stringResource(R.string.capture_checked, c.rules, c.indicators), style = MaterialTheme.typography.bodySmall)
                 }
@@ -222,8 +231,8 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(s.flags.size, stringResource(R.string.capture_tile_flags), if (s.flags.isNotEmpty()) sea.warn else null, Modifier.weight(1f))
-            // An intrusion log has no app list: a 0 there would look like a clean result.
-            if (!intrusion) {
+            // No app list: a 0 there would look like a clean result.
+            if (!noApps) {
                 Tile(s.powers.size, stringResource(R.string.capture_tile_powers), null, Modifier.weight(1f))
                 Tile(s.opUses.size, stringResource(R.string.capture_tile_private), null, Modifier.weight(1f))
             } else {

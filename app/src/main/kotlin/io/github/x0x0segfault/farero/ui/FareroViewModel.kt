@@ -302,6 +302,10 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 CaptureState(error = R.string.capture_error)
             } catch (_: CaptureReader.NoAppList) {
                 CaptureState(error = R.string.capture_error_pick_zip)
+            } catch (_: io.github.x0x0segfault.farero.hunt.AndroidBackup.Encrypted) {
+                CaptureState(error = R.string.capture_error_backup_password)
+            } catch (_: CaptureReader.NoLinks) {
+                CaptureState(error = R.string.capture_error_backup_no_links)
             } catch (e: Exception) {
                 android.util.Log.w("FareroCapture", "cannot read the capture", e)
                 CaptureState(error = R.string.capture_error_read)

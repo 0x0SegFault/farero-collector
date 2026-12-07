@@ -37,6 +37,10 @@ object CaptureReader {
     private const val MAX_CHARS = 1_500_000_000L
 
     const val INTRUSION = "intrusion_log"
+    const val SMS = SmsBackup.SOURCE
+
+    /** An Android backup with no SMS link (or no SMS at all). */
+    class NoLinks : Exception("no link in the SMS of this backup")
     private const val INTRUSION_FILE = "intrusion.txt"
 
     /** True when the zip [entry] starts like an intrusion log file. */
@@ -56,10 +60,19 @@ object CaptureReader {
         val resolver = context.contentResolver
         fun open(): InputStream = BufferedInputStream(resolver.openInputStream(uri) ?: throw NotACapture())
 
-        val isZip = open().use { s -> val b = ByteArray(2); s.read(b) == 2 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte() }
+        val head = open().use { s -> ByteArray(16).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+        // An Android backup (adb backup or AndroidQF backup.ab): only the links of its SMS.
+        if (AndroidBackup.isBackup(head)) {
+            val events = ArrayList<FareroEvent>()
+            open().use { s -> AndroidBackup.readMessages(s) { events += SmsBackup.events(it, SMS, firstId = events.size + 1L) } }
+            if (events.isEmpty()) throw NoLinks()
+            return result(context, SMS, events)
+        }
+        val isZip = head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
         val format: String
         val files = HashMap<String, CaptureParser.FileData>()
         val intrusionFiles = HashMap<String, CaptureParser.FileData>()
+        val smsEvents = ArrayList<FareroEvent>()
         val firstLines = if (isZip) emptyList() else open().bufferedReader().use { r -> generateSequence { r.readLine() }.take(5).toList() }
         if (!isZip && CaptureParser.isIntrusionLog(firstLines)) {
             // One file of the Android 16 intrusion log.
@@ -97,6 +110,11 @@ object CaptureReader {
             val intrusionWanted = if (format == "androidqf") names.filter { isIntrusionEntry(it) && parser.needFor(intrusionNeeds, it) != null }.toSet() else emptySet()
             ZipInputStream(open()).use { z ->
                 generateSequence { z.nextEntry }.forEach { e ->
+                    // AndroidQF with "backup: SMS only" keeps an Android backup: read its SMS links.
+                    if (format == "androidqf" && e.name.substringAfterLast('/') == "backup.ab") {
+                        runCatching { AndroidBackup.readMessages(z) { smsEvents += SmsBackup.events(it, format, firstId = 1_000_000L + smsEvents.size) } }
+                        return@forEach
+                    }
                     if (e.name in intrusionWanted) {
                         intrusionFiles[e.name] = parser.collect(limited(boundedLines(z.bufferedReader())), parser.needFor(intrusionNeeds, e.name)!!)
                         return@forEach
@@ -111,7 +129,7 @@ object CaptureReader {
         val parsed = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault()) +
             if (intrusionFiles.isEmpty()) emptyList() else parser.parse(INTRUSION, intrusionFiles, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
         // Which exploited bugs the phone lacks the fix of, and crashes in those parts of Android.
-        val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed)
+        val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed) + smsEvents
         // Never show "nothing found" for a file that held nothing to check.
         if (format == INTRUSION && events.isEmpty()) throw NotACapture()
         if (format != INTRUSION && events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()

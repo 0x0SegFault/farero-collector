@@ -136,24 +136,31 @@ object CaptureReport {
     fun formatRes(format: String): Int = when (format) {
         "androidqf" -> R.string.capture_format_androidqf
         "intrusion_log" -> R.string.capture_format_intrusion
+        "sms_backup" -> R.string.capture_format_sms
         else -> R.string.capture_format_bugreport
     }
 
     /** What this kind of file cannot show. */
     fun limitsRes(s: CaptureFindings.Summary): Int = when {
         s.format == "intrusion_log" -> R.string.capture_limits_intrusion
+        s.format == "sms_backup" -> R.string.capture_limits_sms
+        s.checked?.withSmsBackup == true -> R.string.capture_limits_with_sms
         s.checked?.withIntrusionLog == true -> R.string.capture_limits_with_intrusion
         else -> R.string.capture_limits
     }
 
     fun rulesAppliedRes(c: CaptureFindings.Checked): Int = when {
+        c.smsBackup -> R.string.capture_rules_applied_sms
         c.intrusion -> R.string.capture_rules_applied_intrusion
+        c.withSmsBackup -> R.string.capture_rules_applied_with_sms
         c.withIntrusionLog -> R.string.capture_rules_applied_with_intrusion
         else -> R.string.capture_rules_applied
     }
 
     fun notInRes(c: CaptureFindings.Checked): Int = when {
+        c.smsBackup -> R.string.capture_not_in_sms
         c.intrusion -> R.string.capture_not_in_intrusion
+        c.withSmsBackup -> R.string.capture_not_in_with_sms
         c.withIntrusionLog -> R.string.capture_not_in_with_intrusion
         else -> R.string.capture_not_in_report
     }
@@ -193,6 +200,7 @@ object CaptureReport {
         CaptureFindings.RuleType.CRASHES -> R.string.rule_type_crashes
         CaptureFindings.RuleType.SETTINGS -> R.string.rule_type_settings
         CaptureFindings.RuleType.NETWORK -> R.string.rule_type_network
+        CaptureFindings.RuleType.MESSAGES -> R.string.rule_type_messages
         CaptureFindings.RuleType.SECURITY_LOG -> R.string.rule_type_security
     }
 

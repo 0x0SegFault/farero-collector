@@ -5,6 +5,12 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 
 ## Unreleased
 
+- **Links in SMS (Hunt).** Pick an Android backup (`backup.ab`, from `adb backup` or
+  AndroidQF "SMS only"), alone or in an AndroidQF archive. Farero checks the links in the
+  SMS and MMS texts against the domain indicators. It keeps only the links, not the texts
+  or the phone numbers. A backup with a password is refused.
+- Rule types in "What was checked" no longer say "always-on only" for network and
+  security log rules: an intrusion log has that data too.
 - **Sequence rules.** Steps that are common alone but point to a spy app set up by hand
   when they come in order: unknown sources allowed, then an app installed within 30
   minutes; an app from outside a store that gets accessibility or device admin within
