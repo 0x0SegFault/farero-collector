@@ -53,6 +53,8 @@ class DeviceRulesAssetTest {
             "farero_app_sideloaded_default_sms", "farero_app_installer_spoofed", "farero_app_impersonation",
             "farero_usb_emulated_version", "farero_usb_exploit_chain_device", "farero_usb_device_connected",
             "farero_security_log_gap", "farero_bluetooth_bonded_keyboard",
+            "farero_seq_unknown_sources_then_install", "farero_seq_new_app_gets_accessibility",
+            "farero_seq_new_app_gets_device_admin",
             ),
             rules.rules.map { it.id }.toSet(),
         )
@@ -168,5 +170,21 @@ class DeviceRulesAssetTest {
         assertTrue(ids.toString(), "farero_posture_other_device_owner" in ids)
         val clean = ev("DEVICE_POSTURE") { copy(userCaPresent = false, httpProxySet = false, deviceOwnerOther = false) }
         assertFalse(firing(clean).any { it in setOf("farero_posture_user_ca", "farero_posture_proxy_set", "farero_posture_other_device_owner") })
+    }
+
+    @Test fun sequenceRulesFromTheAssetRunInOrder() {
+        val m = SigmaMatcher(rules)
+        fun at(e: FareroEvent, t: Long) = m.onCaptureEvent(e, t).map { it.ruleId }
+        val hits = at(ev("USER_RESTRICTION_REMOVED") { copy(restriction = "no_install_unknown_sources") }, 0) +
+            at(ev("PACKAGE_INSTALLED") { copy(packageName = "com.example.helperapp") }, 240) +
+            at(ev("APP_INVENTORY") { copy(change = "new", packageName = "com.example.helperapp", installerPackage = "com.google.android.packageinstaller", systemApp = false) }, 300) +
+            at(ev("APP_INVENTORY") { copy(change = "changed", packageName = "com.example.helperapp", installerPackage = "com.google.android.packageinstaller", systemApp = false, accessibilityService = true, deviceAdmin = true) }, 540)
+        assertTrue(hits.toString(), hits.containsAll(listOf("farero_seq_unknown_sources_then_install",
+            "farero_seq_new_app_gets_accessibility", "farero_seq_new_app_gets_device_admin")))
+        // From a store: no sequence.
+        val store = SigmaMatcher(rules)
+        val quiet = store.onCaptureEvent(ev("APP_INVENTORY") { copy(change = "new", packageName = "com.example.reader", installerPackage = "com.android.vending", systemApp = false) }, 0) +
+            store.onCaptureEvent(ev("APP_INVENTORY") { copy(change = "changed", packageName = "com.example.reader", installerPackage = "com.android.vending", systemApp = false, accessibilityService = true) }, 60)
+        assertFalse(quiet.toString(), quiet.any { it.ruleId.startsWith("farero_seq_") })
     }
 }

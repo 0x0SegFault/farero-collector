@@ -16,7 +16,9 @@ class SigmaMatcher(ruleSet: RuleSet, iocs: IocPack = IocPack.EMPTY) {
     private val selector = Selector(IocIndex(iocs))
     private val simpleRules = ruleSet.rules.filter { it.correlation == null }
     private val correlationRules = ruleSet.rules.filter { it.correlation != null }
-    private val trackers = correlationRules.map { CorrelationTracker(it, selector) }
+    private val trackers: List<WindowTracker> = correlationRules.map {
+        if (it.correlation!!.isSequence) SequenceTracker(it, selector) else CorrelationTracker(it, selector)
+    }
 
     /**
      * Feed one event. Returns the rules that fired on it: every simple rule that matches,
@@ -65,7 +67,7 @@ class SigmaMatcher(ruleSet: RuleSet, iocs: IocPack = IocPack.EMPTY) {
     }
 
     /** Tags the correlation rules watch, and their longest window, for [warmUp]. */
-    val correlationTags: Set<String> = correlationRules.mapNotNull { it.tag }.toSet()
+    val correlationTags: Set<String> = correlationRules.flatMap { it.allTags }.toSet()
     val longestWindowSeconds: Int = correlationRules.maxOfOrNull { it.correlation!!.timespanSeconds } ?: 0
 
     /** Exposed for tests: does the base selection match, ignoring correlation? */
@@ -110,12 +112,17 @@ internal class Selector(private val iocs: IocIndex) {
  * time window. [accept] returns true the moment the count reaches the threshold; that
  * group's window then starts again, so one burst gives one alert, not one per extra event.
  */
-internal class CorrelationTracker(val rule: RuleDef, private val selector: Selector) {
+internal interface WindowTracker {
+    val rule: RuleDef
+    fun accept(e: FareroEvent, nowEpochSeconds: Long): Boolean
+}
+
+internal class CorrelationTracker(override val rule: RuleDef, private val selector: Selector) : WindowTracker {
     private val corr = requireNotNull(rule.correlation) { "not a correlation rule" }
     // group key -> timestamps (epoch seconds) of matching events in the window
     private val windows = HashMap<String, ArrayDeque<Long>>()
 
-    fun accept(e: FareroEvent, nowEpochSeconds: Long): Boolean {
+    override fun accept(e: FareroEvent, nowEpochSeconds: Long): Boolean {
         if (selector.match(rule, e) == null) return false
         val key = e.field(corr.groupBy) ?: return false
         val cutoff = nowEpochSeconds - corr.timespanSeconds
@@ -125,5 +132,41 @@ internal class CorrelationTracker(val rule: RuleDef, private val selector: Selec
         if (q.size < corr.gte) return false
         q.clear() // one alert per burst; the next alert needs a new full count
         return true
+    }
+}
+
+/**
+ * Sigma temporal_ordered: the steps of [rule] match in order, on one group (for example one
+ * app), all inside the time window. Give events oldest first. Fires once when the last step
+ * completes a chain; that group then starts again.
+ */
+internal class SequenceTracker(override val rule: RuleDef, private val selector: Selector) : WindowTracker {
+    private val corr = requireNotNull(rule.correlation) { "not a correlation rule" }
+    private val steps = corr.steps
+    // group key -> for each step, the start time of the newest chain that reached it
+    private val reached = HashMap<String, Array<Long?>>()
+
+    override fun accept(e: FareroEvent, nowEpochSeconds: Long): Boolean {
+        if (steps.size < 2) return false
+        val key = e.field(corr.groupBy) ?: return false
+        var chain: Array<Long?>? = reached[key]
+        // Last step first: one event never moves a chain two steps.
+        for (i in steps.indices.reversed()) {
+            if (selector.match(steps[i], e) == null) continue
+            if (i == 0) {
+                chain = chain ?: arrayOfNulls<Long>(steps.size).also { reached[key] = it }
+                chain[0] = nowEpochSeconds
+                continue
+            }
+            val c = chain ?: continue
+            val start = c[i - 1] ?: continue
+            if (nowEpochSeconds - start > corr.timespanSeconds) continue
+            if (i == steps.size - 1) {
+                reached.remove(key)
+                return true
+            }
+            c[i] = maxOf(c[i] ?: start, start)
+        }
+        return false
     }
 }

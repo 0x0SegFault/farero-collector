@@ -174,7 +174,8 @@ object CaptureFindings {
         "BLUETOOTH_CONNECTION", "KEY_INTEGRITY_VIOLATION", "CRYPTO_SELF_TEST_COMPLETED", "LOGGING_STOPPED",
     )
 
-    fun appliesToIntrusionLog(rule: RuleDef): Boolean = rule.tag in INTRUSION_TAGS
+    fun appliesToIntrusionLog(rule: RuleDef): Boolean =
+        rule.tag in INTRUSION_TAGS && rule.correlation?.steps.orEmpty().all { it.tag in INTRUSION_TAGS }
 
     /**
      * Runs [matcher] on the events of a file, oldest first, each at its own time: a rule that

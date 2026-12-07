@@ -115,6 +115,9 @@ data class ReportTexts(
             "farero_bluetooth_bonded_keyboard" -> R.string.rule_bt_keyboard_paired_title
             "farero_posture_user_ca" -> R.string.rule_user_ca_title
             "farero_posture_proxy_set" -> R.string.rule_proxy_title
+            "farero_seq_unknown_sources_then_install" -> R.string.rule_seq_unknown_install_title
+            "farero_seq_new_app_gets_accessibility" -> R.string.rule_seq_a11y_title
+            "farero_seq_new_app_gets_device_admin" -> R.string.rule_seq_admin_title
             "farero_posture_other_device_owner" -> R.string.rule_other_owner_title
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_title
             "farero_removed_feed_package" -> R.string.rule_removed_feed_title
@@ -180,6 +183,9 @@ data class ReportTexts(
             "farero_bluetooth_bonded_keyboard" -> R.string.rule_bt_keyboard_paired_advice
             "farero_posture_user_ca" -> R.string.rule_user_ca_advice
             "farero_posture_proxy_set" -> R.string.rule_proxy_advice
+            "farero_seq_unknown_sources_then_install" -> R.string.rule_seq_unknown_install_advice
+            "farero_seq_new_app_gets_accessibility" -> R.string.rule_seq_a11y_advice
+            "farero_seq_new_app_gets_device_admin" -> R.string.rule_seq_admin_advice
             "farero_posture_other_device_owner" -> R.string.rule_other_owner_advice
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_advice
             "farero_removed_feed_package" -> R.string.rule_removed_feed_advice

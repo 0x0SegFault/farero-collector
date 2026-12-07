@@ -517,6 +517,12 @@
     <string name="rule_bt_keyboard_paired_title">A Bluetooth keyboard is paired with the phone</string>
     <string name="rule_user_ca_title">The phone trusts a certificate that was added</string>
     <string name="rule_user_ca_advice">A CA certificate was added by a person or an app. With it and a proxy or VPN, someone can read the encrypted traffic of some apps. Does it belong to your work, school or a VPN you use? If not, remove it in Settings, Security, Encryption and credentials, User credentials.</string>
+    <string name="rule_seq_unknown_install_title">Apps from unknown sources allowed, then an app installed</string>
+    <string name="rule_seq_unknown_install_advice">The block on apps from outside a store was removed, and an app was installed less than 30 minutes later. This is how a person who holds the phone often puts a spy app on it. Which app was installed at that time? Who had the phone? Talk to a support service before you remove the app: the person who installed it may notice.</string>
+    <string name="rule_seq_a11y_title">New app from outside a store got accessibility</string>
+    <string name="rule_seq_a11y_advice">An app that no store installed appeared, and less than a day later it was allowed to read the screen and taps. Spy apps need this, and the person who installs them turns it on at once. Do you know this app, and did you turn this on? Talk to a support service before you remove the app: the person who installed it may notice.</string>
+    <string name="rule_seq_admin_title">New app from outside a store became a device admin</string>
+    <string name="rule_seq_admin_advice">An app that no store installed appeared, and less than a day later it became a device admin, which makes it hard to remove. Spy apps ask for this at once. Do you know this app? A work or school app can do this too. Talk to a support service before you remove the app: the person who installed it may notice.</string>
     <string name="rule_proxy_title">A network proxy is set</string>
     <string name="rule_proxy_advice">Apps send their web traffic through another computer first. That computer sees where the apps connect. Did you, your work or your school set it? If not, set Proxy to None in the Wi-Fi network settings.</string>
     <string name="rule_other_owner_title">Another app controls the whole phone</string>

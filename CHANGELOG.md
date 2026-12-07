@@ -3,6 +3,15 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## Unreleased
+
+- **Sequence rules.** Steps that are common alone but point to a spy app set up by hand
+  when they come in order: unknown sources allowed, then an app installed within 30
+  minutes; an app from outside a store that gets accessibility or device admin within
+  24 hours. They run on the live logs and on checked files.
+- After an app update, the next scan checks the stored events with the rules the update
+  added.
+
 ## 0.4.0 (experimental)
 
 - **Android 16 intrusion log (Hunt).** Pick an exported intrusion log (a .txt file or a ZIP

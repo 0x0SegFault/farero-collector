@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@163a639",
+  "source_ref": "farero-detect@94da653",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -865,6 +865,150 @@
       "id": "farero_security_log_gap",
       "level": "medium",
       "tag": "SECURITY_LOG_GAP"
+    },
+    {
+      "id": "farero_seq_unknown_sources_then_install",
+      "level": "high",
+      "tag": "PACKAGE_INSTALLED",
+      "correlation": {
+        "type": "temporal_ordered",
+        "group_by": "device_id",
+        "timespan_seconds": 1800,
+        "steps": [
+          {
+            "id": "farero_seq_unknown_sources_then_install.step1",
+            "tag": "USER_RESTRICTION_REMOVED",
+            "in": {
+              "restriction": [
+                "no_install_unknown_sources",
+                "no_install_unknown_sources_globally"
+              ]
+            }
+          },
+          {
+            "id": "farero_seq_unknown_sources_then_install.step2",
+            "tag": "PACKAGE_INSTALLED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "farero_seq_new_app_gets_accessibility",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "change": "changed"
+      },
+      "true": [
+        "accessibility_service"
+      ],
+      "correlation": {
+        "type": "temporal_ordered",
+        "group_by": "package_name",
+        "timespan_seconds": 86400,
+        "steps": [
+          {
+            "id": "farero_seq_new_app_gets_accessibility.step1",
+            "tag": "APP_INVENTORY",
+            "equals": {
+              "change": "new"
+            },
+            "not_in": {
+              "installer_package": [
+                "com.android.vending",
+                "org.fdroid.fdroid",
+                "org.fdroid.basic",
+                "com.aurora.store",
+                "com.looker.droidify",
+                "com.machiav3lli.fdroid",
+                "app.accrescent.client",
+                "dev.imranr.obtainium",
+                "com.amazon.venezia",
+                "com.sec.android.app.samsungapps",
+                "com.huawei.appmarket",
+                "com.xiaomi.market",
+                "com.heytap.market",
+                "com.oppo.market",
+                "com.bbk.appstore",
+                "com.google.android.feedback",
+                "app.grapheneos.apps"
+              ]
+            },
+            "false": [
+              "system_app"
+            ]
+          },
+          {
+            "id": "farero_seq_new_app_gets_accessibility.step2",
+            "tag": "APP_INVENTORY",
+            "equals": {
+              "change": "changed"
+            },
+            "true": [
+              "accessibility_service"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "farero_seq_new_app_gets_device_admin",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "change": "changed"
+      },
+      "true": [
+        "device_admin"
+      ],
+      "correlation": {
+        "type": "temporal_ordered",
+        "group_by": "package_name",
+        "timespan_seconds": 86400,
+        "steps": [
+          {
+            "id": "farero_seq_new_app_gets_device_admin.step1",
+            "tag": "APP_INVENTORY",
+            "equals": {
+              "change": "new"
+            },
+            "not_in": {
+              "installer_package": [
+                "com.android.vending",
+                "org.fdroid.fdroid",
+                "org.fdroid.basic",
+                "com.aurora.store",
+                "com.looker.droidify",
+                "com.machiav3lli.fdroid",
+                "app.accrescent.client",
+                "dev.imranr.obtainium",
+                "com.amazon.venezia",
+                "com.sec.android.app.samsungapps",
+                "com.huawei.appmarket",
+                "com.xiaomi.market",
+                "com.heytap.market",
+                "com.oppo.market",
+                "com.bbk.appstore",
+                "com.google.android.feedback",
+                "app.grapheneos.apps"
+              ]
+            },
+            "false": [
+              "system_app"
+            ]
+          },
+          {
+            "id": "farero_seq_new_app_gets_device_admin.step2",
+            "tag": "APP_INVENTORY",
+            "equals": {
+              "change": "changed"
+            },
+            "true": [
+              "device_admin"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

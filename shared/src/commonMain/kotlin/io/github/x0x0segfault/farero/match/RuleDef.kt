@@ -42,7 +42,10 @@ data class RuleDef(
     val endswith: Map<String, List<String>> = emptyMap(),
     val startswith: Map<String, List<String>> = emptyMap(),
     val contains: Map<String, List<String>> = emptyMap(),
-    /** When present, this is a count-over-window correlation on the base selection. */
+    /**
+     * When present, a time-window rule: a count of the base selection (event_count), or the
+     * [Correlation.steps] in order (temporal_ordered).
+     */
     val correlation: Correlation? = null,
 )
 
@@ -58,5 +61,14 @@ data class Correlation(
     val type: String = "event_count",
     @SerialName("group_by") val groupBy: String,
     @SerialName("timespan_seconds") val timespanSeconds: Int,
-    val gte: Int,
-)
+    /** event_count: how many base events in the window. */
+    val gte: Int = 1,
+    /** temporal_ordered: the selections that must match in this order, inside the window. */
+    val steps: List<RuleDef> = emptyList(),
+) {
+    val isSequence: Boolean get() = type == "temporal_ordered"
+}
+
+/** Every event tag a rule reads: its own, and those of its sequence steps. */
+val RuleDef.allTags: Set<String>
+    get() = setOfNotNull(tag) + correlation?.steps.orEmpty().mapNotNull { it.tag }

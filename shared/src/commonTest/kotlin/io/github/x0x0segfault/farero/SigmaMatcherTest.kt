@@ -129,6 +129,43 @@ class SigmaMatcherTest {
         assertEquals(0, hits)
     }
 
+    private val sequence = RuleSet(version = "test", rules = listOf(
+        RuleDef(id = "seq", level = "high", tag = "APP_INVENTORY", equals = mapOf("change" to "changed"), isTrue = listOf("accessibility_service"),
+            correlation = Correlation(type = "temporal_ordered", groupBy = "package_name", timespanSeconds = 3600, steps = listOf(
+                RuleDef(id = "seq.step1", tag = "APP_INVENTORY", equals = mapOf("change" to "new")),
+                RuleDef(id = "seq.step2", tag = "APP_INVENTORY", equals = mapOf("change" to "changed"), isTrue = listOf("accessibility_service")),
+            ))),
+    ))
+    private fun app(pkg: String, change: String, a11y: Boolean = false) =
+        ev("APP_INVENTORY") { copy(packageName = pkg, change = change, accessibilityService = a11y) }
+
+    @Test fun sequenceFiresWhenTheStepsComeInOrder() {
+        val m = SigmaMatcher(sequence)
+        val hits = listOf(app("com.example.a", "new") to 0L, app("com.example.a", "changed", a11y = true) to 600L)
+            .flatMap { (e, t) -> m.onCaptureEvent(e, t) }.map { it.ruleId }
+        assertEquals(listOf("seq"), hits)
+    }
+
+    @Test fun sequenceDoesNotFireOutOfOrderTooSlowOrOnAnotherApp() {
+        val wrongOrder = SigmaMatcher(sequence)
+        assertTrue(listOf(app("com.example.a", "changed", a11y = true) to 0L, app("com.example.a", "new") to 60L)
+            .flatMap { (e, t) -> wrongOrder.onCaptureEvent(e, t) }.isEmpty())
+        val tooSlow = SigmaMatcher(sequence)
+        assertTrue(listOf(app("com.example.a", "new") to 0L, app("com.example.a", "changed", a11y = true) to 7200L)
+            .flatMap { (e, t) -> tooSlow.onCaptureEvent(e, t) }.isEmpty())
+        val otherApp = SigmaMatcher(sequence)
+        assertTrue(listOf(app("com.example.a", "new") to 0L, app("com.example.b", "changed", a11y = true) to 60L)
+            .flatMap { (e, t) -> otherApp.onCaptureEvent(e, t) }.isEmpty())
+    }
+
+    @Test fun sequenceFiresOncePerChain() {
+        val m = SigmaMatcher(sequence)
+        val hits = listOf(app("com.example.a", "new") to 0L, app("com.example.a", "changed", a11y = true) to 60L,
+            app("com.example.a", "changed", a11y = true) to 120L).flatMap { (e, t) -> m.onCaptureEvent(e, t) }
+        assertEquals(1, hits.size)
+        assertEquals(setOf("APP_INVENTORY"), m.correlationTags)
+    }
+
     @Test fun fileEventsAreCountedAtTheirOwnTime() {
         val fail = ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") }
         // Five failures 10 minutes apart: not a burst.
