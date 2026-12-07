@@ -49,6 +49,7 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             .onSuccess { Work.enqueueCollect(ctx, it) }
             .onFailure { Log.w(TAG, "pre-reboot logs failed", it) }
 
+        io.github.x0x0segfault.farero.selfcheck.SelfCheck.recordAccess(ctx)
         if (settings.appScan) {
             // One scan at a time: the periodic scan and "scan now" can start together, and
             // both would see no saved app list and record every app twice.

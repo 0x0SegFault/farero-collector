@@ -3,6 +3,15 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## Unreleased
+
+- **Paired Bluetooth devices (Hunt).** The bug report lists the devices paired with the
+  phone. A flag (low) for a paired keyboard: a pairing stays after a restart, so this also
+  shows a keyboard that is not connected now.
+- **Self-check** in Settings: is this app signed with the published Farero key, and what log
+  access it has. A change of log access (for example an MDM removed the delegation) goes to
+  "What Farero did".
+
 ## 0.3.0 (experimental)
 
 - **Boot check (Hunt).** Key attestation: the secure hardware signs a record of how the

@@ -112,6 +112,7 @@ data class ReportTexts(
             "farero_usb_emulated_version" -> R.string.rule_usb_emulated_title
             "farero_usb_exploit_chain_device" -> R.string.rule_usb_chain_title
             "farero_usb_device_connected" -> R.string.rule_usb_connected_title
+            "farero_bluetooth_bonded_keyboard" -> R.string.rule_bt_keyboard_paired_title
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_title
             "farero_removed_feed_package" -> R.string.rule_removed_feed_title
             "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_title
@@ -173,6 +174,7 @@ data class ReportTexts(
             "farero_usb_emulated_version" -> R.string.rule_usb_emulated_advice
             "farero_usb_exploit_chain_device" -> R.string.rule_usb_chain_advice
             "farero_usb_device_connected" -> R.string.rule_usb_connected_advice
+            "farero_bluetooth_bonded_keyboard" -> R.string.rule_bt_keyboard_paired_advice
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_advice
             "farero_removed_feed_package" -> R.string.rule_removed_feed_advice
             "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_advice

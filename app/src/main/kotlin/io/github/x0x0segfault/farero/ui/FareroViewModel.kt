@@ -69,6 +69,8 @@ data class FareroUiState(
     val crashLogAccess: Boolean = false,
     /** What Farero did (reads, sends, downloads), newest first. */
     val activity: List<io.github.x0x0segfault.farero.audit.Audit.Entry> = emptyList(),
+    val signer: io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.UNKNOWN,
+    val accessMode: String = "NONE",
     val managedLocked: Boolean = false,
     val managedServer: Boolean = false,
     val appLock: Boolean = true,
@@ -511,6 +513,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { ManagedConfig.apply(ctx) }
             val rights = Access.of(ctx)
             val crashLog = CrashLogReader.works(ctx)
+            io.github.x0x0segfault.farero.selfcheck.SelfCheck.recordAccess(ctx, rights)
             if (rights.anyLog || crashLog) Work.schedulePeriodicScan(ctx)
             FareroUiState(
                 introDone = settings.introDone,
@@ -525,6 +528,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 networkLogAccess = rights.networkLog,
                 crashLogAccess = crashLog,
                 activity = io.github.x0x0segfault.farero.audit.Audit.recent(ctx, 50),
+                signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.signer(ctx),
+                accessMode = rights.mode.name,
                 managedLocked = settings.managedLocked,
                 managedServer = settings.managedServer,
                 appLock = settings.appLock,

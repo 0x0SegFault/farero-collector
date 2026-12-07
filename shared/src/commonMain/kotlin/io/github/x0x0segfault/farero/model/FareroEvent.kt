@@ -158,6 +158,12 @@ data class FareroEvent(
     @SerialName("usb_version") val usbVersion: String? = null,
     @SerialName("usb_source") val usbSource: String? = null,
     @SerialName("usb_log_time") val usbLogTime: String? = null,
+    // BLUETOOTH_DEVICE: a paired (bonded) device from the bug report.
+    @SerialName("bt_address") val btAddress: String? = null,
+    @SerialName("bt_type") val btType: String? = null,
+    @SerialName("bt_class") val btClass: String? = null,
+    @SerialName("bt_name") val btName: String? = null,
+    @SerialName("bt_kind") val btKind: String? = null,
     @SerialName("exploited_fixes_missing") val exploitedFixesMissing: Boolean? = null,
     @SerialName("exploited_fixes_missing_count") val exploitedFixesMissingCount: Int? = null,
     @SerialName("exploited_fixes_missing_cves") val exploitedFixesMissingCves: List<String>? = null,
@@ -291,6 +297,11 @@ data class FareroEvent(
         "usb_version" -> usbVersion
         "usb_source" -> usbSource
         "usb_log_time" -> usbLogTime
+        "bt_address" -> btAddress
+        "bt_type" -> btType
+        "bt_class" -> btClass
+        "bt_name" -> btName
+        "bt_kind" -> btKind
         "exploited_fixes_missing" -> exploitedFixesMissing?.toString()
         "exploited_fixes_missing_count" -> exploitedFixesMissingCount?.toString()
         "exploited_fixes_missing_cves" -> exploitedFixesMissingCves?.joinToString(",")

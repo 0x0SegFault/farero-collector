@@ -294,6 +294,7 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState) {
         item { SinkCard(vm, state) }
         item { SourcesCard(vm, state) }
         item { ActivityCard(state) }
+        item { SelfCheckCard(state) }
         item { FeedsCard(vm, state) }
         item { VpnCard(vm, state) }
         item { AlertsCard(vm, state) }
@@ -1283,6 +1284,9 @@ internal fun ActivityCard(state: FareroUiState) {
                     io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP -> stringResource(R.string.activity_backup)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.REPORT -> stringResource(R.string.activity_report)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.BOOT_CHECK -> stringResource(R.string.activity_boot_check)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.ACCESS_CHANGE -> (e.to ?: "").split(">").let {
+                        stringResource(R.string.activity_access_change, accessName(it.getOrNull(0)), accessName(it.getOrNull(1)))
+                    }
                 }
                 Text(
                     shortTime(e.time) + "  " + what + if (e.ok) "" else " · " + stringResource(R.string.activity_failed),
@@ -1309,4 +1313,31 @@ internal fun WhatsNewDialog(vm: FareroViewModel, version: String) {
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
         confirmButton = { TextButton(onClick = vm::closeWhatsNew) { Text(stringResource(R.string.feeds_known_close)) } },
     )
+}
+
+@Composable
+private fun accessName(mode: String?): String = stringResource(when (mode) {
+    "DEVICE_OWNER" -> R.string.access_mode_device_owner
+    "DELEGATE" -> R.string.access_mode_delegate
+    else -> R.string.access_mode_none
+})
+
+/** Settings: Farero checks itself (selfcheck/SelfCheck.kt). */
+@Composable
+private fun SelfCheckCard(state: FareroUiState) {
+    val sea = LocalSea.current
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.selfcheck_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.selfcheck_help), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(when (state.signer) {
+                io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.RELEASE -> R.string.selfcheck_signer_release
+                io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.DEBUG_BUILD -> R.string.selfcheck_signer_debug
+                io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.OTHER -> R.string.selfcheck_signer_other
+                io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.UNKNOWN -> R.string.selfcheck_signer_unknown
+            }), style = MaterialTheme.typography.bodyMedium,
+                color = if (state.signer == io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.OTHER) sea.warn else MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.selfcheck_access, accessName(state.accessMode)), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }

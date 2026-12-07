@@ -18,10 +18,28 @@
     "timestamp": "2026-01-02T02:04:05Z"
   },
   {
+    "rule_id": "farero_bluetooth_bonded_keyboard",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 7,
+    "matched_tag": "BLUETOOTH_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_bluetooth_bonded_keyboard",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 8,
+    "matched_tag": "BLUETOOTH_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
     "rule_id": "farero_crash_system_server",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 5,
+    "matched_event_id": 9,
     "matched_tag": "SYSTEM_CRASH",
     "package_name": null,
     "timestamp": "2026-01-02T00:22:00Z"
@@ -30,7 +48,7 @@
     "rule_id": "farero_input_usb_keyboard",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 8,
+    "matched_event_id": 12,
     "matched_tag": "INPUT_DEVICE",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"
@@ -39,7 +57,7 @@
     "rule_id": "farero_crash_memory_system",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 9,
+    "matched_event_id": 13,
     "matched_tag": "SYSTEM_CRASH",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"
@@ -48,7 +66,7 @@
     "rule_id": "farero_app_sideloaded_admin",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -57,7 +75,7 @@
     "rule_id": "farero_app_adb_installed_accessibility",
     "rule_level": "high",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -66,7 +84,7 @@
     "rule_id": "farero_app_sideloaded_install_apps",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -75,7 +93,7 @@
     "rule_id": "farero_app_sideloaded_call_receiver",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -84,7 +102,7 @@
     "rule_id": "farero_app_sideloaded_sms_receiver",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -93,7 +111,7 @@
     "rule_id": "farero_app_sideloaded_overlay_accessibility",
     "rule_level": "high",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -102,7 +120,7 @@
     "rule_id": "farero_app_sideloaded_hce",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -111,7 +129,7 @@
     "rule_id": "farero_app_sideloaded_vpn",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -120,7 +138,7 @@
     "rule_id": "farero_app_sideloaded_default_sms",
     "rule_level": "medium",
     "rule_detail": null,
-    "matched_event_id": 10,
+    "matched_event_id": 14,
     "matched_tag": "APP_INVENTORY",
     "package_name": "com.example.helper",
     "timestamp": "2026-01-02T02:04:05Z"
@@ -129,7 +147,7 @@
     "rule_id": "farero_posture_adb_enabled",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 13,
+    "matched_event_id": 17,
     "matched_tag": "DEVICE_POSTURE",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"
@@ -138,7 +156,7 @@
     "rule_id": "farero_crash_tombstone_system",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 15,
+    "matched_event_id": 19,
     "matched_tag": "SYSTEM_CRASH",
     "package_name": null,
     "timestamp": "2026-01-01T21:15:30Z"
@@ -147,88 +165,88 @@
     "rule_id": "farero_usb_device_connected",
     "rule_level": "low",
     "rule_detail": null,
-    "matched_event_id": 17,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_emulated_version",
-    "rule_level": "high",
-    "rule_detail": null,
-    "matched_event_id": 18,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_device_connected",
-    "rule_level": "low",
-    "rule_detail": null,
-    "matched_event_id": 18,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_emulated_version",
-    "rule_level": "high",
-    "rule_detail": null,
-    "matched_event_id": 19,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_exploit_chain_device",
-    "rule_level": "medium",
-    "rule_detail": null,
-    "matched_event_id": 19,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_device_connected",
-    "rule_level": "low",
-    "rule_detail": null,
-    "matched_event_id": 19,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_emulated_version",
-    "rule_level": "high",
-    "rule_detail": null,
-    "matched_event_id": 20,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_exploit_chain_device",
-    "rule_level": "medium",
-    "rule_detail": null,
-    "matched_event_id": 20,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_device_connected",
-    "rule_level": "low",
-    "rule_detail": null,
-    "matched_event_id": 20,
-    "matched_tag": "USB_DEVICE",
-    "package_name": null,
-    "timestamp": "2026-01-02T02:04:05Z"
-  },
-  {
-    "rule_id": "farero_usb_device_connected",
-    "rule_level": "low",
-    "rule_detail": null,
     "matched_event_id": 21,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_emulated_version",
+    "rule_level": "high",
+    "rule_detail": null,
+    "matched_event_id": 22,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_device_connected",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 22,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_emulated_version",
+    "rule_level": "high",
+    "rule_detail": null,
+    "matched_event_id": 23,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_exploit_chain_device",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 23,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_device_connected",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 23,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_emulated_version",
+    "rule_level": "high",
+    "rule_detail": null,
+    "matched_event_id": 24,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_exploit_chain_device",
+    "rule_level": "medium",
+    "rule_detail": null,
+    "matched_event_id": 24,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_device_connected",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 24,
+    "matched_tag": "USB_DEVICE",
+    "package_name": null,
+    "timestamp": "2026-01-02T02:04:05Z"
+  },
+  {
+    "rule_id": "farero_usb_device_connected",
+    "rule_level": "low",
+    "rule_detail": null,
+    "matched_event_id": 25,
     "matched_tag": "USB_DEVICE",
     "package_name": null,
     "timestamp": "2026-01-02T02:04:05Z"

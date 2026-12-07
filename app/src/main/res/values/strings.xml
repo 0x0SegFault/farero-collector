@@ -512,6 +512,8 @@
     <string name="rule_usb_chain_title">USB device of a kind used in a known USB exploit chain</string>
     <string name="rule_usb_chain_advice">A forensic tool emulated this kind of device (a webcam, sound card, mouse or touch pad) to exploit bugs in the Android USB drivers. These are real devices too. Did you connect such a device? Was the phone out of your hands? Look at the other USB devices and restarts at the same time.</string>
     <string name="rule_usb_connected_title">USB device connected to the phone</string>
+    <string name="rule_bt_keyboard_paired_title">A Bluetooth keyboard is paired with the phone</string>
+    <string name="rule_bt_keyboard_paired_advice">The phone keeps a pairing with a device that says it is a keyboard. It can type on the phone each time it is near, also after a restart. Did you pair a keyboard? If not, remove it in Settings, Connected devices, and update the phone.</string>
     <string name="rule_usb_connected_advice">A device was plugged into the phone: a keyboard, a USB stick, a hub, an adapter, or a forensic tool. A charger or a computer does not show here. Do you know this device? Was the phone out of your hands at that time?</string>
     <string name="rule_install_apps_advice">A dropper looks harmless, then installs the real malware. Is this an app store such as F-Droid, or a file manager, that you installed on purpose? If not, look for apps that appeared at the same time, and ask for help.</string>
     <string name="rule_removed_stalkerware_title">Known stalkerware was removed before the check</string>
@@ -653,6 +655,17 @@
     <string name="boot_note">The phone checked this itself. To be sure, share the file and check it on a computer with farero-detect (scripts/verify_attestation.py) and the same code.</string>
     <string name="boot_share">Share the file</string>
     <string name="activity_boot_check">Boot check made</string>
+    <string name="activity_access_change">Log access changed: %1$s to %2$s</string>
+    <string name="access_mode_device_owner">device owner</string>
+    <string name="access_mode_delegate">given by your MDM</string>
+    <string name="access_mode_none">none</string>
+    <string name="selfcheck_title">Self-check</string>
+    <string name="selfcheck_help">Farero checks itself. A changed copy of Farero can also change this check, so a bad result counts more than a good one.</string>
+    <string name="selfcheck_signer_release">This app is signed with the published Farero key.</string>
+    <string name="selfcheck_signer_debug">A debug build: not signed with the Farero key.</string>
+    <string name="selfcheck_signer_other">This app is signed with another key: it is not a Farero build from CabaneLab. Install Farero from the Releases page.</string>
+    <string name="selfcheck_signer_unknown">Android did not give the signer of this app.</string>
+    <string name="selfcheck_access">Log access now: %1$s</string>
     <string name="activity_failed">failed</string>
     <string name="crash_src_tombstone">native crash, with its crash file</string>
     <string name="crash_src_app_native">native crash of an app</string>

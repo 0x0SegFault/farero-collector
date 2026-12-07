@@ -216,7 +216,11 @@ class CaptureParser(parsersJson: String) {
         val rows = block(data?.lines(p.str("section")).orEmpty(), p.obj("block")).mapNotNull { line ->
             val m = rx.find(line) ?: return@mapNotNull null
             val row = LinkedHashMap<String, JsonElement>()
-            groups.forEachIndexed { i, g -> row[groupName(g)] = convert(groupSpec(g), m.groupValues.getOrNull(i + 1)) }
+            // An optional group that did not match gives no field (groupValues would give "").
+            groups.forEachIndexed { i, g ->
+                val v = m.groups[i + 1]?.value ?: return@forEachIndexed
+                row[groupName(g)] = convert(groupSpec(g), v)
+            }
             row.takeIf { wanted(it, p.obj("only")) }
         }
         val distinct = p["distinct"]?.jsonArray?.map { it.jsonPrimitive.content } ?: return rows

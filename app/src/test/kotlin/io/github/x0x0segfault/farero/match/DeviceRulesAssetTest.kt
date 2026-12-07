@@ -51,7 +51,7 @@ class DeviceRulesAssetTest {
             "farero_app_sideloaded_overlay_accessibility", "farero_app_sideloaded_hce", "farero_app_sideloaded_vpn",
             "farero_app_sideloaded_default_sms", "farero_app_installer_spoofed", "farero_app_impersonation",
             "farero_usb_emulated_version", "farero_usb_exploit_chain_device", "farero_usb_device_connected",
-            "farero_security_log_gap",
+            "farero_security_log_gap", "farero_bluetooth_bonded_keyboard",
             ),
             rules.rules.map { it.id }.toSet(),
         )

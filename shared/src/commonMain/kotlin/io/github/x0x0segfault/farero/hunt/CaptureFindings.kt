@@ -146,7 +146,7 @@ object CaptureFindings {
         "APP_INVENTORY" -> RuleType.APPS
         "APP_OP_USED" -> RuleType.PRIVATE_DATA
         "SYSTEM_CRASH" -> RuleType.CRASHES
-        "DEVICE_POSTURE", "INPUT_DEVICE", "USB_DEVICE" -> RuleType.SETTINGS
+        "DEVICE_POSTURE", "INPUT_DEVICE", "USB_DEVICE", "BLUETOOTH_DEVICE" -> RuleType.SETTINGS
         "DNS_QUERY", "NETWORK_CONNECT" -> RuleType.NETWORK
         else -> RuleType.SECURITY_LOG
     }

@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@edf66b4",
+  "source_ref": "farero-detect@580180d",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -828,6 +828,14 @@
       "id": "farero_usb_device_connected",
       "level": "low",
       "tag": "USB_DEVICE"
+    },
+    {
+      "id": "farero_bluetooth_bonded_keyboard",
+      "level": "low",
+      "tag": "BLUETOOTH_DEVICE",
+      "equals": {
+        "bt_kind": "keyboard"
+      }
     },
     {
       "id": "farero_security_log_gap",
