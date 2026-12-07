@@ -41,6 +41,19 @@ class CaptureCheckedTest {
     }
 
     @Test
+    fun an_archive_with_an_intrusion_log_counts_the_rules_of_both() {
+        val events = listOf(ev("APP_INVENTORY").copy(source = "androidqf"), ev("DNS_QUERY").copy(source = "intrusion_log"))
+        val c = CaptureFindings.checked(rules, pack, emptyList(), events)
+        assertEquals(false, c.intrusion)
+        assertEquals(true, c.withIntrusionLog)
+        assertEquals(3, c.applied) // admin, sms and dns
+        val alone = CaptureFindings.checked(rules, pack, emptyList(), listOf(events[1]))
+        assertEquals(true, alone.intrusion)
+        assertEquals(false, alone.withIntrusionLog)
+        assertEquals(1, alone.applied) // dns
+    }
+
+    @Test
     fun indicators_are_counted_by_type_and_sources_are_joined() {
         val c = CaptureFindings.checked(rules, pack, listOf("My MISP"), emptyList())
         assertEquals(mapOf("package" to 2, "domain" to 1), c.indicatorTypes)

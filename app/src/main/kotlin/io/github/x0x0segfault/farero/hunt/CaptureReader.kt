@@ -14,7 +14,8 @@ import java.io.Reader
 import java.util.zip.ZipInputStream
 
 /**
- * Reads a bug report (.zip or .txt) or an AndroidQF archive (.zip) that the user shared or
+ * Reads a bug report (.zip or .txt), an AndroidQF archive (.zip, with its intrusion_logs/
+ * folder if there is one) or an Android 16 intrusion log that the user shared or
  * picked, on the phone, and runs the parsers, rules and indicators on it. Nothing is sent
  * anywhere and the file is not copied: it is read as a stream, twice for a zip (once for the
  * entry names, once for the content), and only the sections the parsers need are kept.
@@ -44,6 +45,12 @@ object CaptureReader {
         CaptureParser.isIntrusionLog(z.bufferedReader().let { r -> generateSequence { r.readLine() }.take(5).toList() })
     }
 
+    /** True for a file in the intrusion_logs/ folder of an AndroidQF archive. */
+    internal fun isIntrusionEntry(name: String): Boolean {
+        val n = name.replace('\\', '/')
+        return n.endsWith(".txt") && (n.startsWith("intrusion_logs/") || "/intrusion_logs/" in n)
+    }
+
     fun read(context: Context, uri: Uri): Result {
         val parser = CaptureParser(context.assets.open("farero-parsers.json").bufferedReader().use { it.readText() })
         val resolver = context.contentResolver
@@ -52,6 +59,7 @@ object CaptureReader {
         val isZip = open().use { s -> val b = ByteArray(2); s.read(b) == 2 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte() }
         val format: String
         val files = HashMap<String, CaptureParser.FileData>()
+        val intrusionFiles = HashMap<String, CaptureParser.FileData>()
         val firstLines = if (isZip) emptyList() else open().bufferedReader().use { r -> generateSequence { r.readLine() }.take(5).toList() }
         if (!isZip && CaptureParser.isIntrusionLog(firstLines)) {
             // One file of the Android 16 intrusion log.
@@ -84,8 +92,15 @@ object CaptureReader {
             } else {
                 names.filter { it.substringAfterLast('/') in needs }.associateWith { it.substringAfterLast('/') }
             }
+            // AndroidQF keeps the Android 16 intrusion log, if the phone has one, in intrusion_logs/.
+            val intrusionNeeds = parser.needs(INTRUSION)
+            val intrusionWanted = if (format == "androidqf") names.filter { isIntrusionEntry(it) && parser.needFor(intrusionNeeds, it) != null }.toSet() else emptySet()
             ZipInputStream(open()).use { z ->
                 generateSequence { z.nextEntry }.forEach { e ->
+                    if (e.name in intrusionWanted) {
+                        intrusionFiles[e.name] = parser.collect(limited(boundedLines(z.bufferedReader())), parser.needFor(intrusionNeeds, e.name)!!)
+                        return@forEach
+                    }
                     val file = wanted[e.name] ?: return@forEach
                     // Do not close the reader: that would close the zip stream.
                     val lines = boundedLines(z.bufferedReader())
@@ -93,7 +108,8 @@ object CaptureReader {
                 }
             }
         }
-        val parsed = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
+        val parsed = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault()) +
+            if (intrusionFiles.isEmpty()) emptyList() else parser.parse(INTRUSION, intrusionFiles, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
         // Which exploited bugs the phone lacks the fix of, and crashes in those parts of Android.
         val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed)
         // Never show "nothing found" for a file that held nothing to check.

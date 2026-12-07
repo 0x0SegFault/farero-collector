@@ -91,6 +91,8 @@ object CaptureFindings {
         val seen: Map<DataPart, Int> = emptyMap(),
         /** The capture is an Android intrusion log (not a bug report or AndroidQF archive). */
         val intrusion: Boolean = false,
+        /** The capture is an AndroidQF archive that also holds an intrusion log (intrusion_logs/). */
+        val withIntrusionLog: Boolean = false,
     ) {
         val applied: Int get() = ruleTypes.sumOf { it.applied }
     }
@@ -173,7 +175,12 @@ object CaptureFindings {
 
     fun checked(rules: List<RuleDef>, pack: IocPack, extraSources: List<String>, events: List<FareroEvent>): Checked {
         val intrusion = events.isNotEmpty() && events.all { it.source == "intrusion_log" }
-        val applies: (RuleDef) -> Boolean = if (intrusion) ::appliesToIntrusionLog else ::appliesToCapture
+        val withIntrusionLog = !intrusion && events.any { it.source == "intrusion_log" }
+        val applies: (RuleDef) -> Boolean = when {
+            intrusion -> ::appliesToIntrusionLog
+            withIntrusionLog -> { r -> appliesToCapture(r) || appliesToIntrusionLog(r) }
+            else -> ::appliesToCapture
+        }
         val apps = events.filter { it.tag == "APP_INVENTORY" }
         val seen = linkedMapOf(
             DataPart.APPS to apps.size,
@@ -199,6 +206,7 @@ object CaptureFindings {
             indicatorTypes = iocTypes,
             seen = seen,
             intrusion = intrusion,
+            withIntrusionLog = withIntrusionLog,
         )
     }
 

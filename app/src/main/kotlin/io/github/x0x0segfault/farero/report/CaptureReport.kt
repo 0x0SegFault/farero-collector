@@ -121,7 +121,7 @@ object CaptureReport {
         line(str(R.string.capture_devopts, onOff(p?.developerOptions)))
 
         heading(str(R.string.capture_report_cannot))
-        line("• " + str(R.string.capture_limits))
+        line("• " + str(limitsRes(sum)))
         line("• " + str(R.string.capture_report_note_last))
         line("• " + str(R.string.report_note_absence))
 
@@ -137,6 +137,25 @@ object CaptureReport {
         "androidqf" -> R.string.capture_format_androidqf
         "intrusion_log" -> R.string.capture_format_intrusion
         else -> R.string.capture_format_bugreport
+    }
+
+    /** What this kind of file cannot show. */
+    fun limitsRes(s: CaptureFindings.Summary): Int = when {
+        s.format == "intrusion_log" -> R.string.capture_limits_intrusion
+        s.checked?.withIntrusionLog == true -> R.string.capture_limits_with_intrusion
+        else -> R.string.capture_limits
+    }
+
+    fun rulesAppliedRes(c: CaptureFindings.Checked): Int = when {
+        c.intrusion -> R.string.capture_rules_applied_intrusion
+        c.withIntrusionLog -> R.string.capture_rules_applied_with_intrusion
+        else -> R.string.capture_rules_applied
+    }
+
+    fun notInRes(c: CaptureFindings.Checked): Int = when {
+        c.intrusion -> R.string.capture_not_in_intrusion
+        c.withIntrusionLog -> R.string.capture_not_in_with_intrusion
+        else -> R.string.capture_not_in_report
     }
 
     fun crashKindRes(k: CaptureFindings.CrashKind): Int? = when (k) {
@@ -200,11 +219,11 @@ object CaptureReport {
     /** The "what was checked" lines, shared by the screen and the text report. */
     fun checkedLines(c: CaptureFindings.Checked, s: (Int, Array<out Any>) -> String): List<String> = buildList {
         fun str(id: Int, vararg a: Any) = s(id, a)
-        add(str(if (c.intrusion) R.string.capture_rules_applied_intrusion else R.string.capture_rules_applied, c.rules, c.applied))
+        add(str(rulesAppliedRes(c), c.rules, c.applied))
         c.ruleTypes.forEach { add("  " + str(R.string.capture_rule_type_line, str(ruleTypeRes(it.type)), it.applied, it.total)) }
         add(str(R.string.capture_data_read))
         c.seen.forEach { (d, n) -> add("  " + str(R.string.capture_data_line, str(dataRes(d)), n)) }
-        add(str(if (c.intrusion) R.string.capture_not_in_intrusion else R.string.capture_not_in_report))
+        add(str(notInRes(c)))
         add(str(R.string.capture_checked, c.rules, c.indicators))
         add(str(R.string.capture_iocs_by_type))
         c.indicatorTypes.forEach { (type, n) -> iocRes(type)?.let { add("  " + str(R.string.capture_data_line, str(it), n)) } }

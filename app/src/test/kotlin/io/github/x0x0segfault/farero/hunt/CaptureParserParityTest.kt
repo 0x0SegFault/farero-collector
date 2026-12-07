@@ -71,6 +71,19 @@ class CaptureParserParityTest {
         assertEquals(expected, got)
     }
 
+    @Test fun androidQfIntrusionFolderIsRead() {
+        // AndroidQF keeps the intrusion log in intrusion_logs/ (as MVT reads it).
+        assertTrue(CaptureReader.isIntrusionEntry("intrusion_logs/2026-01-02.txt"))
+        assertTrue(CaptureReader.isIntrusionEntry("phone/intrusion_logs/a.txt"))
+        assertTrue(!CaptureReader.isIntrusionEntry("getprop.txt"))
+        assertTrue(!CaptureReader.isIntrusionEntry("intrusion_logs/"))
+        val lines = File("src/test/resources/hunt/intrusion-example.txt").readLines()
+        val need = parser.needFor(parser.needs("intrusion_log"), "intrusion_logs/2026-01-02.txt")!!
+        val files = mapOf("intrusion_logs/2026-01-02.txt" to parser.collect(lines.asSequence(), need))
+        val got = parser.parse("intrusion_log", files, deviceId = "androidqf", fallbackZone = null)
+        assertEquals(File("src/test/resources/hunt/intrusion-example.events.ndjson").readLines().size, got.size)
+    }
+
     @Test fun keepsOnlyTheSectionsTheParsersRead() {
         val need = parser.needs("bugreport").getValue(CaptureParser.MAIN)
         val data = parser.collect(fixture.readLines().asSequence(), need)

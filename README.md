@@ -117,21 +117,15 @@ screens:
 6. Turn Developer options off, and delete the bug report and its screenshot (Android takes
    one of your screen with each report).
 
-On a computer, with [farero-detect](https://github.com/0x0SegFault/farero-detect#hunt-in-a-bug-report-or-an-androidqf-archive):
-
-```sh
-adb bugreport farero-check.zip
-python3 farero-detect/scripts/hunt.py farero-check.zip
-python3 farero-detect/scripts/hunt.py farero-check.zip --iocs my-iocs.json   # plus MVT STIX indicators
-```
-
-AndroidQF archives work the same way.
+The app also reads an AndroidQF archive. To check a phone from a computer, use
+[MVT](https://github.com/mvt-project/mvt).
 
 **Android 16 intrusion log.** With Advanced Protection on, Android can keep an intrusion log:
-DNS lookups, connections and security events, for months. Export it, then pick it in
+DNS lookups, connections and security events. Export it, then pick it in
 **Hunt → Pick the bug report ZIP file** (a `.txt` file or a ZIP of them). Farero checks it
 with the same rules and indicators. It has no app list: for apps with spy powers, check a
-bug report too.
+bug report too. If an AndroidQF archive has an `intrusion_logs/` folder, Farero reads it
+with the rest of the archive.
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_bugreport_check.png" width="180" alt="Hunt: result of a bug report, 2 flags need a look, with the counts of flags, apps with powers and private data uses">

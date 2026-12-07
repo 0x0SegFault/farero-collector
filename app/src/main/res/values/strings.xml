@@ -568,6 +568,7 @@
     <string name="capture_again">Check another</string>
     <string name="capture_result_title">Result of the check</string>
     <string name="capture_made">Bug report from %1$s (UTC)</string>
+    <string name="capture_made_androidqf">Collected %1$s (UTC)</string>
     <string name="capture_made_intrusion">Last event %1$s (UTC)</string>
     <string name="capture_format_bugreport">Android bug report</string>
     <string name="capture_format_androidqf">AndroidQF archive</string>
@@ -607,6 +608,9 @@
     <string name="crash_attack_surface">reads data from outside</string>
     <string name="capture_settings">Phone settings</string>
     <string name="capture_limits_intrusion">An intrusion log has no app list, so it cannot show apps with spy powers: check a bug report for those. It shows DNS lookups, connections, installs, adb use, unlocks and restarts since Intrusion logging was turned on. It does not read SMS or messages.</string>
+    <string name="capture_limits_with_intrusion">This archive also has an Android intrusion log: DNS lookups, connections, installs, adb use, unlocks and restarts since Intrusion logging was turned on. Neither the archive nor the log has SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>
+    <string name="capture_rules_applied_with_intrusion">Rules: %1$d. Rules that can apply to this archive and its intrusion log: %2$d. The others need the always-on watch.</string>
+    <string name="capture_not_in_with_intrusion">Not in this archive: SMS and messages, and events from before Intrusion logging was turned on.</string>
     <string name="capture_limits">A bug report has no security log and no network log. It cannot show unlocks, restarts, adb use or the domains apps call. For those, use the always-on watch. Neither reads SMS or messages, so Farero cannot find a phishing text (smishing) itself.</string>
     <string name="capture_share_report">Share the report</string>
     <string name="capture_share_hint">The report holds only the findings, not the full app list.</string>

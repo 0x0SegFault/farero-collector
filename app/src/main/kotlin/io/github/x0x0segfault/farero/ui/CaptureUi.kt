@@ -207,12 +207,15 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
                     style = MaterialTheme.typography.titleMedium,
                     color = if (s.flags.any { it.level in setOf("critical", "high", "medium") }) sea.warn else MaterialTheme.colorScheme.onSurface,
                 )
-                Text("$formatName · " + stringResource(if (intrusion) R.string.capture_made_intrusion else R.string.capture_made, time(s.capturedAt)), style = MaterialTheme.typography.bodySmall)
+                Text("$formatName · " + stringResource(
+                    when { intrusion -> R.string.capture_made_intrusion; s.format == "androidqf" -> R.string.capture_made_androidqf; else -> R.string.capture_made },
+                    time(s.capturedAt),
+                ), style = MaterialTheme.typography.bodySmall)
                 if (!intrusion) Text(stringResource(R.string.capture_apps_line, s.apps, s.userApps, s.notFromStore), style = MaterialTheme.typography.bodySmall)
                 s.checked?.let { c ->
                     Text(stringResource(R.string.capture_checked, c.rules, c.indicators), style = MaterialTheme.typography.bodySmall)
                 }
-                Text(stringResource(if (intrusion) R.string.capture_limits_intrusion else R.string.capture_limits), style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(io.github.x0x0segfault.farero.report.CaptureReport.limitsRes(s)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = vm::clearCapture) { Text(stringResource(R.string.capture_again)) }
             }
@@ -407,9 +410,9 @@ private fun CheckedCard(c: CaptureFindings.Checked) {
                 Text(stringResource(R.string.capture_checked_help), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!open) {
-                    Text(stringResource(if (c.intrusion) R.string.capture_rules_applied_intrusion else R.string.capture_rules_applied, c.rules, c.applied),
+                    Text(stringResource(io.github.x0x0segfault.farero.report.CaptureReport.rulesAppliedRes(c), c.rules, c.applied),
                         style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(if (c.intrusion) R.string.capture_not_in_intrusion else R.string.capture_not_in_report), style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(io.github.x0x0segfault.farero.report.CaptureReport.notInRes(c)), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     CaptureReport.checkedLines(c) { id, a -> res.getString(id, *a) }.forEach {
