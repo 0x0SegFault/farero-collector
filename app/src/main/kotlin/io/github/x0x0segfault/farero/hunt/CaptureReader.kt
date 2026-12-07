@@ -122,12 +122,7 @@ object CaptureReader {
     fun result(context: Context, format: String, events: List<FareroEvent>): Result {
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
         val checked = CaptureFindings.checked(Rules.load(context).rules, Rules.iocs(context), feeds, events)
-        val matcher = Rules.matcher(context)
-        val flags = events.flatMap { e ->
-            matcher.onEvent(e, 0).map { h ->
-                CaptureFindings.Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName, e.timestamp, e.tag)
-            }
-        }
+        val flags = CaptureFindings.flags(Rules.matcher(context), events)
         return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))
     }
 

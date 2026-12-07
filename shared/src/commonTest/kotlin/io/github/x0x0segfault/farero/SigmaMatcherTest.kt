@@ -129,6 +129,20 @@ class SigmaMatcherTest {
         assertEquals(0, hits)
     }
 
+    @Test fun fileEventsAreCountedAtTheirOwnTime() {
+        val fail = ev("KEYGUARD_DISMISS_AUTH_ATTEMPT") { copy(outcome = "failure") }
+        // Five failures 10 minutes apart: not a burst.
+        val spread = SigmaMatcher(ruleSet)
+        assertTrue((0 until 5).flatMap { spread.onCaptureEvent(fail, it * 600L) }.none { it.ruleId == "bruteforce" })
+        // Five failures in 4 minutes: one alert.
+        val burst = SigmaMatcher(ruleSet)
+        assertEquals(1, (0 until 5).flatMap { burst.onCaptureEvent(fail, it * 60L) }.count { it.ruleId == "bruteforce" })
+        // No time: simple rules only, never a window rule.
+        val noTime = SigmaMatcher(ruleSet)
+        assertTrue((0 until 5).flatMap { noTime.onCaptureEvent(fail, null) }.isEmpty())
+        assertEquals(listOf("ca"), noTime.onCaptureEvent(ev("CERT_AUTHORITY_INSTALLED") { copy(outcome = "success") }, null).map { it.ruleId })
+    }
+
     @Test fun bruteForceDoesNotFireWhenSpreadBeyondWindow() {
         val m = matcher
         var lastHits = emptyList<SigmaMatcher.Hit>()

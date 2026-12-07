@@ -10,6 +10,11 @@ page, with the signed APK, its SHA-256 and the signing certificate.
   with the same rules and indicators. An AndroidQF archive with an `intrusion_logs/` folder
   is read with its intrusion log.
 - New flags show on Home and Hunt as soon as a background check ends, with no restart.
+- Rules that count events in a time window (many wrong unlocks, restarts or crashes in a
+  few minutes) now work on a checked file: each event is counted at its own time.
+- Fixed: in a checked file, these rules could fire on events far apart in time (for
+  example 3 crashes of one process over weeks).
+- Fixed: an intrusion log showed its first event as "Last event".
 
 - **DNS monitor (Settings, optional).** For phones with no device owner: a local VPN for
   DNS only shows the domains each app looks up, in Hunt, and checks them with the domain

@@ -25,7 +25,7 @@ class CaptureReportTest {
             json.decodeFromString(RuleSet.serializer(), File("src/main/assets/farero-rules.json").readText()),
             json.decodeFromString(IocPack.serializer(), File("src/main/assets/farero-iocs.json").readText()),
         )
-        val flags = events.flatMap { e -> matcher.onEvent(e, 0).map { CaptureFindings.Flag(it.ruleId, it.level, it.detail, e.packageName, e.timestamp, e.tag) } }
+        val flags = CaptureFindings.flags(matcher, events)
         return CaptureFindings.summarize("bugreport", events, flags, self)
     }
 

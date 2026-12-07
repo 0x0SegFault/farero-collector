@@ -38,6 +38,25 @@ class SigmaMatcher(ruleSet: RuleSet, iocs: IocPack = IocPack.EMPTY) {
     }
 
     /**
+     * Feed one event of a file (a bug report or a log), at the time it happened. Give the
+     * events oldest first. An event with no time ([epochSeconds] null) goes to the simple
+     * rules only: it cannot be placed in a time window.
+     */
+    fun onCaptureEvent(event: FareroEvent, epochSeconds: Long?): List<Hit> {
+        val hits = ArrayList<Hit>()
+        for (rule in simpleRules) {
+            val m = selector.match(rule, event) ?: continue
+            hits.add(Hit(rule.id, rule.level, m.detail))
+        }
+        if (epochSeconds != null) {
+            for (tracker in trackers) {
+                if (tracker.accept(event, epochSeconds)) hits.add(Hit(tracker.rule.id, tracker.rule.level))
+            }
+        }
+        return hits
+    }
+
+    /**
      * Feeds an OLDER event (already evaluated in an earlier run) into the correlation windows
      * only, without raising alerts. So a burst split across two log batches is still caught.
      */

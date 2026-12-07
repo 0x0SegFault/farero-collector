@@ -3,6 +3,7 @@ package io.github.x0x0segfault.farero.hunt
 
 import io.github.x0x0segfault.farero.match.IocPack
 import io.github.x0x0segfault.farero.match.RuleDef
+import io.github.x0x0segfault.farero.match.SigmaMatcher
 import io.github.x0x0segfault.farero.model.FareroEvent
 
 /**
@@ -157,11 +158,12 @@ object CaptureFindings {
 
     /**
      * A rule can apply to a capture when it reads data a capture holds. A capture is one
-     * snapshot: it has no "new app" change and no correlation over time.
+     * snapshot: it has no "new app" change. Rules that count events in a time window do
+     * apply: each event keeps its own time (crashes, intrusion log records).
      */
     fun appliesToCapture(rule: RuleDef): Boolean =
         ruleType(rule.tag) in setOf(RuleType.APPS, RuleType.PRIVATE_DATA, RuleType.CRASHES, RuleType.SETTINGS) &&
-            rule.correlation == null && rule.equals["change"].let { it == null || it == "baseline" }
+            rule.equals["change"].let { it == null || it == "baseline" }
 
     /** The events the intrusion log parsers make (farero-detect parsers/intrusion_log/). */
     val INTRUSION_TAGS = setOf(
@@ -171,7 +173,18 @@ object CaptureFindings {
         "CERT_AUTHORITY_INSTALLED", "KEYGUARD_DISMISS_AUTH_ATTEMPT", "KEYGUARD_DISMISSED",
     )
 
-    fun appliesToIntrusionLog(rule: RuleDef): Boolean = rule.tag in INTRUSION_TAGS && rule.correlation == null
+    fun appliesToIntrusionLog(rule: RuleDef): Boolean = rule.tag in INTRUSION_TAGS
+
+    /**
+     * Runs [matcher] on the events of a file, oldest first, each at its own time: a rule that
+     * counts events in a time window (5 failed unlocks in 5 minutes) sees the real gaps.
+     */
+    fun flags(matcher: SigmaMatcher, events: List<FareroEvent>): List<Flag> {
+        fun epoch(e: FareroEvent) = runCatching { kotlinx.datetime.Instant.parse(e.timestamp).epochSeconds }.getOrNull()
+        return events.sortedBy { epoch(it) ?: Long.MIN_VALUE }.flatMap { e ->
+            matcher.onCaptureEvent(e, epoch(e)).map { h -> Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName, e.timestamp, e.tag) }
+        }
+    }
 
     fun checked(rules: List<RuleDef>, pack: IocPack, extraSources: List<String>, events: List<FareroEvent>): Checked {
         val intrusion = events.isNotEmpty() && events.all { it.source == "intrusion_log" }
@@ -275,7 +288,12 @@ object CaptureFindings {
             .sortedWith(compareBy<OpUse>({ it.fromStore }, { !it.background }, { it.op.ordinal }, { it.packageName }))
         return Summary(
             format = format,
-            capturedAt = events.firstOrNull()?.timestamp.orEmpty(),
+            // An intrusion log has no capture time: show its last event.
+            capturedAt = if (format == "intrusion_log") {
+                events.maxByOrNull { runCatching { kotlinx.datetime.Instant.parse(it.timestamp) }.getOrNull() ?: kotlinx.datetime.Instant.DISTANT_PAST }?.timestamp.orEmpty()
+            } else {
+                events.firstOrNull { it.source != "intrusion_log" }?.timestamp.orEmpty()
+            },
             apps = apps.size,
             userApps = user.size,
             notFromStore = user.count { !fromStore(it.installerPackage) },

@@ -34,7 +34,7 @@ class CaptureCheckedTest {
     fun rules_that_need_time_or_a_live_log_do_not_apply_to_a_capture() {
         val c = CaptureFindings.checked(rules, pack, listOf("My MISP"), emptyList())
         assertEquals(5, c.rules)
-        assertEquals(2, c.applied) // admin and sms; not browser (new app), dns (network), brute (correlation)
+        assertEquals(2, c.applied) // admin and sms; not browser (new app), dns and brute (live logs)
         val apps = c.ruleTypes.first { it.type == CaptureFindings.RuleType.APPS }
         assertEquals(2, apps.total)
         assertEquals(1, apps.applied)
@@ -46,11 +46,25 @@ class CaptureCheckedTest {
         val c = CaptureFindings.checked(rules, pack, emptyList(), events)
         assertEquals(false, c.intrusion)
         assertEquals(true, c.withIntrusionLog)
-        assertEquals(3, c.applied) // admin, sms and dns
+        assertEquals(4, c.applied) // admin, sms, dns and brute
         val alone = CaptureFindings.checked(rules, pack, emptyList(), listOf(events[1]))
         assertEquals(true, alone.intrusion)
         assertEquals(false, alone.withIntrusionLog)
-        assertEquals(1, alone.applied) // dns
+        assertEquals(2, alone.applied) // dns and brute
+    }
+
+    @Test
+    fun a_burst_of_failed_unlocks_in_a_log_gives_one_flag() {
+        fun fail(t: String) = ev("KEYGUARD_DISMISS_AUTH_ATTEMPT").copy(timestamp = t, source = "intrusion_log", outcome = "failure")
+        // Five in two minutes, then five more hours apart; the file is not in time order.
+        val events = (listOf("10:00:00", "10:00:30", "10:01:00", "10:01:30", "10:02:00") +
+            listOf("13:00:00", "16:00:00", "19:00:00", "22:00:00", "23:00:00")).map { fail("2026-01-02T${it}Z") }.reversed()
+        val flags = CaptureFindings.flags(io.github.x0x0segfault.farero.match.SigmaMatcher(
+            io.github.x0x0segfault.farero.match.RuleSet("t", rules = rules.filter { it.id == "brute" }.map { it.copy(equals = mapOf("outcome" to "failure")) })), events)
+        assertEquals(listOf("brute"), flags.map { it.ruleId })
+        assertEquals("2026-01-02T10:02:00Z", flags.single().time)
+        val s = CaptureFindings.summarize("intrusion_log", events, flags, "self")
+        assertEquals("2026-01-02T23:00:00Z", s.capturedAt)
     }
 
     @Test
