@@ -206,6 +206,11 @@ object CaptureFindings {
         return if (first.length <= ABORT_MAX && first.length == abort.length) first else first.take(ABORT_MAX).trimEnd() + " …"
     }
 
+    private val HEX = Regex("0x[0-9a-fA-F]{6,}")
+
+    /** [crashHow] with long hex numbers (addresses) hidden: crashes with the same cause match. */
+    fun crashCause(e: FareroEvent): String? = crashHow(e)?.replace(HEX, "0x…")
+
     fun crashHow(e: FareroEvent): String? {
         val why = e.crashCause ?: e.crashAbort?.let { "\"${short(it)}\"" } ?: e.crashCode
         return listOfNotNull(e.crashSignal, why, e.crashFrame).joinToString(" · ").ifEmpty { null }
@@ -246,9 +251,11 @@ object CaptureFindings {
      * Runs [matcher] on the events of a file, oldest first, each at its own time: a rule that
      * counts events in a time window (5 failed unlocks in 5 minutes) sees the real gaps.
      */
-    fun flags(matcher: SigmaMatcher, events: List<FareroEvent>): List<Flag> {
+    fun flags(matcher: SigmaMatcher, events: List<FareroEvent>, progress: ((Int, Int) -> Unit)? = null): List<Flag> {
         fun epoch(e: FareroEvent) = runCatching { kotlinx.datetime.Instant.parse(e.timestamp).epochSeconds }.getOrNull()
+        var n = 0
         return events.sortedBy { epoch(it) ?: Long.MIN_VALUE }.flatMap { e ->
+            if (progress != null && (++n % 200 == 0 || n == events.size)) progress(n, events.size)
             matcher.onCaptureEvent(e, epoch(e)).map { h ->
                 Flag(h.ruleId, h.level, h.detail, e.packageName ?: e.processName ?: e.linkDomain, e.timestamp, e.tag,
                     iocList = matcher.iocListOf[h.ruleId])

@@ -44,6 +44,7 @@ import io.github.x0x0segfault.farero.R
 import io.github.x0x0segfault.farero.hunt.BugReportRequest
 import androidx.compose.ui.graphics.Color
 import io.github.x0x0segfault.farero.hunt.CaptureFindings
+import io.github.x0x0segfault.farero.hunt.CaptureReader
 import io.github.x0x0segfault.farero.report.CaptureReport
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.LockGate
@@ -85,7 +86,7 @@ fun LazyListScope.captureItems(vm: FareroViewModel, cap: FareroViewModel.Capture
     if (s.flags.isEmpty()) {
         item(key = "capture:flags-none") { GlassPane { Text(stringResource(R.string.capture_no_flags), style = MaterialTheme.typography.bodyMedium) } }
     } else {
-        items(s.flags.size, key = { "capture:flag:$it" }) { i -> FlagCard(s.flags[i]) }
+        items(s.flags.size, key = { "capture:flag:$it" }) { i -> FlagCard(vm, s, s.flags[i]) }
         item(key = "capture:overview") { OverviewCard(s) }
     }
     item(key = "capture:powers") {
@@ -139,18 +140,34 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
             Text(stringResource(R.string.capture_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.capture_intro), style = MaterialTheme.typography.bodySmall)
             when {
-                cap.reading -> {
-                    Text(stringResource(R.string.capture_reading), style = MaterialTheme.typography.bodySmall)
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
+                cap.reading -> CheckProgress(cap.progress)
                 cap.waiting -> {
-                    Text(stringResource(R.string.capture_waiting), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(if (owner) R.string.capture_waiting else R.string.capture_waiting_share), style = MaterialTheme.typography.bodySmall)
+                    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(cap.waitingSince) {
+                        while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+                    }
+                    val s = ((now - cap.waitingSince) / 1000).coerceAtLeast(0)
+                    Text(stringResource(R.string.capture_waited, s / 60, s % 60), style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
                     LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (!owner) {
+                        OutlinedButton(onClick = { open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }) { Text(stringResource(R.string.capture_open_dev)) }
+                    }
+                    TextButton(onClick = {
+                        LockGate.skipNextLock()
+                        pick.launch(CAPTURE_TYPES)
+                    }) { Text(stringResource(R.string.capture_pick)) }
                     TextButton(onClick = vm::clearCapture) { Text(stringResource(R.string.capture_cancel)) }
                 }
                 else -> {
                     cap.error?.let {
                         Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                    val last by vm.lastCheck.collectAsState()
+                    last?.let { l ->
+                        Text(stringResource(R.string.capture_last_check, stringResource(CaptureReport.formatRes(l.format)), time(l.madeAt),
+                            shortTime(java.time.Instant.ofEpochMilli(l.checkedAt).toString()), l.flags, l.hits),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (owner) {
                         Text(stringResource(R.string.capture_owner_help), style = MaterialTheme.typography.bodySmall)
@@ -163,8 +180,8 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
                             }
                         }
                         Step(2, stringResource(R.string.capture_step_report), done = false)
-                        Button(onClick = { open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }, enabled = devOn) {
-                            Text(stringResource(R.string.capture_open_dev))
+                        Button(onClick = { vm.waitForReport(); open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }, enabled = devOn) {
+                            Text(stringResource(R.string.capture_make_report))
                         }
                         Step(3, stringResource(R.string.capture_step_share), done = false)
                     }
@@ -183,6 +200,36 @@ private fun CaptureStart(vm: FareroViewModel, cap: FareroViewModel.CaptureState)
                 }
             }
         }
+    }
+}
+
+/** The check at work: the step (of 4), what it reads, and a bar with the count. */
+@Composable
+private fun CheckProgress(p: CaptureReader.Progress?) {
+    val step = p?.step ?: CaptureReader.Step.OPEN
+    val name = stringResource(when (step) {
+        CaptureReader.Step.OPEN -> R.string.capture_step_open
+        CaptureReader.Step.READ -> R.string.capture_step_read
+        CaptureReader.Step.PARSE -> R.string.capture_step_parse
+        CaptureReader.Step.RULES -> R.string.capture_step_rules
+    })
+    Text(stringResource(R.string.capture_step_of, step.ordinal + 1, CaptureReader.Step.entries.size, name), style = MaterialTheme.typography.bodyMedium)
+    val total = p?.total ?: 0
+    if (total > 0) {
+        LinearProgressIndicator(progress = { (p!!.done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        Text(
+            if (step == CaptureReader.Step.RULES) stringResource(R.string.capture_count_events, p!!.done, total)
+            else stringResource(R.string.capture_count_mb, p!!.done shr 20, total shr 20),
+            style = MaterialTheme.typography.bodySmall, fontFamily = Mono,
+        )
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    p?.detail?.let {
+        Text(
+            if (step == CaptureReader.Step.RULES) stringResource(R.string.capture_rules_detail, it) else it,
+            style = MaterialTheme.typography.labelSmall, fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -244,8 +291,13 @@ private fun CaptureHead(vm: FareroViewModel, s: CaptureFindings.Summary) {
 }
 
 @Composable
-private fun FlagCard(f: CaptureFindings.Flag) {
+private fun FlagCard(vm: FareroViewModel, s: CaptureFindings.Summary, f: CaptureFindings.Flag) {
     val sea = LocalSea.current
+    val rules by vm.rules.collectAsState()
+    LaunchedEffect(Unit) { if (rules.isEmpty()) vm.loadRules() }
+    val rule = rules.firstOrNull { it.id == f.ruleId }
+    // The crashes behind a crash flag: the same process, oldest first.
+    val crashes = if (f.tag == "SYSTEM_CRASH") s.crashes.filter { it.processName == f.packageName } else emptyList()
     var open by rememberSaveable(f.ruleId, f.packageName, f.time) { mutableStateOf(false) }
     val title = ReportTexts.ruleTitleRes(f.ruleId)?.let { stringResource(it) } ?: f.ruleId
     val advice = ReportTexts.ruleAdviceRes(f.ruleId)?.let { stringResource(it) }
@@ -263,7 +315,19 @@ private fun FlagCard(f: CaptureFindings.Flag) {
             )
             if (f.recurring) Text(stringResource(R.string.capture_flag_recurring), style = MaterialTheme.typography.bodySmall, color = sea.info)
             if (open) {
-                advice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (crashes.isNotEmpty()) {
+                    Text(stringResource(R.string.capture_evidence), style = MaterialTheme.typography.titleSmall)
+                    val causes = crashes.mapNotNull { CaptureFindings.crashCause(it) }.groupingBy { it }.eachCount()
+                    causes.entries.sortedByDescending { it.value }.take(3).forEach { (how, n) ->
+                        Text(stringResource(R.string.capture_evidence_cause, n, how), style = MaterialTheme.typography.bodySmall, fontFamily = Mono)
+                    }
+                    Text(crashes.joinToString(", ") { time(it.timestamp).take(10) }, style = MaterialTheme.typography.labelSmall,
+                        fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (causes.size == 1 && crashes.size > 1) {
+                        Text(stringResource(R.string.capture_evidence_same), style = MaterialTheme.typography.bodySmall, color = sea.info)
+                    }
+                }
+                if (rule != null) RuleDocView(rule, null, null) else advice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 Text("${f.ruleId} · ${f.tag}" + (f.iocList?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall,
                     fontFamily = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

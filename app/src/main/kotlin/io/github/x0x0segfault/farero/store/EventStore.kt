@@ -27,6 +27,7 @@ data class FareroEventRow(
     val createdAt: Long,
 ) {
     fun toEvent(): FareroEvent = EventStore.json.decodeFromString(FareroEvent.serializer(), json)
+    fun toEventOrNull(): FareroEvent? = runCatching { toEvent() }.getOrNull()
 }
 
 /** One local rule hit, surfaced in the UI as a "this looks weird" flag. */
@@ -202,6 +203,58 @@ class EventStore private constructor(private val db: SupportSQLiteDatabase) {
         }
         return rows
     }
+
+    /**
+     * Events for the Data tab, newest first: older than row [beforeRowId] (0 = from the
+     * newest), with one of [sources] (null = all), with [text] anywhere in the event (any
+     * field, case ignored for ASCII). The database is encrypted; the search runs on the phone.
+     */
+    fun search(text: String?, sources: Set<String>?, tags: Set<String>?, beforeRowId: Long, limit: Int): List<FareroEventRow> {
+        val where = ArrayList<String>()
+        val args = ArrayList<Any>()
+        if (beforeRowId > 0) { where += "id < ?"; args += beforeRowId }
+        if (!sources.isNullOrEmpty()) { where += "source IN (" + sources.joinToString(",") { "?" } + ")"; args.addAll(sources) }
+        if (!tags.isNullOrEmpty()) { where += "tag IN (" + tags.joinToString(",") { "?" } + ")"; args.addAll(tags) }
+        text?.trim()?.takeIf { it.isNotEmpty() }?.let { q ->
+            where += "json LIKE ? ESCAPE '\\'"
+            args += "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        }
+        args += limit
+        val rows = ArrayList<FareroEventRow>()
+        db.query(
+            "SELECT id, event_id, tag, timestamp, json, delivery_state, attempts, created_at FROM events" +
+                (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) + " ORDER BY id DESC LIMIT ?",
+            args.toTypedArray(),
+        ).use { c -> while (c.moveToNext()) rows.add(readRow(c)) }
+        return rows
+    }
+
+    /** Number of stored events per source, most first. */
+    fun sourceCounts(): List<Pair<String, Long>> =
+        db.query("SELECT COALESCE(source, ''), COUNT(*) FROM events GROUP BY source ORDER BY 2 DESC").use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) }
+        }
+
+    /** The local rule hits on one event. */
+    fun alertsFor(eventId: Long, timestamp: String): List<AlertRow> =
+        db.query(
+            "SELECT id, rule_id, level, event_id, tag, timestamp, created_at, detail FROM alerts " +
+                "WHERE event_id = ? AND timestamp = ? ORDER BY id",
+            arrayOf<Any>(eventId, timestamp),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(AlertRow(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3), c.getString(4),
+                    c.getString(5), c.getLong(6), if (c.isNull(7)) null else c.getString(7)))
+            }
+        }
+
+    /** The stored event a local rule hit points to, or null if it was trimmed. */
+    fun eventFor(eventId: Long, timestamp: String): FareroEventRow? =
+        db.query(
+            "SELECT id, event_id, tag, timestamp, json, delivery_state, attempts, created_at FROM events " +
+                "WHERE event_id = ? AND timestamp = ? LIMIT 1",
+            arrayOf<Any>(eventId, timestamp),
+        ).use { c -> if (c.moveToNext()) readRow(c) else null }
 
     /** All stored events as NDJSON (one event per line), oldest first. For export. */
     fun exportNdjson(): String {

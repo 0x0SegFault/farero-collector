@@ -28,6 +28,27 @@ object CaptureReader {
         val summary: CaptureFindings.Summary,
     )
 
+    /** What the check does now, for the progress bar. [done] and [total] are bytes or events. */
+    data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val detail: String? = null)
+
+    enum class Step { OPEN, READ, PARSE, RULES }
+
+    /** Counts the bytes read, and reports them at most once per [STEP_BYTES]. */
+    private class Counting(input: InputStream, private val report: (Long) -> Unit) : java.io.FilterInputStream(input) {
+        private var n = 0L
+        private var last = 0L
+        private fun add(k: Long) {
+            if (k <= 0) return
+            n += k
+            if (n - last >= STEP_BYTES) { last = n; report(n) }
+        }
+        override fun read(): Int = super.read().also { if (it >= 0) add(1) }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { add(it.toLong()) }
+        override fun skip(k: Long): Long = super.skip(k).also { add(it) }
+    }
+
+    private const val STEP_BYTES = 1L shl 20
+
     class NotACapture : Exception("not a bug report or an AndroidQF archive")
 
     /** A file next to the bug report (the short .txt summary): it has no app list. */
@@ -55,18 +76,29 @@ object CaptureReader {
         return n.endsWith(".txt") && (n.startsWith("intrusion_logs/") || "/intrusion_logs/" in n)
     }
 
-    fun read(context: Context, uri: Uri): Result {
+    fun read(context: Context, uri: Uri, progress: (Progress) -> Unit = {}): Result {
         val parser = CaptureParser(context.assets.open("farero-parsers.json").bufferedReader().use { it.readText() })
         val resolver = context.contentResolver
-        fun open(): InputStream = BufferedInputStream(resolver.openInputStream(uri) ?: throw NotACapture())
+        val size = runCatching {
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+            }
+        }.getOrNull() ?: 0L
+        var step = Step.OPEN
+        var detail: String? = null
+        fun open(): InputStream = BufferedInputStream(Counting(resolver.openInputStream(uri) ?: throw NotACapture()) { n ->
+            progress(Progress(step, n, size, detail))
+        })
+        progress(Progress(Step.OPEN, 0, size))
 
         val head = open().use { s -> ByteArray(16).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
         // An Android backup (adb backup or AndroidQF backup.ab): only the links of its SMS.
         if (AndroidBackup.isBackup(head)) {
             val events = ArrayList<FareroEvent>()
+            step = Step.READ
             open().use { s -> AndroidBackup.readMessages(s) { events += SmsBackup.events(it, SMS, firstId = events.size + 1L) } }
             if (events.isEmpty()) throw NoLinks()
-            return result(context, SMS, events)
+            return result(context, SMS, events, progress)
         }
         val isZip = head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
         val format: String
@@ -74,6 +106,7 @@ object CaptureReader {
         val intrusionFiles = HashMap<String, CaptureParser.FileData>()
         val smsEvents = ArrayList<FareroEvent>()
         val firstLines = if (isZip) emptyList() else open().bufferedReader().use { r -> generateSequence { r.readLine() }.take(5).toList() }
+        step = Step.READ
         if (!isZip && CaptureParser.isIntrusionLog(firstLines)) {
             // One file of the Android 16 intrusion log.
             format = INTRUSION
@@ -87,6 +120,7 @@ object CaptureReader {
         } else {
             val names = ArrayList<String>()
             var mainEntryText: String? = null
+            step = Step.OPEN
             ZipInputStream(open()).use { z ->
                 generateSequence { z.nextEntry }.forEach { e ->
                     names.add(e.name)
@@ -108,8 +142,10 @@ object CaptureReader {
             // AndroidQF keeps the Android 16 intrusion log, if the phone has one, in intrusion_logs/.
             val intrusionNeeds = parser.needs(INTRUSION)
             val intrusionWanted = if (format == "androidqf") names.filter { isIntrusionEntry(it) && parser.needFor(intrusionNeeds, it) != null }.toSet() else emptySet()
+            step = Step.READ
             ZipInputStream(open()).use { z ->
                 generateSequence { z.nextEntry }.forEach { e ->
+                    detail = e.name.substringAfterLast('/')
                     // AndroidQF with "backup: SMS only" keeps an Android backup: read its SMS links.
                     if (format == "androidqf" && e.name.substringAfterLast('/') == "backup.ab") {
                         runCatching { AndroidBackup.readMessages(z) { smsEvents += SmsBackup.events(it, format, firstId = 1_000_000L + smsEvents.size) } }
@@ -126,6 +162,7 @@ object CaptureReader {
                 }
             }
         }
+        progress(Progress(Step.PARSE, size, size))
         val parsed = parser.parse(format, files, deviceId = format, fallbackZone = TimeZone.currentSystemDefault()) +
             if (intrusionFiles.isEmpty()) emptyList() else parser.parse(INTRUSION, intrusionFiles, deviceId = format, fallbackZone = TimeZone.currentSystemDefault())
         // Which exploited bugs the phone lacks the fix of, and crashes in those parts of Android.
@@ -133,14 +170,17 @@ object CaptureReader {
         // Never show "nothing found" for a file that held nothing to check.
         if (format == INTRUSION && events.isEmpty()) throw NotACapture()
         if (format != INTRUSION && events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
-        return result(context, format, events)
+        return result(context, format, events, progress)
     }
 
     /** Runs the rules and indicators of today on the [events] of a check. */
-    fun result(context: Context, format: String, events: List<FareroEvent>): Result {
+    fun result(context: Context, format: String, events: List<FareroEvent>, progress: (Progress) -> Unit = {}): Result {
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
         val checked = CaptureFindings.checked(Rules.load(context).rules, Rules.iocs(context), feeds, events)
-        val flags = CaptureFindings.flags(Rules.matcher(context), events)
+        progress(Progress(Step.RULES, 0, events.size.toLong(), "${checked.rules} · ${checked.indicators}"))
+        val flags = CaptureFindings.flags(Rules.matcher(context), events) { n, total ->
+            progress(Progress(Step.RULES, n.toLong(), total.toLong(), "${checked.rules} · ${checked.indicators}"))
+        }
         return Result(format, events, CaptureFindings.summarize(format, events, flags, context.packageName, checked))
     }
 

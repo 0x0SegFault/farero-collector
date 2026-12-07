@@ -32,7 +32,6 @@
     <string name="status_forwarding_on">Forwarding is on.</string>
     <string name="status_forwarding_off">No server set. Events stay on this device.</string>
     <string name="status_forwarding_blocked">Sending is stopped: %1$s. Events wait on this phone. Check the server settings.</string>
-    <string name="status_latency">The log arrives in batches, minutes to hours late.</string>
 
     <!-- App lock card -->
     <string name="lock_app">App lock</string>
@@ -164,8 +163,6 @@
     <!-- Lists -->
     <string name="alerts_title">Flags</string>
     <string name="alerts_empty">No flags yet.</string>
-    <string name="events_title">Events</string>
-    <string name="events_empty">No events yet.</string>
 
     <!-- Reports and log export, for people without a SIEM -->
     <string name="report_card_title">Report</string>
@@ -257,6 +254,54 @@
 
     <!-- Hunt tab -->
     <string name="tab_hunt">Hunt</string>
+    <string name="tab_data">Data</string>
+    <string name="tab_rules">Rules</string>
+    <string name="close">Close</string>
+    <string name="data_subtitle">Events on this phone: %1$d. Newest first. Tap an event for its fields and the rules that fired on it.</string>
+    <string name="data_search">Search the events</string>
+    <string name="data_search_how">How to search</string>
+    <string name="data_search_help">Words are separated by spaces and all must match. A word alone: anywhere in the event. field:word: the field holds the word, for example package_name:example. field=value: the field is exactly the value, for example tag=DNS_QUERY or dns_blocked=true. A minus in front: the event must not match. In an event, tap a field to search all events with that value.</string>
+    <string name="data_all">All</string>
+    <string name="data_none">No event matches.</string>
+    <string name="data_more">Load older events</string>
+    <string name="data_time">%1$s (your time) · %2$s</string>
+    <string name="data_blocked">Farero blocked this lookup: the app got \"no such name\". On the indicator list %2$s as: %1$s.</string>
+    <string name="data_fields">All fields</string>
+    <string name="data_fields_help">Tap a field to search all events with the same value.</string>
+    <string name="src_dns_vpn">DNS watch</string>
+    <string name="src_network_log">Network log</string>
+    <string name="src_security_log">Security log</string>
+    <string name="src_app_scan">App and settings scan</string>
+    <string name="src_crashes">Crashes</string>
+    <string name="src_farero">Rule hits</string>
+    <string name="rules_subtitle">Rules on this phone: %1$d. Tap a rule to read what it looks for, its false positives and how to investigate a hit.</string>
+    <string name="rules_search">Search the rules</string>
+    <string name="rules_none">No rule matches.</string>
+    <string name="rules_window">time window</string>
+    <string name="rule_doc_what">What it looks for</string>
+    <string name="rule_doc_why">Why it matters</string>
+    <string name="rule_doc_check">What the owner can check</string>
+    <string name="rule_doc_fp">Known false positives</string>
+    <string name="rule_doc_investigate">How to investigate</string>
+    <string name="rule_doc_fields">Fields to look at</string>
+    <string name="rule_doc_pivot">Search these values in all events</string>
+    <string name="rule_doc_runs">Where it runs</string>
+    <string name="rule_doc_refs">References</string>
+    <string name="rule_doc_sequence">Steps in order: %1$d. Time window: %2$d min.</string>
+    <string name="rule_doc_count">Events needed: %1$d or more, for the same %3$s. Time window: %2$d min.</string>
+    <string name="rule_runs_live">always-on watch</string>
+    <string name="rule_runs_capture">bug report or AndroidQF</string>
+    <string name="rule_runs_intrusion">intrusion log</string>
+    <string name="rule_runs_sms">SMS backup</string>
+    <string name="iocs_title">Indicators</string>
+    <string name="iocs_help">Names, certificates, hashes, domains and addresses of known bad apps and servers. Type a value to see if a source lists it.</string>
+    <string name="iocs_lookup">Look up a value</string>
+    <string name="iocs_no_match">No source lists %1$s.</string>
+    <string name="iocs_match">Listed as %1$s by %2$s (%3$s)</string>
+    <string name="iocs_built_in">Comes with the app</string>
+    <string name="iocs_feed">Feed you added</string>
+    <string name="iocs_updated">Last download: %1$s</string>
+    <string name="iocs_context">Farero knows only what the source gives: the value and a name (the family). For the full context of an indicator (when it was seen, why it is listed), read the source.</string>
     <string name="hunt_intro">What on this phone needs a look. Known indicators: %1$d.</string>
     <string name="hunt_refresh">Refresh</string>
     <string name="hunt_apps_title">Apps to check</string>
@@ -371,6 +416,9 @@
     <string name="alert_channel">Findings</string>
     <string name="alert_channel_description">A security rule fired on this phone.</string>
     <string name="alert_title">Farero</string>
+    <string name="blocked_title">Farero blocked a known bad domain</string>
+    <string name="blocked_text">%1$s, asked by %2$s. On the indicator list as: %3$s. Open the Data tab to see the lookup.</string>
+    <string name="blocked_app_unknown">an unknown app</string>
     <string name="alert_discreet_text">New findings. Open the app to see them.</string>
     <plurals name="alert_detailed_title">
         <item quantity="one">%1$d rule fired</item>
@@ -378,6 +426,7 @@
     </plurals>
     <!-- Home and the badge light -->
     <string name="home_title_watching">On watch</string>
+    <string name="home_title_dns">Watching DNS</string>
     <string name="home_title_off">Not on watch</string>
     <string name="home_title_flag">Needs a look</string>
     <string name="beacon_watching">The light turns: Farero keeps watch.</string>
@@ -386,6 +435,9 @@
     <string name="pill_security_log">Security log</string>
     <string name="pill_network_log">Network log</string>
     <string name="pill_app_scan">App scan</string>
+    <string name="pill_dns">DNS watch</string>
+    <string name="pill_crashes">Crash log</string>
+    <string name="home_see_data">See all events in the Data tab</string>
     <string name="pill_siem">Server</string>
     <string name="hunt_tile_apps">Apps to check</string>
     <string name="hunt_tile_new">New domains</string>
@@ -583,7 +635,18 @@
     <string name="rule_sms_link_feed_title">Text with a link to a domain from your feeds</string>
     <string name="rule_sms_link_feed_advice">A text message on this phone links to a domain of one of your threat-intel feeds. Do not open the link. Was an app installed after this text? Check the apps.</string>
     <string name="capture_intrusion_hint">Android 16 with Advanced Protection: this button also opens an intrusion log (a .txt file, or a ZIP of them). It holds the DNS lookups, connections and security events since Intrusion logging was turned on.</string>
-    <string name="capture_reading">Reading the bug report. This can take a minute.</string>
+    <string name="capture_waiting_share">Make the bug report in Developer options (Take bug report, then Full report). Android shows a notice when it is ready, often after 1 to 5 minutes. Tap Share in the notice, then Farero: the check starts by itself.</string>
+    <string name="capture_waited">Waiting: %1$d min %2$02d s</string>
+    <string name="capture_make_report">Make a bug report</string>
+    <string name="capture_last_check">Last check: %1$s made %2$s, checked %3$s. Flags: %4$d. Hits: %5$d.</string>
+    <string name="capture_step_of">Step %1$d of %2$d: %3$s</string>
+    <string name="capture_step_open">opening the file</string>
+    <string name="capture_step_read">reading the parts the rules need</string>
+    <string name="capture_step_parse">turning the text into events</string>
+    <string name="capture_step_rules">running the rules and indicators</string>
+    <string name="capture_count_mb">%1$d of %2$d MB</string>
+    <string name="capture_count_events">Events: %1$d of %2$d</string>
+    <string name="capture_rules_detail">Rules · indicators: %1$s</string>
     <string name="capture_error">This file is not an Android bug report or an AndroidQF archive.</string>
     <string name="capture_error_read">Farero could not read this file.</string>
     <string name="capture_error_pick_zip">This file has no app list. Pick the ZIP file of the bug report (the biggest one), not the .txt file next to it.</string>
@@ -598,6 +661,9 @@
     <string name="capture_verdict_flags">Flags that need a look: %1$d. Start with the first.</string>
     <string name="capture_verdict_hits">Flags that need a look: %1$d. Hits: %2$d. Start with the first.</string>
     <string name="capture_flag_times">Hits: %1$d, from %2$s to %3$s</string>
+    <string name="capture_evidence">Evidence</string>
+    <string name="capture_evidence_cause">Crashes: %1$d · %2$s</string>
+    <string name="capture_evidence_same">Every crash has the same cause. A bug often repeats like this.</string>
     <string name="capture_flag_recurring">The same hit again and again for months. This is more often a bug than an attack. Ask a helpline if it started at a moment you remember.</string>
     <string name="capture_overview">Overview</string>
     <string name="capture_overview_help">The same hits, counted three ways: by rule, by app or process, and by indicator list.</string>

@@ -47,6 +47,29 @@ data class RuleDef(
      * [Correlation.steps] in order (temporal_ordered).
      */
     val correlation: Correlation? = null,
+    /** What the rule means and how to investigate a hit (from the Sigma rule). */
+    val doc: RuleDoc? = null,
+)
+
+/**
+ * The text of a Sigma rule, for the person who reads a hit on the phone: what it looks for,
+ * why it matters, the owner's check, the known false positives, the analyst's investigation
+ * steps, the event fields to pivot on, and the references.
+ */
+@Serializable
+data class RuleDoc(
+    val title: String = "",
+    @SerialName("sigma_id") val sigmaId: String? = null,
+    val file: String? = null,
+    val summary: String? = null,
+    val what: String? = null,
+    val why: String? = null,
+    val check: String? = null,
+    val falsepositives: List<String> = emptyList(),
+    val investigation: List<String> = emptyList(),
+    val fields: List<String> = emptyList(),
+    val references: List<String> = emptyList(),
+    val attack: List<String> = emptyList(),
 )
 
 @Serializable

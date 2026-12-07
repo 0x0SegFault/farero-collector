@@ -46,6 +46,45 @@ object Rules {
         context.applicationContext.assets.open(name).bufferedReader().use { it.readText() }
     }.map { json.decodeFromString(IocPack.serializer(), it) }.getOrDefault(IocPack.EMPTY)
 
+    /** One place indicators come from: a pack that ships with the app, or a feed the user added. */
+    data class IocSource(
+        val name: String,
+        val url: String?,
+        val license: String?,
+        val builtIn: Boolean,
+        val pack: IocPack,
+        /** Epoch seconds of the last download of a feed, or null. For a feed, [url] is only the host: a URL can hold a key. */
+        val updated: Long? = null,
+    ) {
+        val byType: Map<String, Int> get() = pack.lists.values.groupBy { it.type }.mapValues { (_, l) -> l.sumOf { it.entries.size } }.filterValues { it > 0 }
+    }
+
+    /** Every source of indicators, apart, so a match can name the feed it came from. */
+    fun iocSources(context: Context): List<IocSource> {
+        val built = listOf("farero-iocs.json", "farero-mvt.json").map { asset(context, it) }.filter { it.lists.isNotEmpty() }.map { p ->
+            val a = p.attribution.firstOrNull()
+            IocSource(a?.name ?: "Farero", a?.url, a?.license, true, p)
+        }
+        val feeds = runCatching {
+            val fs = FeedStore(EventStore.get(context))
+            fs.all().filter { it.enabled }.mapNotNull { f ->
+                fs.pack(f.id)?.let { IocSource(f.name, runCatching { java.net.URI(f.url).host }.getOrNull(), null, false, it, fs.status(f.id).lastRunEpoch) }
+            }
+        }.getOrDefault(emptyList())
+        return built + feeds
+    }
+
+    /** A value looked up in every source: the source, the type and the name (family) it gives. */
+    data class IocHit(val source: String, val list: String, val type: String, val name: String)
+
+    fun lookup(sources: List<IocSource>, value: String): List<IocHit> = sources.flatMap { s ->
+        val index = IocIndex(s.pack)
+        s.pack.lists.mapNotNull { (list, l) ->
+            val mode = if (l.type == "domain") "domain" else "exact"
+            index.match(list, value, mode)?.let { IocHit(s.name, list, l.type, it) }
+        }
+    }
+
     /** Call after a feed changed, so the next match uses the new IOCs. */
     fun invalidateIocs() { cachedIocs = null }
 

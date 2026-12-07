@@ -64,6 +64,10 @@ class IocIndex(pack: IocPack) {
      * Matches [value] against every list of IOC [type] (built-in and feeds). For the Hunt
      * view, which asks "is this domain known anywhere", not "does this rule fire".
      */
+    /** The list and the name (family) of the first list of [type] that has [value], or null. */
+    fun matchTypeIn(type: String, value: String, mode: String = "exact"): Pair<String, String>? =
+        types.entries.firstNotNullOfOrNull { (list, t) -> if (t == type) match(list, value, mode)?.let { list to it } else null }
+
     fun matchType(type: String, value: String, mode: String = "exact"): String? =
         types.entries.firstNotNullOfOrNull { (list, t) -> if (t == type) match(list, value, mode) else null }
 

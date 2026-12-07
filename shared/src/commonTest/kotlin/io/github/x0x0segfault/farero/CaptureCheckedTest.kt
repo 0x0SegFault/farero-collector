@@ -128,6 +128,14 @@ class CaptureCheckedTest {
         assertEquals(CaptureFindings.ABORT_MAX + 2, CaptureFindings.short("x".repeat(500)).length)
     }
 
+    @Test fun crash_causes_match_without_their_addresses() {
+        fun crash(addr: String) = FareroEvent(timestamp = "2026-01-01T00:00:00Z", eventId = 1, tag = "SYSTEM_CRASH", category = "system",
+            deviceId = "d", processName = "/vendor/bin/example_daemon", crashSignal = "SIGABRT",
+            crashAbort = "Scudo ERROR: corrupted chunk header at address $addr")
+        assertEquals(CaptureFindings.crashCause(crash("0x200007769f584d90")), CaptureFindings.crashCause(crash("0x2000077174a2110")))
+        assertEquals("SIGABRT · \"Scudo ERROR: corrupted chunk header at address 0x…\"", CaptureFindings.crashCause(crash("0x2000077174a2110")))
+    }
+
     @Test fun crashesGroupByProcessLatestFirst() {
         fun crash(p: String, t: String) = io.github.x0x0segfault.farero.model.FareroEvent(
             timestamp = t, eventId = 1, tag = "SYSTEM_CRASH", category = "system", source = "bugreport",

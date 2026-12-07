@@ -29,6 +29,8 @@ object HistoryCheck {
             if (page.isEmpty()) break
             for ((rowId, e) in page) {
                 after = rowId
+                // Farero's own DNS VPN is not a finding (the live check skips it too).
+                if (io.github.x0x0segfault.farero.inventory.Inventory.isOwnApp(e, ctx.packageName)) continue
                 for (hit in matcher.onEvent(e, 0)) {
                     if (store.alertExists(hit.ruleId, e.eventId, e.timestamp)) continue
                     store.insertAlert(hit, e)

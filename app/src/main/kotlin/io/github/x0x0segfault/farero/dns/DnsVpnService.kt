@@ -161,14 +161,13 @@ class DnsVpnService : VpnService() {
         val name = q.name
         // Find the app first: the socket that sent the query closes soon after the answer.
         val pkg = owner(q)
-        val known = name?.let { index?.matchType("domain", it, "domain") }
-        val answer = if (known != null && Settings(this).dnsBlock) {
-            DnsPacket.nxdomain(q.dns)
-        } else {
-            forward(q.dns) ?: return
-        }
+        val known = name?.let { index?.matchTypeIn("domain", it, "domain") }
+        val block = known != null && Settings(this).dnsBlock
+        val answer = if (block) DnsPacket.nxdomain(q.dns) else forward(q.dns) ?: return
         runCatching { synchronized(out) { out.write(DnsPacket.response(q, answer)) } }
-        if (name != null && name.isNotEmpty() && !reverse(name)) record(pkg, name, DnsPacket.answers(answer))
+        if (name != null && name.isNotEmpty() && !reverse(name)) {
+            record(pkg, name, DnsPacket.answers(answer), if (block) known else null)
+        }
     }
 
     /** Address-to-name lookups (PTR), made by the system for many tools: not a domain an app calls. */
@@ -205,16 +204,18 @@ class DnsVpnService : VpnService() {
         return if (servers.isEmpty()) null else net to servers
     }
 
-    private fun record(pkg: String?, name: String, ips: List<String>) {
+    private fun record(pkg: String?, name: String, ips: List<String>, blocked: Pair<String, String>?) {
         val now = System.currentTimeMillis()
         val key = "$pkg|$name"
         val before = lastSeen.put(key, now)
         if (before != null && now - before < REPEAT_MS) return
+        if (blocked != null) io.github.x0x0segfault.farero.alert.Alerts.postBlocked(this, name, pkg, blocked.second)
         if (lastSeen.size > 5000) lastSeen.entries.removeIf { now - it.value > REPEAT_MS }
         // Own ids: time in microseconds, plus a counter, as the other sources Farero makes.
         val id = now * 1000 + 700_000 + (ids.incrementAndGet() % 1000)
         val e = NetLog.dns(Instant.ofEpochMilli(now).toString(), id, DeviceId.get(this),
-            FareroAdminReceiver.COLLECTOR_VERSION, pkg, name, ips, ips.size).copy(source = "dns_vpn")
+            FareroAdminReceiver.COLLECTOR_VERSION, pkg, name, ips, ips.size).copy(
+            source = "dns_vpn", dnsBlocked = blocked?.let { true }, iocList = blocked?.first, iocName = blocked?.second)
         queue.add(e)
         if (queue.size >= MAX_QUEUE) flush()
     }

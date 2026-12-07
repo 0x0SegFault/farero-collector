@@ -5,6 +5,25 @@ page, with the signed APK, its SHA-256 and the signing certificate.
 
 ## Unreleased
 
+- **Data tab.** Every stored event, newest first, with a search (`word`, `field:word`,
+  `field=value`, `-term`) and a filter by source. Tap an event for all its fields, the
+  rules that fired on it and how to investigate. Tap a field to search all events with the
+  same value.
+- **Rules tab.** Every rule on the phone, with what it looks for, why it matters, the known
+  false positives, the investigation steps, where it runs and its references. The
+  indicator sources (built in and your feeds) with a lookup: type a value to see which
+  source lists it and under which name.
+- **Investigate a hit.** Flags in Hunt show the rule texts and, for crashes, the evidence:
+  the dates and the causes (addresses hidden, so the same cause counts as one).
+- **Hunt.** A progress bar with the step (of 4), the MB read and the events checked. The
+  last check is shown. "Make a bug report" opens Developer options and waits, with a timer,
+  for you to share the report to Farero.
+- **DNS watch.** A lookup that Farero blocks now has `dns_blocked`, `ioc_list` and
+  `ioc_name`, and gives a notice (discreet or detailed, as set for alerts).
+- Home shows which sources run (DNS watch, crash log too) and says "Watching DNS" when only
+  the DNS watch runs. The report card moved to the Data tab.
+- Fix: after an update, the check of new rules on stored events flagged Farero's own DNS
+  VPN service.
 - **Grouped results (Hunt).** The same rule on the same app or process is now one flag,
   with the number of hits and the first and last time. A hit that repeats for months
   shows a note: this is more often a bug than an attack. A new "Overview" counts the hits

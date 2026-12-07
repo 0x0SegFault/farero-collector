@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@4dba894",
+  "source_ref": "farero-detect@147158f",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -8,6 +8,34 @@
       "tag": "CERT_AUTHORITY_INSTALLED",
       "equals": {
         "outcome": "success"
+      },
+      "doc": {
+        "title": "CA certificate installed on managed device",
+        "sigma_id": "7b1e9c2a-0f4d-4a3b-9e21-1a2b3c4d5e6f",
+        "file": "ca_certificate_installed.yml",
+        "summary": "A new trusted CA certificate was installed. A rogue CA lets an adversary intercept and decrypt TLS traffic (adversary-in-the-middle).",
+        "what": "Someone added a certificate authority the phone will now trust.",
+        "why": "It is a common step to wiretap a target's encrypted traffic.",
+        "check": "Was this your MDM/VPN? If not, treat the device as monitored and investigate.",
+        "falsepositives": [
+          "Enterprise MDM or corporate VPN pushing its own root CA (expected on managed fleets)."
+        ],
+        "investigation": [
+          "Read the certificate name (user_ca_names). Work, school, VPN and debugging tools install their own.",
+          "A user certificate lets its owner read encrypted traffic of apps that trust it. Ask who installed it.",
+          "Look for a proxy or VPN set at the same time (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "cert_subject",
+          "user_id"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog"
+        ],
+        "attack": [
+          "attack.credential-access",
+          "attack.t1638"
+        ]
       }
     },
     {
@@ -16,6 +44,34 @@
       "tag": "OS_STARTUP",
       "not": {
         "verified_boot_state": "green"
+      },
+      "doc": {
+        "title": "Device booted without verified boot",
+        "sigma_id": "c3d4e5f6-0718-4293-a4b5-c6d7e8f90123",
+        "file": "verified_boot_not_green.yml",
+        "summary": "At boot, Verified Boot reported a state other than green (yellow/orange/red).",
+        "what": "The device's software integrity is not fully guaranteed.",
+        "why": "An unlocked bootloader or modified system is how deep implants persist.",
+        "check": "Expected for a developer/rooted device; unexpected on a user's phone is serious.",
+        "falsepositives": [
+          "A device the owner deliberately unlocked or rooted for development."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "fields": [
+          "verified_boot_state",
+          "verity_mode"
+        ],
+        "references": [
+          "https://source.android.com/docs/security/features/verifiedboot/boot-flow"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1626"
+        ]
       }
     },
     {
@@ -26,6 +82,34 @@
         "restriction": [
           "no_install_unknown_sources",
           "no_install_unknown_sources_globally"
+        ]
+      },
+      "doc": {
+        "title": "Install-unknown-sources restriction removed",
+        "sigma_id": "d4e5f607-1829-43a4-b5c6-d7e8f9012345",
+        "file": "unknown_sources_restriction_removed.yml",
+        "summary": "A device restriction that blocks installing apps from unknown sources was removed.",
+        "what": "The phone will now accept sideloaded apps.",
+        "why": "It is a common first step to sideload stalkerware or a RAT.",
+        "check": "Was this a deliberate, explained change? A silent removal is suspicious.",
+        "falsepositives": [
+          "An administrator intentionally relaxing policy on a managed device."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "fields": [
+          "restriction",
+          "admin_package"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/os/UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1629"
         ]
       }
     },
@@ -41,6 +125,24 @@
         "group_by": "device_id",
         "timespan_seconds": 300,
         "gte": 5
+      },
+      "doc": {
+        "title": "Lockscreen brute force",
+        "sigma_id": "b2c3d4e5-f607-4182-93a4-b5c6d7e8f901",
+        "file": "keyguard_auth_bruteforce.yml",
+        "summary": "Five or more failed unlock attempts on one device within five minutes.",
+        "what": "Someone is repeatedly trying to unlock the phone.",
+        "why": "It points to physical access by someone without the code.",
+        "check": "Was it you? If not, treat it as hands-on tampering.",
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "attack": [
+          "attack.credential-access",
+          "attack.t1461"
+        ]
       }
     },
     {
@@ -52,6 +154,35 @@
           "list": "farero_stalkerware_pkg",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Known stalkerware package installed",
+        "sigma_id": "9f3a7b1c-2d8e-4c5f-a1b2-c3d4e5f60718",
+        "file": "package_installed_known_stalkerware.yml",
+        "summary": "A package whose name is on the Farero stalkerware list (farero_stalkerware_pkg, from Echap) was installed.",
+        "what": "A known stalkerware app was just put on the device.",
+        "why": "Install is the moment to catch it, before it hides its icon.",
+        "check": "Who had the phone around this time? Preserve the install event; plan removal safely.",
+        "falsepositives": [
+          "A dual-use app (e.g. an anti-theft or parental tool) that a package-name list cannot tell apart from stalkerware."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "version_code"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -63,6 +194,37 @@
           "list": "farero_known_bad_apk",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Known-bad APK process started",
+        "sigma_id": "2c8f0a1b-3d4e-4f5a-8b6c-7d8e9f0a1b2c",
+        "file": "app_process_start_known_bad_apk.yml",
+        "summary": "A process started from an APK whose SHA-256 is on the Farero known-bad list (farero_known_bad_apk: stalkerware samples from Echap, plus farero-intel results).",
+        "what": "A known surveillance app is running on the device.",
+        "why": "This is a direct hit, not a heuristic.",
+        "check": "Identify the package, preserve evidence, follow a safety plan before removal.",
+        "falsepositives": [
+          "A stale or over-broad feed entry; confirm the hash against the current feed."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "process_name",
+          "uid",
+          "apk_sha256"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog#TAG_APP_PROCESS_START",
+          "https://github.com/AssoEchap/stalkerware-indicators"
+        ],
+        "attack": [
+          "attack.execution",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -74,6 +236,38 @@
           "list": "farero_stalkerware_domain",
           "match": "domain"
         }
+      },
+      "doc": {
+        "title": "DNS lookup of a known stalkerware domain",
+        "sigma_id": "a27819dd-1dfb-41b4-b33a-9a136ab0de9f",
+        "file": "dns_query_known_stalkerware_domain.yml",
+        "summary": "An app looked up a host name that is on the Farero stalkerware domain list (farero_stalkerware_domain, from Echap: stalkerware web sites, servers and download sites).",
+        "what": "An app on the phone asked for the address of a stalkerware server or site.",
+        "why": "Stalkerware sends the stolen data to its server, so a lookup of that server is a strong sign that it runs on the phone.",
+        "check": "Look at package_name to find the app. A visit to the vendor web site in a browser also gives this alert. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A person who opens the vendor web site in a browser, for example to research the app.",
+          "A security tool or researcher that looks up the domain on purpose."
+        ],
+        "investigation": [
+          "Find the app: package_name of the lookup. A browser means a visit or a link; a background app with no screen is more serious.",
+          "Pivot: search dns_query=<domain> for all lookups of the domain, and package_name=<app> for the other domains of the app.",
+          "Read the feed entry (family name and feed source). Domains change owners: check the date of the indicator.",
+          "With Farero DNS blocking on, the lookup has dns_blocked=true: the app got no answer. Look for repeats; spyware retries."
+        ],
+        "fields": [
+          "package_name",
+          "dns_query",
+          "resolved_ips"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators",
+          "https://developer.android.com/reference/android/app/admin/DnsEvent"
+        ],
+        "attack": [
+          "attack.command-and-control",
+          "attack.t1437.001"
+        ]
       }
     },
     {
@@ -85,6 +279,36 @@
           "list": "farero_stalkerware_ip",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Connection to a known stalkerware IP address",
+        "sigma_id": "b0cbac7c-c526-42ae-8e4a-01f34ecc7c28",
+        "file": "network_connection_known_stalkerware_ip.yml",
+        "summary": "An app opened a TCP connection to an IP address on the Farero stalkerware IP list (farero_stalkerware_ip, from Echap: stalkerware servers and download sites).",
+        "what": "An app on the phone connected to a server that stalkerware uses.",
+        "why": "Stalkerware sends the stolen data to its server.",
+        "check": "Look at package_name to find the app. Hosting companies give old addresses to new customers, so confirm with a domain or app alert. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "The hosting company gave the address to a new, unrelated customer after the list entry was made."
+        ],
+        "investigation": [
+          "Find the app (package_name) and the domain it looked up just before (search dst_ip or resolved_ips=<ip>).",
+          "Hosting companies reuse addresses: confirm with a domain match or a second source before you act.",
+          "Pivot: search package_name=<app> for its other connections and lookups."
+        ],
+        "fields": [
+          "package_name",
+          "dst_ip",
+          "dst_port"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators",
+          "https://developer.android.com/reference/android/app/admin/ConnectEvent"
+        ],
+        "attack": [
+          "attack.command-and-control",
+          "attack.t1437"
+        ]
       }
     },
     {
@@ -99,6 +323,37 @@
           "list": "farero_stalkerware_pkg",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Known stalkerware package installed (app inventory)",
+        "sigma_id": "b9cb6d08-e46c-4c52-a481-d6ede3732869",
+        "file": "app_inventory_known_stalkerware_package.yml",
+        "summary": "The app scan found a package whose name is on the Farero stalkerware list (farero_stalkerware_pkg, from Echap).",
+        "what": "A known stalkerware app is installed on the phone.",
+        "why": "The app scan works on all Android versions, also when the security log has no install event.",
+        "check": "Open the app list in Settings and look for package_name, also when the app has no icon. Make a safety plan before you remove anything: a sudden removal can warn the person who installed it.",
+        "falsepositives": [
+          "A legitimate app that uses the same package name as a listed app. Check the signing certificate."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "installer_package",
+          "signing_cert_sha1"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -113,6 +368,36 @@
           "list": "farero_stalkerware_cert_sha1",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "App signed with a known stalkerware certificate",
+        "sigma_id": "b9ab436c-2f1f-4e96-b79f-48a726b87c93",
+        "file": "app_inventory_known_stalkerware_cert.yml",
+        "summary": "The app scan found an app signed with a certificate on the Farero stalkerware list (farero_stalkerware_cert_sha1, SHA-1 of the signing certificate, from Echap).",
+        "what": "An app made by a stalkerware vendor is installed, maybe under a new or harmless-looking name.",
+        "why": "Vendors often change the package name to hide, but they rarely change their signing key.",
+        "check": "Open the app list in Settings and look for package_name and app_label. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A vendor that signs both stalkerware and other apps with one key. The alert is then still worth a look."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "signing_cert_sha1"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -128,7 +413,40 @@
       "false": [
         "launcher_visible",
         "system_app"
-      ]
+      ],
+      "doc": {
+        "title": "Hidden app with an enabled accessibility service",
+        "sigma_id": "5a1ada3e-f0d2-47aa-8c0b-a8cd9b9ab616",
+        "file": "app_inventory_hidden_with_accessibility.yml",
+        "summary": "A user-installed app has no launcher icon and has an enabled accessibility service.",
+        "what": "An app you cannot see in the app drawer can read the screen and act for the user.",
+        "why": "Stalkerware hides its icon and uses accessibility to read messages, record the screen and stop its removal.",
+        "check": "Settings > Accessibility lists the enabled services. Did the owner turn this one on? Make a safety plan before you turn it off or remove the app.",
+        "falsepositives": [
+          "Real assistive tools without an icon (screen readers, switch access, automation tools) that the owner installed."
+        ],
+        "investigation": [
+          "Pivot on the app: search the Data tab for package_name=<app>. Note the install time, the installer, the signing certificate and every power it has.",
+          "Build a timeline: who had the phone when the app was installed or got its powers? Search tag=PACKAGE_INSTALLED and tag=APP_INVENTORY around that time.",
+          "Look for its servers: search the DNS lookups of the app (tag=DNS_QUERY package_name=<app>) and check the domains against the feeds.",
+          "Keep the evidence (Farero report, bug report) before anyone removes the app. Removal can warn the person who installed it."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "installer_package"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/accessibilityservice/AccessibilityService",
+          "https://attack.mitre.org/techniques/T1628/001/"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1628.001",
+          "attack.collection",
+          "attack.t1453"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_admin",
@@ -145,7 +463,39 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "Sideloaded app is an active device admin",
+        "sigma_id": "c8852c81-87d3-4316-868c-625f050e59e0",
+        "file": "app_inventory_sideloaded_device_admin.yml",
+        "summary": "A user-installed app with no known installer (installed by adb or from a file) is an active device admin.",
+        "what": "An app that did not come from an app store has admin rights on the phone.",
+        "why": "Stalkerware takes device admin rights to block its removal, and it is installed from a file, not from a store.",
+        "check": "Settings > Security > Device admin apps lists the admins. Did the owner install and allow this app? Make a safety plan before you remove it.",
+        "falsepositives": [
+          "A work or school MDM agent that an administrator installed by adb.",
+          "An app that the owner installed on purpose from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/DeviceAdminReceiver",
+          "https://attack.mitre.org/techniques/T1626/001/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1626.001"
+        ]
+      }
     },
     {
       "id": "farero_posture_adb_enabled",
@@ -153,7 +503,36 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "adb_enabled"
-      ]
+      ],
+      "doc": {
+        "title": "USB debugging is enabled",
+        "sigma_id": "d9b9a3f7-40e6-4c50-bb3e-9fcb654b9563",
+        "file": "posture_adb_enabled.yml",
+        "summary": "The device posture shows that USB debugging (adb) is on.",
+        "what": "A computer connected by cable can install apps and read data on the phone.",
+        "why": "A person with a short time alone with the phone can use adb to install stalkerware without the app store.",
+        "check": "Did the owner turn on USB debugging? If not, turn it off in Developer options and look for new apps.",
+        "falsepositives": [
+          "Developers and testers who use adb on purpose."
+        ],
+        "investigation": [
+          "Read the DEVICE_POSTURE event (search tag=DEVICE_POSTURE) for the value and the time it was seen.",
+          "Ask the owner and their IT team whether the setting is on purpose (work device, VPN, developer).",
+          "Look at what changed around the same time: new apps (tag=APP_INVENTORY), new admins, new certificates."
+        ],
+        "fields": [
+          "adb_enabled",
+          "developer_options"
+        ],
+        "references": [
+          "https://developer.android.com/tools/adb",
+          "https://attack.mitre.org/techniques/T1458/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1458"
+        ]
+      }
     },
     {
       "id": "farero_input_usb_keyboard",
@@ -164,7 +543,37 @@
       },
       "true": [
         "keyboard"
-      ]
+      ],
+      "doc": {
+        "title": "A USB keyboard is connected",
+        "sigma_id": "d8162d3d-41e1-47c5-848e-7033ada3d8d3",
+        "file": "input_external_keyboard.yml",
+        "summary": "When the bug report was made, a keyboard was connected over USB.",
+        "what": "A real keyboard, or a tool that pretends to be one (BadUSB, a \"rubber duck\" cable, a forensic tool). Such a tool types commands as fast as a script.",
+        "why": "On an unlocked phone, a fake keyboard can open settings, turn on USB debugging or install an app in seconds. Forensic tools also connect fake USB devices to attack the kernel drivers of a locked phone.",
+        "check": "Did you connect a keyboard, a hub or a dock? If not, look at what is plugged in, and do not plug the phone into unknown chargers, cables or computers.",
+        "falsepositives": [
+          "A USB keyboard, a dock or a USB-C hub with keys that you use."
+        ],
+        "investigation": [
+          "List the USB and input devices around the time (tag=USB_DEVICE, tag=INPUT_DEVICE). Compare vendor and product IDs with what the owner uses.",
+          "Ask where the phone was then. Forensic tools connect over USB while the phone is out of the owner's hands.",
+          "Look right after: restarts, unlocks, adb, new apps. Keep the report and do not reset the phone."
+        ],
+        "fields": [
+          "input_name",
+          "input_vendor",
+          "input_product"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1461/",
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
+      }
     },
     {
       "id": "farero_input_bluetooth_keyboard",
@@ -175,7 +584,37 @@
       },
       "true": [
         "keyboard"
-      ]
+      ],
+      "doc": {
+        "title": "A Bluetooth keyboard is connected",
+        "sigma_id": "e7fd41ab-dec3-479f-9972-d2717740b9af",
+        "file": "input_bluetooth_keyboard.yml",
+        "summary": "When the bug report was made, a keyboard was connected over Bluetooth.",
+        "what": "A real keyboard, or a device nearby that pretends to be one.",
+        "why": "A Bluetooth bug let a fake keyboard connect and type on Android phones with no pairing and no tap from the owner (CVE-2023-45866, fixed in the December 2023 patch). On an old patch, a person nearby can type commands.",
+        "check": "Did you pair a keyboard? If not, turn Bluetooth off, remove unknown paired devices in Settings, and update the phone.",
+        "falsepositives": [
+          "A Bluetooth keyboard that you use."
+        ],
+        "investigation": [
+          "List the Bluetooth devices around the time (tag=BLUETOOTH_DEVICE): name, class, address. A name can lie; the class tells the kind.",
+          "Ask the owner whether they paired it. Remove unknown devices and update the phone.",
+          "Look for input events, unlocks or app installs right after."
+        ],
+        "fields": [
+          "input_name",
+          "input_vendor",
+          "input_product"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2023-45866",
+          "https://source.android.com/docs/security/bulletin/2023-12-01"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
+      }
     },
     {
       "id": "farero_bluetooth_connect_burst",
@@ -189,6 +628,27 @@
         "group_by": "device_id",
         "timespan_seconds": 300,
         "gte": 5
+      },
+      "doc": {
+        "title": "Many failed Bluetooth connections in a short time",
+        "sigma_id": "08ca073e-2b6a-4660-bdc5-b703cc78098b",
+        "file": "bluetooth_connection_failures.yml",
+        "summary": "Five or more failed Bluetooth connections within five minutes (security log, Android 15 and later).",
+        "what": "A device tries again and again to connect to the phone.",
+        "why": "Bluetooth attacks (fake keyboards, pairing tricks, bugs in the Bluetooth stack) often need many tries. A device with a weak battery or a bad pairing does this too.",
+        "check": "Was a known device (headphones, car, watch) having trouble then? If not, turn Bluetooth off when you do not use it, and update the phone.",
+        "investigation": [
+          "List the Bluetooth devices around the time (tag=BLUETOOTH_DEVICE): name, class, address. A name can lie; the class tells the kind.",
+          "Ask the owner whether they paired it. Remove unknown devices and update the phone.",
+          "Look for input events, unlocks or app installs right after."
+        ],
+        "references": [
+          "https://source.android.com/docs/security/bulletin"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
       }
     },
     {
@@ -197,7 +657,38 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "exploited_fixes_missing"
-      ]
+      ],
+      "doc": {
+        "title": "The phone lacks the fix of an Android bug that is exploited in the wild",
+        "sigma_id": "67ed2198-7b4b-407b-94ee-e8dd8f87a42e",
+        "file": "posture_exploited_fix_missing.yml",
+        "summary": "The security patch level of the phone is older than the fix of at least one Android bug that attackers use (CISA Known Exploited Vulnerabilities, matched with the Android Security Bulletins).",
+        "what": "The phone is open to an attack that is known to work and is in use.",
+        "why": "Spyware vendors and forensic tools use exactly these bugs. The patch age alone does not say this.",
+        "check": "Install the system update. If the phone gets no more updates, plan to replace it, most of all if you are at risk.",
+        "falsepositives": [
+          "A vendor that backports a fix without a newer patch level. Rare."
+        ],
+        "investigation": [
+          "Read the list of missing fixes (exploited_fixes_missing_cves) and the patch date.",
+          "Look for a system update in Settings. If the maker stopped updates, the phone stays open to these bugs.",
+          "Raise the weight of crash flags in the processes these bugs touch."
+        ],
+        "fields": [
+          "security_patch",
+          "exploited_fixes_missing_count",
+          "exploited_fixes_missing_cves"
+        ],
+        "references": [
+          "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+          "https://source.android.com/docs/security/bulletin",
+          "https://osv.dev/list?ecosystem=Android"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_crash_memory_missing_fix",
@@ -206,7 +697,38 @@
       "true": [
         "crash_memory_error",
         "crash_missing_fix"
-      ]
+      ],
+      "doc": {
+        "title": "Memory-safety crash in a part of Android with an exploited bug that the phone lacks the fix of",
+        "sigma_id": "86964cc4-abc2-47e8-a2c7-073fc0a767c6",
+        "file": "crash_memory_missing_exploited_fix.yml",
+        "summary": "A process crashed with a memory error (use-after-free, overflow, MTE fault), and it runs a part of Android (media, images, framework, Bluetooth, radio, kernel) that has a bug exploited in the wild. The phone is not patched for that bug.",
+        "what": "The crash matches the kind of attack that works on this phone. A crash cannot prove which bug it was.",
+        "why": "Of all crashes, this is the one most likely to be a failed or partly failed exploit.",
+        "check": "Keep the bug report, note the time and what arrived then (a message, a file, a call, a Bluetooth or USB contact), update the phone, and ask a digital-security helpline to look at it.",
+        "falsepositives": [
+          "A real bug in the same part of Android. The phone is still not patched, so update it."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "process_name",
+          "crash_cause",
+          "crash_missing_cves"
+        ],
+        "references": [
+          "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+          "https://source.android.com/docs/security/bulletin"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_crash_memory_attack_surface",
@@ -237,6 +759,42 @@
           "com.viber.voip",
           "surfaceflinger"
         ]
+      },
+      "doc": {
+        "title": "Memory-safety crash in a process that reads data from outside",
+        "sigma_id": "9cbabd49-b21a-4de4-b93b-18b0e1de72d6",
+        "file": "crash_memory_error_attack_surface.yml",
+        "summary": "A crash shows a memory-safety error (use-after-free, overflow, heap corruption, MTE fault) in a process that reads data from other people: media parsing, Bluetooth, NFC, the radio, a messaging app or the browser sandbox.",
+        "what": "These processes are the \"attack surface\" of zero-click and one-click exploits. Pegasus, Predator and others used bugs in exactly these places.",
+        "why": "A failed or partly failed exploit often leaves this crash. A normal bug can too, but it is rare.",
+        "check": "Note the date. Did a strange message, call, file or link arrive then? Keep the bug report, update the phone, and ask a digital-security helpline to look at it.",
+        "falsepositives": [
+          "A real bug in a media codec or a messaging app. It repeats with the same cause after an update."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "process_name",
+          "crash_signal",
+          "crash_cause",
+          "crash_abort",
+          "crash_frame"
+        ],
+        "references": [
+          "https://googleprojectzero.blogspot.com/",
+          "https://securitylab.amnesty.org/",
+          "https://citizenlab.ca/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404",
+          "attack.initial-access",
+          "attack.t1456"
+        ]
       }
     },
     {
@@ -245,7 +803,38 @@
       "tag": "SYSTEM_CRASH",
       "true": [
         "crash_mte"
-      ]
+      ],
+      "doc": {
+        "title": "Memory tagging stopped a memory-safety error",
+        "sigma_id": "978c22fc-bfdc-412b-b138-4b0d18aed42c",
+        "file": "crash_mte_fault.yml",
+        "summary": "A crash shows a Memory Tagging Extension fault (SEGV_MTESERR or SEGV_MTEAERR).",
+        "what": "On phones with MTE turned on (for example a Pixel 8 or later in Advanced Protection), the hardware stops a program that uses memory it does not own.",
+        "why": "This is what an exploit for a memory bug does. MTE blocked it. Google turns on MTE against mercenary spyware.",
+        "check": "Which process, and when? Keep the bug report and ask a digital-security helpline to look at it.",
+        "falsepositives": [
+          "A real memory bug that MTE found. Rare in system processes."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "process_name",
+          "crash_cause",
+          "crash_frame"
+        ],
+        "references": [
+          "https://source.android.com/docs/security/test/memory-safety/arm-mte",
+          "https://security.googleblog.com/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_crash_memory_system",
@@ -254,7 +843,38 @@
       "true": [
         "crash_memory_error",
         "system_process"
-      ]
+      ],
+      "doc": {
+        "title": "Memory-safety crash in a system process",
+        "sigma_id": "e907dbf0-0d9a-4e9c-afa1-167491d0edb9",
+        "file": "crash_memory_error_system.yml",
+        "summary": "A crash of a system process (user id below 10000) shows a memory-safety error: use-after-free, overflow, heap corruption.",
+        "what": "A system process holds more rights than an app. A memory error in it can be a bug, or a try to take over the process.",
+        "why": "Privilege-escalation exploits target system services and the kernel drivers they use.",
+        "check": "Does the same crash repeat after each update (a bug), or did it start at a moment that you remember? Ask a helpline if you are at risk.",
+        "falsepositives": [
+          "Bugs in vendor services, often the same process and cause again and again."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "process_name",
+          "uid",
+          "crash_cause",
+          "crash_abort"
+        ],
+        "references": [
+          "https://source.android.com/docs/core/tests/debug/native-crash"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_crash_burst",
@@ -271,6 +891,28 @@
         "group_by": "process_name",
         "timespan_seconds": 600,
         "gte": 3
+      },
+      "doc": {
+        "title": "Many crashes of one system process in a short time",
+        "sigma_id": "e6024600-3b27-47b5-969b-d01363d67945",
+        "file": "crash_system_burst.yml",
+        "summary": "The same system process crashed three times or more within ten minutes.",
+        "what": "Android restarts a crashed service, and it crashed again and again.",
+        "why": "An exploit that does not work at once is tried again, and each try crashes the target. A bug that crashes in a loop does the same, so look at the cause of each crash.",
+        "check": "What happened at that time (a message, a call, a file, a Bluetooth or NFC contact)? Ask a digital-security helpline if the crashes show memory errors.",
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "references": [
+          "https://securitylab.amnesty.org/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
+        ]
       }
     },
     {
@@ -288,7 +930,40 @@
       ],
       "false": [
         "system_app"
-      ]
+      ],
+      "doc": {
+        "title": "App installed over USB (adb) that reads the screen (accessibility)",
+        "sigma_id": "6d757f98-75ba-44dc-aa1c-bccddfb54974",
+        "file": "app_inventory_adb_installed_accessibility.yml",
+        "summary": "An app was installed with adb (the install was started by com.android.shell) and it reads the screen (accessibility).",
+        "what": "Adb installs need the phone unlocked and USB debugging on, or a forensic tool that unlocks the phone.",
+        "why": "In Serbia in 2024, police unlocked the phones of journalists and activists with a forensic tool and then installed spyware (NoviSpy) over adb, with the same kind of powers (Amnesty International, \"A Digital Prison\"). The same happens with stalkerware when a person has the phone in hand.",
+        "check": "Did you or your IT team install this app with a computer? If not, do not remove it yet. Ask a digital-security helpline first: the app is evidence.",
+        "falsepositives": [
+          "A developer or a work IT team that installs apps over USB."
+        ],
+        "investigation": [
+          "Pivot on the app: search the Data tab for package_name=<app>. Note the install time, the installer, the signing certificate and every power it has.",
+          "Build a timeline: who had the phone when the app was installed or got its powers? Search tag=PACKAGE_INSTALLED and tag=APP_INVENTORY around that time.",
+          "Look for its servers: search the DNS lookups of the app (tag=DNS_QUERY package_name=<app>) and check the domains against the feeds.",
+          "Keep the evidence (Farero report, bug report) before anyone removes the app. Removal can warn the person who installed it."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://www.amnesty.org/en/documents/eur70/8813/2024/en/",
+          "https://attack.mitre.org/techniques/T1458/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1458",
+          "attack.collection",
+          "attack.t1453"
+        ]
+      }
     },
     {
       "id": "farero_app_adb_installed_notification",
@@ -305,7 +980,40 @@
       ],
       "false": [
         "system_app"
-      ]
+      ],
+      "doc": {
+        "title": "App installed over USB (adb) that reads notifications",
+        "sigma_id": "5da9871c-bedb-4c72-bf8b-0cf910fc45bd",
+        "file": "app_inventory_adb_installed_notification.yml",
+        "summary": "An app was installed with adb (the install was started by com.android.shell) and it reads notifications.",
+        "what": "Adb installs need the phone unlocked and USB debugging on, or a forensic tool that unlocks the phone.",
+        "why": "In Serbia in 2024, police unlocked the phones of journalists and activists with a forensic tool and then installed spyware (NoviSpy) over adb, with the same kind of powers (Amnesty International, \"A Digital Prison\"). The same happens with stalkerware when a person has the phone in hand.",
+        "check": "Did you or your IT team install this app with a computer? If not, do not remove it yet. Ask a digital-security helpline first: the app is evidence.",
+        "falsepositives": [
+          "A developer or a work IT team that installs apps over USB."
+        ],
+        "investigation": [
+          "Pivot on the app: search the Data tab for package_name=<app>. Note the install time, the installer, the signing certificate and every power it has.",
+          "Build a timeline: who had the phone when the app was installed or got its powers? Search tag=PACKAGE_INSTALLED and tag=APP_INVENTORY around that time.",
+          "Look for its servers: search the DNS lookups of the app (tag=DNS_QUERY package_name=<app>) and check the domains against the feeds.",
+          "Keep the evidence (Farero report, bug report) before anyone removes the app. Removal can warn the person who installed it."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://www.amnesty.org/en/documents/eur70/8813/2024/en/",
+          "https://attack.mitre.org/techniques/T1458/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1458",
+          "attack.collection",
+          "attack.t1517"
+        ]
+      }
     },
     {
       "id": "farero_removed_stalkerware",
@@ -316,6 +1024,34 @@
           "list": "farero_stalkerware_pkg",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Known stalkerware was removed before the check",
+        "sigma_id": "e93255ff-b616-4f0f-b5cc-ab228658b765",
+        "file": "app_removed_known_stalkerware.yml",
+        "summary": "The battery history shows that an app with the package name of known stalkerware was removed.",
+        "what": "The app is gone now, but Android kept a record of the removal for some days.",
+        "why": "A person can remove stalkerware just before a check, or after the phone owner started to ask questions. The phone was watched until then.",
+        "check": "Think about who had the phone and when. Change the passwords of your accounts from another device. Ask a support service for help.",
+        "falsepositives": [
+          "Very rare: another app with the same package name."
+        ],
+        "investigation": [
+          "Note when it was removed and who had the phone. Removal often happens when the installer fears discovery.",
+          "Search package_name=<app> for its install time and what it did before.",
+          "The data it took is gone already: change account passwords from another device."
+        ],
+        "fields": [
+          "package_name"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1630/001/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1630.001"
+        ]
       }
     },
     {
@@ -327,6 +1063,34 @@
           "list": "farero_feed_package",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "An app from an indicator feed was removed before the check",
+        "sigma_id": "72217919-30e3-4a34-9f25-f032ae0a58ea",
+        "file": "app_removed_threat_feed_package.yml",
+        "summary": "The battery history shows that an app whose package name is in an indicator feed was removed.",
+        "what": "The app is gone now, but Android kept a record of the removal.",
+        "why": "Spyware can remove itself, or a person can remove it, before a check. MVT checks these names too.",
+        "check": "Look at the feed entry for the app family. Change your passwords from another device. Ask a support service for help.",
+        "falsepositives": [
+          "A feed entry for a package name that a normal app also uses."
+        ],
+        "investigation": [
+          "Read the feed entry for the family. Note when it was removed and who had the phone.",
+          "Search package_name=<app> for what it did before removal.",
+          "Change account passwords from another device."
+        ],
+        "fields": [
+          "package_name"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1630/001/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1630.001"
+        ]
       }
     },
     {
@@ -338,6 +1102,34 @@
           "yellow",
           "orange",
           "red"
+        ]
+      },
+      "doc": {
+        "title": "Verified boot is not green (bootloader unlocked or system changed)",
+        "sigma_id": "61994da5-848c-4df1-800d-9cb2a72a4420",
+        "file": "posture_verified_boot_not_green.yml",
+        "summary": "The phone reports a verified boot state other than green.",
+        "what": "Orange means the bootloader is unlocked; yellow means a system signed with another key.",
+        "why": "With an unlocked bootloader a person with the phone can install a changed system or root, which can hide spyware from every app check.",
+        "check": "Did you unlock the bootloader or install a custom system on purpose? If not, ask a support service for help. A factory reset does not lock the bootloader.",
+        "falsepositives": [
+          "A phone that the owner unlocked on purpose to install a custom system such as GrapheneOS (green when locked again), LineageOS or /e/OS."
+        ],
+        "investigation": [
+          "Read the DEVICE_POSTURE event (search tag=DEVICE_POSTURE) for the value and the time it was seen.",
+          "Ask the owner and their IT team whether the setting is on purpose (work device, VPN, developer).",
+          "Look at what changed around the same time: new apps (tag=APP_INVENTORY), new admins, new certificates."
+        ],
+        "fields": [
+          "verified_boot_state",
+          "build_type"
+        ],
+        "references": [
+          "https://source.android.com/docs/security/features/verifiedboot/boot-flow"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1626"
         ]
       }
     },
@@ -360,6 +1152,35 @@
       },
       "not": {
         "change": "removed"
+      },
+      "doc": {
+        "title": "A root manager app is installed",
+        "sigma_id": "2f4edd69-55b7-43c4-93c0-fb223d839372",
+        "file": "app_inventory_root_manager.yml",
+        "summary": "An app that manages root access (Magisk, KernelSU, APatch, SuperSU and others) is installed.",
+        "what": "The phone is rooted, or was rooted. Root gives an app full control of the phone.",
+        "why": "With root, stalkerware can read the data of every app, also of end-to-end encrypted messaging apps, and hide from checks like this one.",
+        "check": "Did you root the phone on purpose? If not, ask a support service for help. Magisk can hide its own name, so a normal result does not prove that there is no root.",
+        "falsepositives": [
+          "A phone that the owner rooted on purpose."
+        ],
+        "investigation": [
+          "Ask the owner whether they rooted the phone. Look at verified_boot_state in tag=DEVICE_POSTURE.",
+          "Root hides apps and logs. A clean result on a rooted phone proves less.",
+          "Search for new apps and admins after the root manager appeared."
+        ],
+        "fields": [
+          "package_name",
+          "installer_package"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1626/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1626"
+        ]
       }
     },
     {
@@ -377,7 +1198,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store can install other apps",
+        "sigma_id": "727d4d0a-23ac-4c21-a448-d130135485f5",
+        "file": "app_inventory_sideloaded_install_apps.yml",
+        "summary": "An app that was not installed from an app store asks for the right to install other apps.",
+        "what": "With this right the app can install more apps from a file.",
+        "why": "A dropper looks harmless, then installs the real malware. Banking malware often comes this way.",
+        "check": "Is this an app store (F-Droid, Aurora) or a file manager that you installed on purpose? If not, ask for help.",
+        "falsepositives": [
+          "An app store or file manager that the owner installed from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1544/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1544"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_call_receiver",
@@ -394,7 +1246,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store watches calls",
+        "sigma_id": "0fb02e0b-200e-4988-9656-f8e5e7f4059a",
+        "file": "app_inventory_sideloaded_call_receiver.yml",
+        "summary": "An app that was not installed from an app store has a receiver for call events.",
+        "what": "Android tells the app when a call starts or ends, also when the app is not open.",
+        "why": "Stalkerware uses call events to record calls or to log who you call.",
+        "check": "Is this a call app, a call recorder or a dialer that you installed on purpose? If not, ask for help.",
+        "falsepositives": [
+          "A dialer or call-blocking app that the owner installed from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1616/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1616"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_sms_receiver",
@@ -411,7 +1294,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store receives incoming SMS",
+        "sigma_id": "76f1c902-d596-4330-984d-212d9f16f84c",
+        "file": "app_inventory_sideloaded_sms_receiver.yml",
+        "summary": "An app that was not installed from an app store has a receiver for incoming SMS.",
+        "what": "Android wakes the app each time an SMS arrives, also when the app is not open.",
+        "why": "Banking malware spread by phishing SMS (FluBot, SharkBot, Anatsa) reads incoming SMS to steal login codes. Stalkerware uses it to copy messages.",
+        "check": "Is this your SMS app, or an app you installed on purpose from a file? If not, ask for help before you remove it.",
+        "falsepositives": [
+          "An SMS app that the owner installed from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1636/004/",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636.004"
+        ]
+      }
     },
     {
       "id": "farero_posture_patch_outdated",
@@ -419,7 +1333,36 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "security_patch_outdated"
-      ]
+      ],
+      "doc": {
+        "title": "Security patch is more than 6 months old",
+        "sigma_id": "0fd526bc-69ac-4395-8014-a1d2f24aa1d0",
+        "file": "posture_security_patch_outdated.yml",
+        "summary": "The security patch level of the phone is more than 180 days older than the capture.",
+        "what": "Android fixes known security holes every month. This phone did not get those fixes for more than 6 months.",
+        "why": "Spyware vendors use known holes that are fixed in newer patches. An old patch makes an attack with a public exploit possible.",
+        "check": "Open Settings, System, Software update. Install the updates. If the phone gets no more updates, think about a newer phone.",
+        "falsepositives": [
+          "A phone that the maker no longer updates. The risk is real, but it is not a sign of an attack."
+        ],
+        "investigation": [
+          "Read the patch date (security_patch) and the last update (build_date).",
+          "Look for a system update in Settings. If the maker stopped updates, plan a new phone.",
+          "Check the exploited-bug flag: it tells which known attacks the phone is open to."
+        ],
+        "fields": [
+          "security_patch",
+          "build_date"
+        ],
+        "references": [
+          "https://source.android.com/docs/security/bulletin",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_posture_user_ca",
@@ -427,7 +1370,36 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "user_ca_present"
-      ]
+      ],
+      "doc": {
+        "title": "A CA certificate added by the user or an app is trusted",
+        "sigma_id": "2ca886b5-ee34-4d23-96d1-d8c84bb0175e",
+        "file": "posture_user_ca_present.yml",
+        "summary": "The device posture shows at least one CA certificate in the user store.",
+        "what": "The phone trusts a certificate authority that was not part of the system.",
+        "why": "With a trusted CA and a proxy or VPN, a person can read the encrypted traffic of apps that trust the user store (adversary-in-the-middle).",
+        "check": "Does the name belong to your work, school, VPN or a tool you use? If not, remove it in Settings, Security, Encryption and credentials, User credentials.",
+        "falsepositives": [
+          "Work or school networks, VPN apps and traffic debugging tools add their own CA."
+        ],
+        "investigation": [
+          "Read the DEVICE_POSTURE event (search tag=DEVICE_POSTURE) for the value and the time it was seen.",
+          "Ask the owner and their IT team whether the setting is on purpose (work device, VPN, developer).",
+          "Look at what changed around the same time: new apps (tag=APP_INVENTORY), new admins, new certificates."
+        ],
+        "fields": [
+          "user_ca_names",
+          "user_ca_count"
+        ],
+        "references": [
+          "https://developer.android.com/privacy-and-security/security-config",
+          "https://attack.mitre.org/techniques/T1638/"
+        ],
+        "attack": [
+          "attack.credential-access",
+          "attack.t1638"
+        ]
+      }
     },
     {
       "id": "farero_posture_proxy_set",
@@ -435,7 +1407,35 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "http_proxy_set"
-      ]
+      ],
+      "doc": {
+        "title": "A network proxy is set",
+        "sigma_id": "a5f60c0a-a9e0-4eaa-b1ad-c50fe52c8fcb",
+        "file": "posture_http_proxy_set.yml",
+        "summary": "The device posture shows a proxy (a host and port, or a proxy auto-config address) on the network the phone uses.",
+        "what": "Apps that follow the proxy setting send their web traffic through another computer first.",
+        "why": "That computer sees where apps connect, and with a trusted user CA it can read the traffic too.",
+        "check": "Did you, your work or your school set this proxy? If not, remove it in the Wi-Fi network settings (Proxy: None).",
+        "falsepositives": [
+          "Work, school or hotel networks that need a proxy."
+        ],
+        "investigation": [
+          "Read the DEVICE_POSTURE event (search tag=DEVICE_POSTURE) for the value and the time it was seen.",
+          "Ask the owner and their IT team whether the setting is on purpose (work device, VPN, developer).",
+          "Look at what changed around the same time: new apps (tag=APP_INVENTORY), new admins, new certificates."
+        ],
+        "fields": [
+          "http_proxy"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/net/ConnectivityManager#getDefaultProxy()",
+          "https://attack.mitre.org/techniques/T1638/"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1638"
+        ]
+      }
     },
     {
       "id": "farero_posture_other_device_owner",
@@ -443,7 +1443,35 @@
       "tag": "DEVICE_POSTURE",
       "true": [
         "device_owner_other"
-      ]
+      ],
+      "doc": {
+        "title": "Another app is the device owner",
+        "sigma_id": "33f93b32-3e86-4336-b93c-cb42d53bc171",
+        "file": "posture_other_device_owner.yml",
+        "summary": "The device posture shows an app other than Farero as the device owner.",
+        "what": "A device owner controls the whole phone. It can install apps, read the network and security logs, and set policies.",
+        "why": "On a phone that no work or school manages, a device owner is not expected. Only a factory-new phone, a phone set up with a computer (adb) or an enterprise setup can have one.",
+        "check": "Is this phone managed by your work or school? If not, find the app name and get help before you remove it: the person who set it up may notice.",
+        "falsepositives": [
+          "Phones managed by work or school (MDM), kiosk and test phones."
+        ],
+        "investigation": [
+          "Read the DEVICE_POSTURE event (search tag=DEVICE_POSTURE) for the value and the time it was seen.",
+          "Ask the owner and their IT team whether the setting is on purpose (work device, VPN, developer).",
+          "Look at what changed around the same time: new apps (tag=APP_INVENTORY), new admins, new certificates."
+        ],
+        "fields": [
+          "device_owner_app"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/DevicePolicyManager#isDeviceOwnerApp(java.lang.String)",
+          "https://attack.mitre.org/techniques/T1626/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1626.001"
+        ]
+      }
     },
     {
       "id": "farero_crash_tombstone_system",
@@ -454,7 +1482,40 @@
       },
       "true": [
         "system_process"
-      ]
+      ],
+      "doc": {
+        "title": "A system process crashed (crash file)",
+        "sigma_id": "cfad46d9-4256-4637-83a3-7412d17e5a09",
+        "file": "crash_tombstone_system_process.yml",
+        "summary": "A crash file (tombstone) shows a native crash of a system process (user id below 10000).",
+        "what": "Android writes a crash file when a native process crashes. Farero reads the process, the signal and the cause.",
+        "why": "A failed exploit often crashes the system service it attacks, for example the media services. MVT flags these crashes for a closer look.",
+        "check": "Look at the process and the date. Many crashes of the same process after a message, a link or a call need a closer look by a helpline. One crash after an update is common.",
+        "falsepositives": [
+          "Bugs in the phone software, often in vendor drivers or modem services. They repeat with the same process and the same cause."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "process_name",
+          "uid",
+          "crash_signal",
+          "crash_cause",
+          "crash_abort"
+        ],
+        "references": [
+          "https://source.android.com/docs/core/tests/debug/native-crash",
+          "https://docs.mvt.re/en/latest/android/methodology/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
+        ]
+      }
     },
     {
       "id": "farero_dns_feed_domain",
@@ -465,6 +1526,37 @@
           "list": "farero_feed_domain",
           "match": "domain"
         }
+      },
+      "doc": {
+        "title": "DNS lookup of a domain from a threat-intel feed",
+        "sigma_id": "2f0e8546-311d-42a8-a540-dbe765d7c048",
+        "file": "dns_query_threat_feed_domain.yml",
+        "summary": "An app looked up a host name that is on one of your threat-intel feeds (farero_feed_domain). The phone also matches subdomains of a listed domain.",
+        "what": "An app on the phone asked for the address of a host that your feed marks as malicious.",
+        "why": "Spyware and stalkerware contact their servers often, so a lookup is a strong sign that the app runs on the phone.",
+        "check": "Look at package_name and at the family name of the feed entry. A link opened in a browser also gives this alert. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A feed entry for a shared or reused host name.",
+          "A person who opens the listed site in a browser on purpose."
+        ],
+        "investigation": [
+          "Find the app: package_name of the lookup. A browser means a visit or a link; a background app with no screen is more serious.",
+          "Pivot: search dns_query=<domain> for all lookups of the domain, and package_name=<app> for the other domains of the app.",
+          "Read the feed entry (family name and feed source). Domains change owners: check the date of the indicator.",
+          "With Farero DNS blocking on, the lookup has dns_blocked=true: the app got no answer. Look for repeats; spyware retries."
+        ],
+        "fields": [
+          "package_name",
+          "dns_query",
+          "resolved_ips"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/DnsEvent"
+        ],
+        "attack": [
+          "attack.command-and-control",
+          "attack.t1437.001"
+        ]
       }
     },
     {
@@ -476,6 +1568,36 @@
           "list": "farero_feed_ip",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Connection to an IP address from a threat-intel feed",
+        "sigma_id": "55be0c54-6132-43f4-87c3-13fdd6f96940",
+        "file": "network_connection_threat_feed_ip.yml",
+        "summary": "An app opened a TCP connection to an IP address on one of your threat-intel feeds (farero_feed_ip).",
+        "what": "An app on the phone connected to a server that your feed marks as malicious.",
+        "why": "Spyware sends the stolen data to its server.",
+        "check": "Look at package_name and at the family name of the feed entry. Hosting companies give old addresses to new customers, so confirm with a domain or app alert.",
+        "falsepositives": [
+          "An old feed entry for an address that now belongs to someone else.",
+          "A shared hosting or CDN address in the feed."
+        ],
+        "investigation": [
+          "Find the app (package_name) and the domain it looked up just before (search dst_ip or resolved_ips=<ip>).",
+          "Hosting companies reuse addresses: confirm with a domain match or a second source before you act.",
+          "Pivot: search package_name=<app> for its other connections and lookups."
+        ],
+        "fields": [
+          "package_name",
+          "dst_ip",
+          "dst_port"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/ConnectEvent"
+        ],
+        "attack": [
+          "attack.command-and-control",
+          "attack.t1437"
+        ]
       }
     },
     {
@@ -487,6 +1609,35 @@
           "list": "farero_feed_ip",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "DNS answer points to an IP address from a threat-intel feed",
+        "sigma_id": "05d8a837-0d19-486e-829c-f0b5ead8b574",
+        "file": "dns_query_threat_feed_resolved_ip.yml",
+        "summary": "A DNS lookup gave an answer that is an IP address on one of your threat-intel feeds (farero_feed_ip). Any of the answers can match.",
+        "what": "An app looked up a host name, and the name points to a server that your feed marks as malicious.",
+        "why": "Spyware servers change their names often, but their addresses less often. This catches a new name on a known server.",
+        "check": "Look at package_name and dns_query. Hosting companies share and reuse addresses, so confirm with a second alert.",
+        "falsepositives": [
+          "A shared hosting or CDN address in the feed: many unrelated sites resolve to it."
+        ],
+        "investigation": [
+          "Find the app (package_name) and the domain it looked up just before (search dst_ip or resolved_ips=<ip>).",
+          "Hosting companies reuse addresses: confirm with a domain match or a second source before you act.",
+          "Pivot: search package_name=<app> for its other connections and lookups."
+        ],
+        "fields": [
+          "package_name",
+          "dns_query",
+          "resolved_ips"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/DnsEvent"
+        ],
+        "attack": [
+          "attack.command-and-control",
+          "attack.t1437.001"
+        ]
       }
     },
     {
@@ -501,6 +1652,34 @@
           "list": "farero_feed_package",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "App package from a threat-intel feed is installed",
+        "sigma_id": "5bb8fab0-8781-4e53-b65f-fa7e422163a3",
+        "file": "app_inventory_threat_feed_package.yml",
+        "summary": "The app scan found a package whose name is on one of your threat-intel feeds (farero_feed_package).",
+        "what": "An app that your feed marks as malicious is installed on the phone.",
+        "why": "The app scan works on all Android versions and also finds apps without an icon.",
+        "check": "Open the app list in Settings and look for package_name. Compare the signing certificate with the feed. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A legitimate app that uses the same package name as a listed app. Check the signing certificate."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "installer_package",
+          "signing_cert_sha256"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -515,6 +1694,33 @@
           "list": "farero_feed_cert_sha1",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "App signed with a certificate from a threat-intel feed (SHA-1)",
+        "sigma_id": "c1fffeaf-fda9-44a8-96d9-c05faf51a8a1",
+        "file": "app_inventory_threat_feed_cert_sha1.yml",
+        "summary": "The app scan found an app whose signing certificate SHA-1 is on one of your threat-intel feeds (farero_feed_cert_sha1). A second rule checks SHA-256: the phone cannot match one of two fields in one rule.",
+        "what": "An app made by a malicious developer is installed, maybe under a harmless-looking name.",
+        "why": "Malware authors often change the package name, but they rarely change their signing key.",
+        "check": "Open the app list in Settings and look for package_name and app_label. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A public test or debug key in the feed: many unrelated apps use it."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "signing_cert_sha1"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -529,6 +1735,33 @@
           "list": "farero_feed_cert_sha256",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "App signed with a certificate from a threat-intel feed (SHA-256)",
+        "sigma_id": "9497eea4-e6a8-449f-aa7d-14696a36f877",
+        "file": "app_inventory_threat_feed_cert_sha256.yml",
+        "summary": "The app scan found an app whose signing certificate SHA-256 is on one of your threat-intel feeds (farero_feed_cert_sha256). A second rule checks SHA-1: the phone cannot match one of two fields in one rule.",
+        "what": "An app made by a malicious developer is installed, maybe under a harmless-looking name.",
+        "why": "Malware authors often change the package name, but they rarely change their signing key.",
+        "check": "Open the app list in Settings and look for package_name and app_label. Make a safety plan before you remove anything.",
+        "falsepositives": [
+          "A public test or debug key in the feed: many unrelated apps use it."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "signing_cert_sha256"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -540,6 +1773,36 @@
           "list": "farero_feed_apk_sha256",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Process started from an APK in a threat-intel feed",
+        "sigma_id": "e8ac5c5a-ca8e-4fe8-b59d-3069d210c87b",
+        "file": "app_process_start_threat_feed_apk.yml",
+        "summary": "A process started from an APK whose SHA-256 is on one of your threat-intel feeds (farero_feed_apk_sha256).",
+        "what": "A known malicious app is running on the device.",
+        "why": "A file hash is a direct hit, not a heuristic.",
+        "check": "Identify the package from the process name, preserve evidence, and make a safety plan before removal.",
+        "falsepositives": [
+          "A wrong feed entry, for example the hash of a legitimate app. Check the feed source."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "process_name",
+          "uid",
+          "apk_sha256"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog#TAG_APP_PROCESS_START"
+        ],
+        "attack": [
+          "attack.execution",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -574,6 +1837,37 @@
           "com.android.browser",
           "com.yandex.browser"
         ]
+      },
+      "doc": {
+        "title": "App installed from a web browser",
+        "sigma_id": "ed747798-6233-46c4-9555-6c1c86bb5a73",
+        "file": "app_inventory_installed_by_browser.yml",
+        "summary": "A new app was installed by a web browser: the browser downloaded an APK and asked Android to install it.",
+        "what": "An app came from a web page, not from an app store.",
+        "why": "Drive-by and one-click attacks send a link that installs an app. In Serbia (2024), after a phone was unlocked with a forensic exploit, Chrome was used to try to install an app (Amnesty International).",
+        "check": "Did the owner download this app on purpose? Look at the app's powers. If the phone may be watched, talk to a support service before you remove it.",
+        "falsepositives": [
+          "The owner installed an app from a project web site on purpose (for example from GitHub releases)."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "installer_package"
+        ],
+        "references": [
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf",
+          "https://attack.mitre.org/techniques/T1456/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1456"
+        ]
       }
     },
     {
@@ -585,12 +1879,59 @@
         "group_by": "device_id",
         "timespan_seconds": 1800,
         "gte": 3
+      },
+      "doc": {
+        "title": "Many restarts in a short time",
+        "sigma_id": "ae9923eb-17bf-41c8-a854-eb77832b6d0d",
+        "file": "os_restart_burst.yml",
+        "summary": "Three or more starts of one phone within 30 minutes.",
+        "what": "The phone was restarted again and again.",
+        "why": "Forensic unlock tools and exploits restart a phone many times. In Serbia (2024), a phone held at a police station started three times in 90 minutes while a Cellebrite exploit ran (Amnesty International). A crashing exploit also restarts the phone.",
+        "check": "Was it you, an update or an empty battery? If the phone was out of your hands, keep a report and ask a digital-security helpline.",
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "references": [
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf"
+        ],
+        "attack": [
+          "attack.t1461"
+        ]
       }
     },
     {
       "id": "farero_key_integrity_violation",
       "level": "high",
-      "tag": "KEY_INTEGRITY_VIOLATION"
+      "tag": "KEY_INTEGRITY_VIOLATION",
+      "doc": {
+        "title": "Keystore key failed its integrity check",
+        "sigma_id": "2d75ea4d-9147-4e60-8dea-c07c58ea80af",
+        "file": "key_integrity_violation.yml",
+        "summary": "A key in the Android keystore failed its integrity check.",
+        "what": "Android found a stored key that was changed or damaged.",
+        "why": "It can mean tampering with the system or with an app's keys.",
+        "check": "Note the app (uid and key alias). If it happens again, ask an expert before you use the phone for sensitive work.",
+        "falsepositives": [
+          "Storage damage on an old phone."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "fields": [
+          "key_alias",
+          "uid"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog#TAG_KEY_INTEGRITY_VIOLATION"
+        ],
+        "attack": [
+          "attack.defense-evasion"
+        ]
+      }
     },
     {
       "id": "farero_crypto_self_test_failed",
@@ -598,12 +1939,58 @@
       "tag": "CRYPTO_SELF_TEST_COMPLETED",
       "equals": {
         "outcome": "failure"
+      },
+      "doc": {
+        "title": "Crypto self-test failed",
+        "sigma_id": "56185a4a-d132-43b8-aff8-1e7ce85423fe",
+        "file": "crypto_self_test_failed.yml",
+        "summary": "The cryptographic self-test that Android runs at start failed.",
+        "what": "The crypto module did not pass its own check.",
+        "why": "A modified system or broken hardware can cause it. Encryption on the phone may not be safe.",
+        "check": "Restart the phone. If it fails again, ask an expert.",
+        "falsepositives": [
+          "Hardware failure."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog#TAG_CRYPTO_SELF_TEST_COMPLETED"
+        ],
+        "attack": [
+          "attack.defense-evasion"
+        ]
       }
     },
     {
       "id": "farero_logging_stopped",
       "level": "medium",
-      "tag": "LOGGING_STOPPED"
+      "tag": "LOGGING_STOPPED",
+      "doc": {
+        "title": "Security log stopped",
+        "sigma_id": "85341a07-db0e-4917-8d13-032fdbe11776",
+        "file": "security_logging_stopped.yml",
+        "summary": "The security log stopped.",
+        "what": "Some events from this time may be missing.",
+        "why": "An attacker who controls the phone may stop the log to hide what they do. (A full buffer, LOG_BUFFER_SIZE_CRITICAL, is shown in the phone report as a gap.)",
+        "check": "Did someone change Farero or the device owner? Compare with the time the phone was out of your hands.",
+        "falsepositives": [
+          "Farero was turned off or set up again on purpose."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog#TAG_LOGGING_STOPPED"
+        ],
+        "attack": [
+          "attack.defense-evasion"
+        ]
+      }
     },
     {
       "id": "farero_appop_sideloaded_mic_camera",
@@ -620,7 +2007,41 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App not from a store used the microphone or camera",
+        "sigma_id": "4f6c2a1e-8b3d-4e7a-9c5f-1d2e3f4a5b6c",
+        "file": "app_ops_sideloaded_mic_camera.yml",
+        "summary": "An app with no known installer (installed by adb or from a file) used the microphone or the camera.",
+        "what": "Android keeps the last time each app used the microphone and the camera (app-ops). This app did not come from a store and used one of them.",
+        "why": "Stalkerware is installed from a file and records sound or takes pictures in secret.",
+        "check": "Settings > Apps > the app > Permissions. Did the owner install this app and use it to record? Make a safety plan before you remove it.",
+        "falsepositives": [
+          "A camera or voice app that the owner installed on purpose from an APK file or from F-Droid by file.",
+          "An app installed by adb by a developer."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_op",
+          "last_access_time"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/AppOpsManager",
+          "https://attack.mitre.org/techniques/T1429/",
+          "https://attack.mitre.org/techniques/T1512/"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1429",
+          "attack.t1512"
+        ]
+      }
     },
     {
       "id": "farero_appop_background_mic_camera",
@@ -637,7 +2058,37 @@
       ],
       "false": [
         "system_app"
-      ]
+      ],
+      "doc": {
+        "title": "App used the microphone or camera from the background",
+        "sigma_id": "7a9e3c5b-2d4f-4b6a-8e1c-3f5a7b9d1e2f",
+        "file": "app_ops_background_mic_camera.yml",
+        "summary": "A user app used the microphone or the camera while it was not on the screen.",
+        "what": "Android records the app state at each use. This app used the microphone or camera from the background or a cached state.",
+        "why": "Spyware records when the owner does not look at the phone. Normal apps use the camera only on screen; some call and voice apps use the microphone in the background.",
+        "check": "Is this a call, voice assistant or recorder app that the owner uses? If not, look at when it was used.",
+        "falsepositives": [
+          "Call apps (Signal, WhatsApp), voice assistants and recorders the owner uses."
+        ],
+        "investigation": [
+          "Look at last_access_time and the app. A call, video or recorder app in the background is normal; a camera left open when the app went to the background also gives this.",
+          "Compare with the owner's use at that time. Android's Privacy dashboard shows the last 24 hours in more detail.",
+          "Search package_name=<app> for its other private-data use and its install source. An app from a store used every day is the usual false positive."
+        ],
+        "fields": [
+          "package_name",
+          "app_op",
+          "last_access_time"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/AppOpsManager",
+          "https://attack.mitre.org/techniques/T1429/"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1429"
+        ]
+      }
     },
     {
       "id": "farero_crash_system_server",
@@ -648,6 +2099,36 @@
           "system_server_crash",
           "system_server_native_crash",
           "system_server_watchdog"
+        ]
+      },
+      "doc": {
+        "title": "Core Android service crashed",
+        "sigma_id": "9c1e5a7b-3f2d-4c8e-a6b4-5d7f9e1a3c5b",
+        "file": "crash_system_server.yml",
+        "summary": "The system server (the core Android process) crashed, hung or had a native crash.",
+        "what": "Android keeps crash records in its DropBox store. One of them is a crash of system_server.",
+        "why": "A failed exploit against a system service can crash it. Public cases of spyware on Android show crashes around the exploit time.",
+        "check": "Did the phone restart by itself at that time? Was it out of your hands? One crash alone is common after an update; many crashes, or crashes after a link or a message, need a closer look by a helpline.",
+        "falsepositives": [
+          "A bug after a system update, or a custom ROM."
+        ],
+        "investigation": [
+          "Group the crashes: same process, same signal and same abort text again and again over weeks is a bug. A new process, a new cause or a single crash is more interesting.",
+          "Read the crash file (tombstone) in the bug report: the stack (backtrace). The same stack each time is a bug; a different stack, odd addresses or an MTE tag fault need a closer look.",
+          "Build a timeline: search the time of the crash (±10 minutes) for messages, calls, Bluetooth, NFC or USB events, and for new apps.",
+          "Check the patch level: a crash in a process with a known exploited bug that this phone did not fix is more serious (tag=DEVICE_POSTURE)."
+        ],
+        "fields": [
+          "crash_tag",
+          "timestamp"
+        ],
+        "references": [
+          "https://source.android.com/docs/core/tests/debug",
+          "https://securitylab.amnesty.org/"
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1404"
         ]
       }
     },
@@ -663,6 +2144,36 @@
           "list": "farero_known_bad_apk",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Installed app is a known-bad APK",
+        "sigma_id": "4b2d6f8a-1c3e-4a5b-9d7f-2e4a6c8b0d1f",
+        "file": "app_inventory_known_apk.yml",
+        "summary": "The SHA-256 of an installed APK is on the farero_known_bad_apk list.",
+        "what": "The APK file of an installed app matches a known malicious sample.",
+        "why": "This is a direct hit, not a heuristic. The hash comes from an AndroidQF archive, or from a future app scan.",
+        "check": "Identify the package, keep the evidence, and follow a safety plan before you remove it.",
+        "falsepositives": [
+          "A stale or over-broad feed entry; confirm the hash against the current feed."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "apk_sha256"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators",
+          "https://github.com/mvt-project/androidqf"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -677,6 +2188,36 @@
           "list": "farero_feed_apk_sha256",
           "match": "exact"
         }
+      },
+      "doc": {
+        "title": "Installed app matches an APK hash from your threat feed",
+        "sigma_id": "8e0a2c4f-6b1d-4f3e-a5c7-9b1d3f5e7a9c",
+        "file": "app_inventory_feed_apk.yml",
+        "summary": "The SHA-256 of an installed APK is on the farero_feed_apk_sha256 list.",
+        "what": "The APK file of an installed app matches a known malicious sample.",
+        "why": "This is a direct hit, not a heuristic. The hash comes from an AndroidQF archive, or from a future app scan.",
+        "check": "Identify the package, keep the evidence, and follow a safety plan before you remove it.",
+        "falsepositives": [
+          "A stale or over-broad feed entry; confirm the hash against the current feed."
+        ],
+        "investigation": [
+          "Confirm the match: compare the package name, the signing certificate and the APK hash with the feed entry. One field can be shared by a clean app; two or more is strong.",
+          "Pivot on the app: search package_name=<app> for its install event, its powers and its DNS lookups.",
+          "Read the feed entry: the family name and the source of the indicator. Only the feed knows why it lists it.",
+          "Keep the evidence and make a safety plan before removal."
+        ],
+        "fields": [
+          "package_name",
+          "apk_sha256"
+        ],
+        "references": [
+          "https://github.com/AssoEchap/stalkerware-indicators",
+          "https://github.com/mvt-project/androidqf"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636"
+        ]
       }
     },
     {
@@ -697,7 +2238,41 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App not from a store read or sent SMS",
+        "sigma_id": "7c086a97-55f1-41eb-a525-79ed09eb1184",
+        "file": "app_ops_sideloaded_sms.yml",
+        "summary": "An app with no known installer (installed by adb or from a file) read, received or sent SMS.",
+        "what": "Android keeps the last time each app used SMS (app-ops). This app did not come from a store and used SMS.",
+        "why": "Smishing (a phishing SMS) often leads to an APK file. Banking malware and stalkerware installed this way read SMS to steal one-time codes, and some send SMS to spread to your contacts.",
+        "check": "Settings > Apps > the app > Permissions > SMS. Is this your messaging app? If not, do not open it again, and ask for help before you remove it.",
+        "falsepositives": [
+          "An SMS app that the owner installed on purpose from an APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_op",
+          "last_access_time"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/AppOpsManager",
+          "https://attack.mitre.org/techniques/T1636/004/",
+          "https://attack.mitre.org/techniques/T1582/",
+          "https://www.ncsc.gov.uk/guidance/flubot-guidance-for-text-message-scam"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636.004",
+          "attack.t1582"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_overlay_accessibility",
@@ -715,7 +2290,39 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store reads the screen and can draw over other apps",
+        "sigma_id": "16daf0f5-d2e7-4b99-8ba1-291ca07dbf5c",
+        "file": "app_inventory_sideloaded_overlay_accessibility.yml",
+        "summary": "An app that was not installed from an app store reads the screen (accessibility) and asks to draw over other apps (SYSTEM_ALERT_WINDOW).",
+        "what": "With both, an app sees which app is open and can put its own screen on top of it.",
+        "why": "This is how banking malware works (Anatsa, Octo, Hook): it waits for a banking app to open, shows a fake login screen over it and reads what you type.",
+        "check": "Do you know this app, and did you give it these rights yourself? If not, do not use banking apps on this phone and ask for help.",
+        "falsepositives": [
+          "An accessibility helper that the owner installed from a downloaded APK file (screen readers, automation apps)."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1417/002/",
+          "https://attack.mitre.org/techniques/T1453/"
+        ],
+        "attack": [
+          "attack.credential-access",
+          "attack.t1417.002",
+          "attack.t1453"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_hce",
@@ -732,7 +2339,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store can act as an NFC bank card",
+        "sigma_id": "1d2eaac6-b975-4b60-8db3-4a625aff0087",
+        "file": "app_inventory_sideloaded_hce.yml",
+        "summary": "An app that was not installed from an app store has a host card emulation service: the phone can answer an NFC reader like a bank card.",
+        "what": "With it, the app chooses what the phone sends to a payment terminal or a cash machine.",
+        "why": "NFC relay malware (NGate, 2024) reads a bank card on one phone and plays it on another phone, which acts as the card at a cash machine. Relay tools have both parts in one app. Only the app that plays the card needs this service, so a clean result here does not rule out the reading part.",
+        "check": "Is this your bank's app or a payment app you trust? Never hold your bank card on your phone for an app. If you did, call your bank.",
+        "falsepositives": [
+          "A payment, transport or access-card app that the owner installed from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://www.eset.com/blog/en/research/ngate-android-malware-relays-nfc-traffic-to-steal-cash",
+          "https://developer.android.com/develop/connectivity/nfc/hce"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.credential-access"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_vpn",
@@ -749,7 +2387,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "App from outside a store has a VPN service",
+        "sigma_id": "37bac181-bf22-4b05-8477-2fed0f9e2ab6",
+        "file": "app_inventory_sideloaded_vpn.yml",
+        "summary": "An app that was not installed from an app store has a VPN service.",
+        "what": "When the VPN is on, all the traffic of the phone goes through the app.",
+        "why": "A fake VPN or \"free proxy\" app can read, change or send away the traffic. Spyware has hidden in fake VPN apps (Bahamut, 2022: trojanized VPN apps from a fake SecureVPN site).",
+        "check": "Do you know this VPN, and did you get it from its maker? Is it on now (key icon in the status bar)?",
+        "falsepositives": [
+          "A VPN that the owner installed from the maker's website (WireGuard, Orbot, a work VPN)."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1638/",
+          "https://www.eset.com/blog/en/research/bahamut-cybermercenary-group-targets-android-users-fake-vpn-apps"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1638"
+        ]
+      }
     },
     {
       "id": "farero_app_sideloaded_default_sms",
@@ -766,7 +2435,38 @@
       ],
       "null": [
         "installer_package"
-      ]
+      ],
+      "doc": {
+        "title": "The default SMS app is not from a store",
+        "sigma_id": "44c46e00-fa95-4115-b50b-ebccdee18377",
+        "file": "app_inventory_sideloaded_default_sms.yml",
+        "summary": "The default SMS app was not installed from an app store.",
+        "what": "The default SMS app can read, write and delete all SMS.",
+        "why": "Banking malware asks to become the default SMS app to read and hide the login codes that banks send by SMS. Stalkerware uses it to copy messages.",
+        "check": "Is this the SMS app you chose? If not, set your usual SMS app as default again and ask for help.",
+        "falsepositives": [
+          "An SMS app that the owner installed from a downloaded APK file."
+        ],
+        "investigation": [
+          "Who installed it: look at installer_package. A browser, a file manager or com.android.shell (adb) means the app came from a file, not a store.",
+          "Search package_name=<app>: install time, powers, private-data use (tag=APP_OP_USED) and DNS lookups.",
+          "Compare with what the owner uses the app for. A real use for the power (a dialer with call access, a store with install rights) is the usual false positive.",
+          "If nobody knows the app, keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "first_install_time"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1636/004/",
+          "https://developer.android.com/reference/android/app/role/RoleManager#ROLE_SMS"
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1636.004"
+        ]
+      }
     },
     {
       "id": "farero_app_installer_spoofed",
@@ -792,6 +2492,38 @@
       },
       "not": {
         "change": "removed"
+      },
+      "doc": {
+        "title": "App says it came from a store, but it was installed over USB (adb)",
+        "sigma_id": "34c3d845-c7d1-465f-88e5-b21c3cde3c8b",
+        "file": "app_inventory_installer_spoofed.yml",
+        "summary": "The app gives an app store as its installer, but the install was started by com.android.shell (adb).",
+        "what": "\"adb install -i <store>\" writes any installer name. Android 11 and later also keep the app that really started the install.",
+        "why": "A faked store name hides an app from checks that look only for apps \"not from a store\". A person with the phone in hand, or a forensic tool, can do this.",
+        "check": "Did you or your IT team install this app with a computer? If not, do not remove it yet. Ask a digital-security helpline first: the app is evidence.",
+        "falsepositives": [
+          "A developer who tests an app with a store installer name."
+        ],
+        "investigation": [
+          "Pivot on the app: search the Data tab for package_name=<app>. Note the install time, the installer, the signing certificate and every power it has.",
+          "Build a timeline: who had the phone when the app was installed or got its powers? Search tag=PACKAGE_INSTALLED and tag=APP_INVENTORY around that time.",
+          "Look for its servers: search the DNS lookups of the app (tag=DNS_QUERY package_name=<app>) and check the domains against the feeds.",
+          "Keep the evidence (Farero report, bug report) before anyone removes the app. Removal can warn the person who installed it."
+        ],
+        "fields": [
+          "package_name",
+          "installer_package",
+          "initiating_package",
+          "first_install_time"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/content/pm/InstallSourceInfo",
+          "https://attack.mitre.org/techniques/T1655/"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1655"
+        ]
       }
     },
     {
@@ -824,7 +2556,36 @@
       },
       "false": [
         "system_app"
-      ]
+      ],
+      "doc": {
+        "title": "App uses the name of a well-known app",
+        "sigma_id": "1425ea8c-ff60-42a7-aaac-4a1c0954b659",
+        "file": "app_inventory_impersonation.yml",
+        "summary": "An app shows the name of a well-known app (WhatsApp, Signal, Telegram, Chrome, the Play Store, Google Play services), but it is not that app.",
+        "what": "The real apps have fixed package names. This app has another one.",
+        "why": "Malware and spyware use the name of a trusted app so that you open it or do not remove it. Fake \"Chrome update\" and fake \"Signal\" apps are common lures.",
+        "check": "Open the app info. If it is not the app you expect, do not open it. Ask for help before you remove it.",
+        "falsepositives": [
+          "A test build or a fork of one of these apps."
+        ],
+        "investigation": [
+          "Compare the app with the real one: package name, signing certificate, installer. A copy uses a known name with a different certificate.",
+          "Search package_name=<app> for its install time and powers.",
+          "Do not open it. Keep the evidence and get help before removal."
+        ],
+        "fields": [
+          "package_name",
+          "app_label",
+          "installer_package"
+        ],
+        "references": [
+          "https://attack.mitre.org/techniques/T1655/001/"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1655.001"
+        ]
+      }
     },
     {
       "id": "farero_usb_emulated_version",
@@ -832,6 +2593,37 @@
       "tag": "USB_DEVICE",
       "equals": {
         "usb_version": "12.34"
+      },
+      "doc": {
+        "title": "USB device with the version 12.34 (sign of an emulated device)",
+        "sigma_id": "859ac00b-2b00-47ac-9f80-9980ef9a1f83",
+        "file": "usb_device_emulated_version.yml",
+        "summary": "A USB device that connected to the phone gives 12.34 as its version.",
+        "what": "A real device gives the version its maker set. Amnesty International found the version 12.34 on every USB device that a forensic tool emulated to unlock a phone.",
+        "why": "In Serbia in 2024, a Cellebrite tool emulated a series of USB devices (video, sound, mouse, touch pad) to exploit bugs in the Android USB drivers and unlock the phone of a student activist.",
+        "check": "Was the phone out of your hands, at a police station, a border or a repair shop? Do not reset the phone. Ask a digital-security helpline to look at it.",
+        "falsepositives": [
+          "A home-made or test USB device that uses this version number."
+        ],
+        "investigation": [
+          "List the USB and input devices around the time (tag=USB_DEVICE, tag=INPUT_DEVICE). Compare vendor and product IDs with what the owner uses.",
+          "Ask where the phone was then. Forensic tools connect over USB while the phone is out of the owner's hands.",
+          "Look right after: restarts, unlocks, adb, new apps. Keep the report and do not reset the phone."
+        ],
+        "fields": [
+          "usb_vendor_id",
+          "usb_product_id",
+          "usb_product",
+          "usb_source",
+          "usb_log_time"
+        ],
+        "references": [
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
       }
     },
     {
@@ -846,12 +2638,71 @@
           "045e:076c",
           "1130:3101"
         ]
+      },
+      "doc": {
+        "title": "USB device of a kind used in a known USB exploit chain",
+        "sigma_id": "5bd8f819-692b-4656-a6b7-b89e06852914",
+        "file": "usb_device_exploit_chain.yml",
+        "summary": "A USB device connected to the phone with the vendor and product id of a device that a Cellebrite exploit chain emulated (Amnesty International, 2025).",
+        "what": "The chain emulated a webcam (04f2:b071), two sound cards (041e:3000, 0763:2012), a mouse (045e:076c) and a touch pad (1130:3101), because their Linux drivers had bugs (CVE-2024-53104, CVE-2024-53197, CVE-2024-50302).",
+        "why": "These are real devices too, but rare on a phone. Several of them in a row is the pattern of that attack.",
+        "check": "Did you connect such a device? Was the phone out of your hands? Look at the other USB devices and the restarts at the same time.",
+        "falsepositives": [
+          "The owner really connected one of these devices (a webcam, a sound card, a mouse) to the phone."
+        ],
+        "investigation": [
+          "List the USB and input devices around the time (tag=USB_DEVICE, tag=INPUT_DEVICE). Compare vendor and product IDs with what the owner uses.",
+          "Ask where the phone was then. Forensic tools connect over USB while the phone is out of the owner's hands.",
+          "Look right after: restarts, unlocks, adb, new apps. Keep the report and do not reset the phone."
+        ],
+        "fields": [
+          "usb_vidpid",
+          "usb_product",
+          "usb_log_time"
+        ],
+        "references": [
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
       }
     },
     {
       "id": "farero_usb_device_connected",
       "level": "low",
-      "tag": "USB_DEVICE"
+      "tag": "USB_DEVICE",
+      "doc": {
+        "title": "USB device connected to the phone",
+        "sigma_id": "8163f85b-2f6e-4a4f-bf8d-4ff26cb02683",
+        "file": "usb_device_connected.yml",
+        "summary": "A USB device connected to the phone, with the phone as the USB host (a keyboard, a USB stick, a hub, an adapter, or a forensic tool).",
+        "what": "A charger or a computer does not make this line; a device plugged into the phone does.",
+        "why": "Forensic tools connect to the phone as USB devices to unlock it or to copy data. The kernel log from before a restart also shows devices that connected just before a crash.",
+        "check": "Do you know every device on this list? Was the phone out of your hands at that time?",
+        "falsepositives": [
+          "A USB keyboard, stick, hub or adapter that the owner uses with the phone."
+        ],
+        "investigation": [
+          "List the USB and input devices around the time (tag=USB_DEVICE, tag=INPUT_DEVICE). Compare vendor and product IDs with what the owner uses.",
+          "Ask where the phone was then. Forensic tools connect over USB while the phone is out of the owner's hands.",
+          "Look right after: restarts, unlocks, adb, new apps. Keep the report and do not reset the phone."
+        ],
+        "fields": [
+          "usb_vendor_id",
+          "usb_product_id",
+          "usb_product",
+          "usb_source"
+        ],
+        "references": [
+          "https://www.amnesty.org/fr/wp-content/uploads/2025/03/EUR7091182025ENGLISH.pdf"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
+      }
     },
     {
       "id": "farero_bluetooth_bonded_keyboard",
@@ -859,12 +2710,70 @@
       "tag": "BLUETOOTH_DEVICE",
       "equals": {
         "bt_kind": "keyboard"
+      },
+      "doc": {
+        "title": "A Bluetooth keyboard is paired with the phone",
+        "sigma_id": "d69b5244-0a9c-4678-a4c6-7ae82f0bfca4",
+        "file": "bluetooth_bonded_keyboard.yml",
+        "summary": "The phone keeps a pairing with a Bluetooth keyboard. The pairing stays after a restart, also when the keyboard is not connected now.",
+        "what": "A keyboard that you paired, or a device that said it was a keyboard when it paired.",
+        "why": "A paired keyboard can type on the phone each time it is near. Fake keyboards are a known way to type commands on a phone (CVE-2023-45866 needed no pairing at all on an old patch).",
+        "check": "In Settings, Connected devices, look at the paired devices. Remove the ones you do not know, and update the phone.",
+        "falsepositives": [
+          "A Bluetooth keyboard that you use."
+        ],
+        "investigation": [
+          "List the Bluetooth devices around the time (tag=BLUETOOTH_DEVICE): name, class, address. A name can lie; the class tells the kind.",
+          "Ask the owner whether they paired it. Remove unknown devices and update the phone.",
+          "Look for input events, unlocks or app installs right after."
+        ],
+        "fields": [
+          "bt_name",
+          "bt_address",
+          "bt_class"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2023-45866",
+          "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/android/app/src/com/android/bluetooth/btservice/AdapterProperties.java"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1461"
+        ]
       }
     },
     {
       "id": "farero_security_log_gap",
       "level": "medium",
-      "tag": "SECURITY_LOG_GAP"
+      "tag": "SECURITY_LOG_GAP",
+      "doc": {
+        "title": "Security-log events were lost",
+        "sigma_id": "78c00e95-0781-4d76-b356-ba7770fcaa90",
+        "file": "security_log_gap.yml",
+        "summary": "Android dropped security-log events before Farero took them: the event numbers jump.",
+        "what": "Android keeps the events for Farero only for a time. It drops the oldest when Farero does not take them: Farero was stopped or killed, or the phone made very many events in a short time.",
+        "why": "A person who wants to hide what they did can stop Farero, or flood the log, so that the events of that time are lost.",
+        "check": "Was the phone out of your hands, or did Farero stop (look at the restarts and at \"logging stopped\")? Make a bug report soon: it keeps other traces of that time.",
+        "falsepositives": [
+          "Farero was force-stopped by the owner, or the phone was off for Farero for a long time while it made many events."
+        ],
+        "investigation": [
+          "Search the security log around the time (±30 minutes): unlocks, restarts, adb, app installs (source=security_log).",
+          "Ask where the phone was then. Hands-on access (police, border, partner, repair shop) changes the reading.",
+          "Keep the report. A single event is weak; the sequence around it decides."
+        ],
+        "fields": [
+          "log_missing_events",
+          "log_first_id_after"
+        ],
+        "references": [
+          "https://developer.android.com/reference/android/app/admin/SecurityLog.SecurityEvent#getId()"
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1630"
+        ]
+      }
     },
     {
       "id": "farero_sms_link_bad_domain",
@@ -875,6 +2784,34 @@
           "list": "farero_stalkerware_domain",
           "match": "domain"
         }
+      },
+      "doc": {
+        "title": "Link to a known spyware or stalkerware domain in an SMS",
+        "sigma_id": "acc97724-6e14-49f2-93aa-d51fe3d0a82e",
+        "file": "sms_link_known_stalkerware_domain.yml",
+        "summary": "A link in an SMS or MMS (Android backup) goes to a domain of the built-in list (stalkerware lists and the MVT indicators).",
+        "what": "A text message on the phone holds a link to a domain on the list.",
+        "why": "A text with a link is how many spyware and banking malware infections",
+        "check": "Do not open the link. Was anything installed from it? Check the apps.",
+        "falsepositives": [
+          "A message that warns about the domain and quotes it."
+        ],
+        "investigation": [
+          "Do not open the link. Search link_domain=<domain> for all messages with it, and sms_direction for received or sent.",
+          "Search the DNS lookups of the domain (dns_query=<domain>): was the link opened?",
+          "Check the apps installed after the message (tag=APP_INVENTORY, tag=PACKAGE_INSTALLED)."
+        ],
+        "fields": [
+          "link_url",
+          "sms_direction"
+        ],
+        "references": [
+          "https://docs.mvt.re/en/latest/android/backup/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1660"
+        ]
       }
     },
     {
@@ -886,6 +2823,34 @@
           "list": "farero_feed_domain",
           "match": "domain"
         }
+      },
+      "doc": {
+        "title": "Link to a threat-feed domain in an SMS",
+        "sigma_id": "d7f61177-d6d7-47b0-b84a-f63729a0077d",
+        "file": "sms_link_threat_feed_domain.yml",
+        "summary": "A link in an SMS or MMS (Android backup) goes to a domain of one of your threat-intel feeds.",
+        "what": "A text message on the phone holds a link to a domain on the list.",
+        "why": "A text with a link is how many spyware and banking malware infections",
+        "check": "Do not open the link. Was anything installed from it? Check the apps.",
+        "falsepositives": [
+          "A message that warns about the domain and quotes it."
+        ],
+        "investigation": [
+          "Do not open the link. Search link_domain=<domain> for all messages with it, and sms_direction for received or sent.",
+          "Search the DNS lookups of the domain (dns_query=<domain>): was the link opened?",
+          "Check the apps installed after the message (tag=APP_INVENTORY, tag=PACKAGE_INSTALLED)."
+        ],
+        "fields": [
+          "link_url",
+          "sms_direction"
+        ],
+        "references": [
+          "https://docs.mvt.re/en/latest/android/backup/"
+        ],
+        "attack": [
+          "attack.initial-access",
+          "attack.t1660"
+        ]
       }
     },
     {
@@ -911,6 +2876,27 @@
             "id": "farero_seq_unknown_sources_then_install.step2",
             "tag": "PACKAGE_INSTALLED"
           }
+        ]
+      },
+      "doc": {
+        "title": "Unknown sources allowed, then an app installed",
+        "sigma_id": "23d496d9-8e9e-4a0f-acc0-5293fc900df7",
+        "file": "sequence_unknown_sources_then_install.yml",
+        "summary": "The block on apps from unknown sources was removed, then an app was installed within 30 minutes.",
+        "what": "Someone opened the phone to apps from outside a store and installed one at once.",
+        "why": "This is how stalkerware is often put on a phone by a person who holds it.",
+        "check": "Which app was installed at that time, and who had the phone?",
+        "falsepositives": [
+          "The owner installs an app from a downloaded APK file on purpose."
+        ],
+        "investigation": [
+          "Read the steps of the sequence in order, with their times. A short gap points to a hand on the phone or a script.",
+          "Pivot on the app of the last step: search package_name=<app>.",
+          "Ask who had the phone at that time."
+        ],
+        "attack": [
+          "attack.defense-evasion",
+          "attack.t1629"
         ]
       }
     },
@@ -971,6 +2957,27 @@
             ]
           }
         ]
+      },
+      "doc": {
+        "title": "New app from outside a store gets accessibility",
+        "sigma_id": "bc07cad3-3881-41d1-9eba-5e82634b1689",
+        "file": "sequence_new_app_gets_accessibility.yml",
+        "summary": "An app with no store as installer appeared, then got accessibility within 24 hours.",
+        "what": "An app from outside a store was installed and then allowed to read the screen.",
+        "why": "Stalkerware needs accessibility to read messages and taps; it is set up right after the install.",
+        "check": "Do you know this app, and did you turn this on yourself?",
+        "falsepositives": [
+          "An accessibility app (screen reader, automation) that the owner installed from an APK file."
+        ],
+        "investigation": [
+          "Read the steps of the sequence in order, with their times. A short gap points to a hand on the phone or a script.",
+          "Pivot on the app of the last step: search package_name=<app>.",
+          "Ask who had the phone at that time."
+        ],
+        "attack": [
+          "attack.collection",
+          "attack.t1453"
+        ]
       }
     },
     {
@@ -1029,6 +3036,27 @@
               "device_admin"
             ]
           }
+        ]
+      },
+      "doc": {
+        "title": "New app from outside a store gets device admin",
+        "sigma_id": "d2adf16b-a606-4394-a674-72265e3c8058",
+        "file": "sequence_new_app_gets_device_admin.yml",
+        "summary": "An app with no store as installer appeared, then got device admin within 24 hours.",
+        "what": "An app from outside a store was installed and then made a device admin.",
+        "why": "Device admin makes an app hard to remove; stalkerware asks for it right after the install.",
+        "check": "Do you know this app, and did you turn this on yourself?",
+        "falsepositives": [
+          "A work or school MDM agent installed by an administrator from an APK file."
+        ],
+        "investigation": [
+          "Read the steps of the sequence in order, with their times. A short gap points to a hand on the phone or a script.",
+          "Pivot on the app of the last step: search package_name=<app>.",
+          "Ask who had the phone at that time."
+        ],
+        "attack": [
+          "attack.privilege-escalation",
+          "attack.t1626.001"
         ]
       }
     }

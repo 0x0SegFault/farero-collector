@@ -71,6 +71,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Search
 import io.github.x0x0segfault.farero.hunt.Hunt
 import io.github.x0x0segfault.farero.intel.FeedConfig
@@ -164,7 +167,7 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Material
 
 /** Top of each tab: the small badge with the name, then the screen title in large serif. */
 @Composable
-private fun ScreenHeader(title: String, beacon: Beacon, subtitle: String? = null, action: @Composable (() -> Unit)? = null) {
+internal fun ScreenHeader(title: String, beacon: Beacon, subtitle: String? = null, action: @Composable (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             KeeperBadge(Modifier.size(34.dp), beacon, description = stringResource(beaconLabel(beacon)))
@@ -188,18 +191,18 @@ private fun beaconLabel(b: Beacon) = when (b) {
 }
 
 /** The light shows the state: off without device owner, red with a recent medium or high flag. */
-private fun beaconOf(state: FareroUiState): Beacon {
-    if (!state.logAccess) return Beacon.OFF
+internal fun beaconOf(state: FareroUiState): Beacon {
+    if (!state.logAccess && !state.dnsRunning) return Beacon.OFF
     val weekAgo = System.currentTimeMillis() - 7 * DAY_SECONDS * 1000
     val flagged = state.alerts.any { it.createdAt >= weekAgo && it.level in setOf("medium", "high", "critical") }
     return if (flagged) Beacon.FLAG else Beacon.WATCHING
 }
 
-private enum class Tab { HOME, HUNT, SETTINGS }
+private enum class Tab { HOME, DATA, HUNT, RULES, SETTINGS }
 
 /** A tab: a scrolling list over the sea, clear of the status bar and the floating navigation. */
 @Composable
-private fun TabList(
+internal fun TabList(
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
@@ -222,6 +225,10 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
     LaunchedEffect(openHunt) {
         if (openHunt) { tab = Tab.HUNT; vm.openHunt.value = false }
     }
+    val wanted by vm.tabRequest.collectAsState()
+    LaunchedEffect(wanted) {
+        wanted?.let { w -> Tab.entries.firstOrNull { it.name == w }?.let { tab = it }; vm.tabRequest.value = null }
+    }
     val whatsNew by vm.whatsNew.collectAsState()
     if (whatsNew) WhatsNewDialog(vm, state.appVersion)
     val snackbar = remember { SnackbarHostState() }
@@ -235,10 +242,13 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
         Crossfade(tab, label = "tab") { t ->
             when (t) {
                 Tab.HOME -> HomeTab(vm, state)
+                Tab.DATA -> DataTab(vm, state)
                 Tab.HUNT -> HuntTab(vm, state)
+                Tab.RULES -> RulesTab(vm, state)
                 Tab.SETTINGS -> SettingsTab(vm, state)
             }
         }
+        EventSheet(vm)
         // A soft fade under the floating navigation, so the list does not run into it.
         val sea = LocalSea.current
         Box(
@@ -256,7 +266,9 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
             GlassPane(shape = RoundedCornerShape(30.dp), padding = 5.dp) {
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     NavItem(Icons.Outlined.Home, R.string.tab_home, tab == Tab.HOME) { tab = Tab.HOME }
+                    NavItem(Icons.AutoMirrored.Outlined.List, R.string.tab_data, tab == Tab.DATA) { tab = Tab.DATA }
                     NavItem(Icons.Outlined.Search, R.string.tab_hunt, tab == Tab.HUNT) { tab = Tab.HUNT }
+                    NavItem(Icons.Outlined.Info, R.string.tab_rules, tab == Tab.RULES) { tab = Tab.RULES }
                     NavItem(Icons.Outlined.Settings, R.string.tab_settings, tab == Tab.SETTINGS) { tab = Tab.SETTINGS }
                 }
             }
@@ -320,7 +332,7 @@ private fun HomeTab(vm: FareroViewModel, state: FareroUiState) {
             ScreenHeader(
                 title = stringResource(
                     when (beacon) {
-                        Beacon.WATCHING -> R.string.home_title_watching
+                        Beacon.WATCHING -> if (state.logAccess) R.string.home_title_watching else R.string.home_title_dns
                         Beacon.OFF -> R.string.home_title_off
                         Beacon.FLAG -> R.string.home_title_flag
                     },
@@ -331,13 +343,15 @@ private fun HomeTab(vm: FareroViewModel, state: FareroUiState) {
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SourcePill(stringResource(R.string.pill_security_log), state.logAccess)
+                SourcePill(stringResource(R.string.pill_security_log), state.securityLogAccess)
                 SourcePill(stringResource(R.string.pill_network_log), state.networkLogOn)
-                SourcePill(stringResource(R.string.pill_app_scan), state.appScan && state.logAccess)
+                SourcePill(stringResource(R.string.pill_dns), state.dnsRunning)
+                SourcePill(stringResource(R.string.pill_crashes), state.crashLogAccess)
+                SourcePill(stringResource(R.string.pill_app_scan), state.appScan && state.consentGiven)
                 if (state.sinkConfigured) SourcePill(stringResource(R.string.pill_siem), state.forwardBlocked == null)
             }
         }
-        if (!state.logAccess) item { EnrollmentCard() }
+        if (!state.logAccess && !state.dnsRunning) item { EnrollmentCard() }
         state.forwardBlocked?.let { why ->
             item {
                 GlassPane {
@@ -350,28 +364,10 @@ private fun HomeTab(vm: FareroViewModel, state: FareroUiState) {
         if (state.alerts.isEmpty()) {
             item { GlassPane { Text(stringResource(R.string.alerts_empty), style = MaterialTheme.typography.bodyMedium) } }
         } else {
-            items(state.alerts, key = { "alert:" + it.rowId }) { a -> FlagPane(a) }
-        }
-        item { Spacer(Modifier.height(4.dp)) }
-        item { ReportCard(vm, state) }
-        item { Eyebrow(stringResource(R.string.events_title), modifier = Modifier.padding(top = 12.dp)) }
-        item {
-            GlassPane(padding = 0.dp) {
-                if (state.events.isEmpty()) {
-                    Text(stringResource(R.string.events_empty), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
-                }
-                state.events.forEachIndexed { i, e ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(e.tag, style = MaterialTheme.typography.bodySmall, fontFamily = Mono, modifier = Modifier.weight(1f))
-                        Text(shortTime(e.timestamp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+            items(state.alerts, key = { "alert:" + it.rowId }) { a -> FlagPane(a) { vm.openAlert(a) } }
         }
         item {
-            Text(stringResource(R.string.status_latency), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            TextButton(onClick = { vm.tabRequest.value = "DATA" }) { Text(stringResource(R.string.home_see_data)) }
         }
     }
 }
@@ -390,10 +386,10 @@ private fun SourcePill(label: String, on: Boolean) {
 }
 
 @Composable
-private fun FlagPane(a: io.github.x0x0segfault.farero.store.AlertRow) {
+private fun FlagPane(a: io.github.x0x0segfault.farero.store.AlertRow, onOpen: () -> Unit) {
     val sea = LocalSea.current
     val title = ReportTexts.ruleTitleRes(a.ruleId)?.let { stringResource(it) } ?: a.ruleId
-    GlassPane {
+    GlassPane(Modifier.clickable(onClick = onOpen)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Eyebrow("${a.level} · ${shortTime(a.timestamp)}", color = if (a.level == "low" || a.level == "info") sea.info else sea.warn)
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -403,7 +399,7 @@ private fun FlagPane(a: io.github.x0x0segfault.farero.store.AlertRow) {
 }
 
 /** "6 Dec 06:21" in the phone's time zone, from an ISO-8601 timestamp. */
-private fun shortTime(iso: String): String = runCatching {
+internal fun shortTime(iso: String): String = runCatching {
     java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault())
         .format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))
 }.getOrDefault(iso)
@@ -724,7 +720,7 @@ private enum class Range { DAY, WEEK, MONTH, TRIP, ALL }
 /** A readable report or the raw log for a period, for people without a SIEM. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ReportCard(vm: FareroViewModel, state: FareroUiState) {
+internal fun ReportCard(vm: FareroViewModel, state: FareroUiState) {
     val context = LocalContext.current
     var range by rememberSaveable { mutableStateOf(Range.WEEK) }
     var tripFrom by rememberSaveable { mutableStateOf<Long?>(null) } // UTC midnight, epoch ms

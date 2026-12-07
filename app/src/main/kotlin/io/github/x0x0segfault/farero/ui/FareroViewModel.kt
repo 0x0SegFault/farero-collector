@@ -42,6 +42,7 @@ import io.github.x0x0segfault.farero.report.ReportPeriod
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.report.ReportWriter
 import io.github.x0x0segfault.farero.model.FareroEvent
+import io.github.x0x0segfault.farero.data.DataQuery
 import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.vpn.AlwaysOnVpn
 import io.github.x0x0segfault.farero.work.Work
@@ -72,6 +73,8 @@ data class FareroUiState(
     val signer: io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.Signer.UNKNOWN,
     val accessMode: String = "NONE",
     val dnsMonitor: Boolean = false,
+    /** The DNS monitor VPN runs now (not only wanted). */
+    val dnsRunning: Boolean = false,
     val dnsBlock: Boolean = false,
     val managedLocked: Boolean = false,
     val managedServer: Boolean = false,
@@ -278,9 +281,24 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         val waiting: Boolean = false,
         val result: CaptureReader.Result? = null,
         val error: Int? = null,
+        /** What the check does now (step, count), while [reading]. */
+        val progress: CaptureReader.Progress? = null,
+        /** When the wait for a bug report started (epoch ms), to show the time passed. */
+        val waitingSince: Long = 0,
     )
 
     val capture = MutableStateFlow(CaptureState())
+
+    /** The last check, in short, for the start screen: format, report time, check time, flags. */
+    @kotlinx.serialization.Serializable
+    data class LastCheck(val format: String, val madeAt: String, val checkedAt: Long, val flags: Int, val hits: Int)
+
+    val lastCheck = MutableStateFlow<LastCheck?>(null)
+
+    /** The user went to make a bug report (Developer options): wait for it to be shared here. */
+    fun waitForReport() {
+        capture.value = CaptureState(waiting = true, waitingSince = System.currentTimeMillis())
+    }
 
     /** Set when a bug report was shared to Farero: the UI opens the Hunt tab. */
     val openHunt = MutableStateFlow(false)
@@ -294,8 +312,11 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         capture.value = CaptureState(reading = true)
         capture.value = withContext(Dispatchers.Default) {
             try {
-                CaptureState(result = CaptureReader.read(ctx, uri).also {
+                CaptureState(result = CaptureReader.read(ctx, uri) { p -> capture.value = capture.value.copy(progress = p) }.also {
                     saveCapture(it)
+                    val info = LastCheck(it.format, it.summary.capturedAt, System.currentTimeMillis(), it.summary.flags.size, it.summary.hits)
+                    lastCheck.value = info
+                    runCatching { EventStore.get(ctx).putState(KEY_LAST_CHECK, EventStore.json.encodeToString(LastCheck.serializer(), info)) }
                     io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.HUNT, it.events.size)
                 })
             } catch (_: CaptureReader.NotACapture) {
@@ -331,6 +352,12 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     /** The last check, read again with today's rules and indicators. */
     private fun loadSavedCapture() = viewModelScope.launch {
         val ctx = getApplication<Application>()
+        lastCheck.value = withContext(Dispatchers.IO) {
+            runCatching {
+                EventStore.get(ctx).getState(KEY_LAST_CHECK)?.takeIf { it.isNotEmpty() }
+                    ?.let { EventStore.json.decodeFromString(LastCheck.serializer(), it) }
+            }.getOrNull()
+        }
         val r = withContext(Dispatchers.Default) {
             runCatching {
                 val j = EventStore.get(ctx).getState(KEY_CAPTURE)?.takeIf { it.isNotEmpty() } ?: return@runCatching null
@@ -470,7 +497,9 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
+        const val PAGE = 200
         const val KEY_CAPTURE = "last_capture_v1"
+        const val KEY_LAST_CHECK = "last_check_v1"
     }
 
     /** "What's new" in this version: once after an update, and from About. */
@@ -517,10 +546,91 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // --- Data tab ----------------------------------------------------------------------
+
+    /** The Data tab: a search over the stored events, newest first. */
+    data class DataState(
+        val query: String = "",
+        val source: String? = null,
+        val rows: List<FareroEventRow> = emptyList(),
+        val sources: List<Pair<String, Long>> = emptyList(),
+        val more: Boolean = false,
+        val loading: Boolean = false,
+    )
+
+    /** One event opened in the Data tab, with the local rule hits on it. */
+    data class EventDetail(val row: FareroEventRow, val event: FareroEvent, val alerts: List<AlertRow>)
+
+    val data = MutableStateFlow(DataState())
+    val detail = MutableStateFlow<EventDetail?>(null)
+
+    fun searchData(query: String = data.value.query, source: String? = data.value.source, more: Boolean = false) = viewModelScope.launch {
+        val before = if (more) data.value.rows.lastOrNull()?.rowId ?: 0 else 0
+        data.value = data.value.copy(query = query, source = source, loading = true)
+        val (page, sources) = withContext(Dispatchers.IO) {
+            val store = EventStore.get(getApplication())
+            store.search(DataQuery.parse(query).text, source?.split(',')?.toSet(), null, before, PAGE) to
+                (if (more) data.value.sources else store.sourceCounts())
+        }
+        // Stale: the user typed again while this ran.
+        if (data.value.query != query || data.value.source != source) return@launch
+        val f = DataQuery.parse(query)
+        val rows = page.filter { f.matches(it.toEventOrNull(), it.json) }
+        data.value = data.value.copy(rows = if (more) data.value.rows + rows else rows, sources = sources,
+            more = page.size == PAGE, loading = false)
+    }
+
+    fun openEvent(row: FareroEventRow) = viewModelScope.launch {
+        val e = row.toEventOrNull() ?: return@launch
+        val alerts = withContext(Dispatchers.IO) { EventStore.get(getApplication()).alertsFor(e.eventId, e.timestamp) }
+        detail.value = EventDetail(row, e, alerts)
+    }
+
+    /** Opens the event behind a flag of the Home tab, if it is still stored. */
+    fun openAlert(a: AlertRow) = viewModelScope.launch {
+        val row = withContext(Dispatchers.IO) { EventStore.get(getApplication()).eventFor(a.eventId, a.timestamp) } ?: return@launch
+        openEvent(row)
+    }
+
+    fun closeEvent() { detail.value = null }
+
+    /** Asks the screen to show a tab (HOME, DATA, HUNT, RULES, SETTINGS); the screen clears it. */
+    val tabRequest = MutableStateFlow<String?>(null)
+
+    /** Searches the Data tab for one field value and shows it: a pivot from an event or a rule. */
+    fun pivot(field: String, value: String) {
+        detail.value = null
+        val v = value.trim()
+        val term = if (v.any { it.isWhitespace() }) v.split(Regex("\\s+")).first() else "$field=$v"
+        searchData(query = term, source = null)
+        tabRequest.value = "DATA"
+    }
+
+    // --- Rules tab -------------------------------------------------------------------
+
+    val rules = MutableStateFlow<List<io.github.x0x0segfault.farero.match.RuleDef>>(emptyList())
+    val iocSources = MutableStateFlow<List<Rules.IocSource>>(emptyList())
+    val iocLookup = MutableStateFlow<Pair<String, List<Rules.IocHit>>?>(null)
+
+    fun loadRules() = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        val (r, s) = withContext(Dispatchers.IO) { Rules.load(ctx).rules to Rules.iocSources(ctx) }
+        rules.value = r
+        iocSources.value = s
+    }
+
+    fun lookupIoc(value: String) = viewModelScope.launch {
+        val v = value.trim()
+        if (v.isEmpty()) { iocLookup.value = null; return@launch }
+        val hits = withContext(Dispatchers.Default) { Rules.lookup(iocSources.value, v) }
+        iocLookup.value = v to hits
+    }
+
     /** True when Android accepted the request; the user still allows it in Android's notice. */
     fun requestBugReport(): Boolean {
         val ok = BugReportRequest.request(getApplication())
-        capture.value = CaptureState(waiting = ok, error = if (ok) null else R.string.capture_request_failed)
+        capture.value = CaptureState(waiting = ok, error = if (ok) null else R.string.capture_request_failed,
+            waitingSince = System.currentTimeMillis())
         return ok
     }
 
@@ -553,6 +663,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 signer = io.github.x0x0segfault.farero.selfcheck.SelfCheck.signer(ctx),
                 accessMode = rights.mode.name,
                 dnsMonitor = settings.dnsMonitor,
+                dnsRunning = io.github.x0x0segfault.farero.dns.DnsVpnService.running,
                 dnsBlock = settings.dnsBlock,
                 managedLocked = settings.managedLocked,
                 managedServer = settings.managedServer,

@@ -192,6 +192,11 @@ data class FareroEvent(
     @SerialName("matched_event_id") val matchedEventId: Long? = null,
     @SerialName("matched_tag") val matchedTag: String? = null,
     @SerialName("matched_source") val matchedSource: String? = null,
+    /** DNS_QUERY (dns_vpn): Farero answered "no such name" because the domain is on an indicator list. */
+    @SerialName("dns_blocked") val dnsBlocked: Boolean? = null,
+    /** DNS_QUERY (dns_vpn): the indicator list and the name (family) that matched, when blocked. */
+    @SerialName("ioc_list") val iocList: String? = null,
+    @SerialName("ioc_name") val iocName: String? = null,
 ) {
     /**
      * Every value of a field, for matching: the elements of a list field, or the single
@@ -348,6 +353,9 @@ data class FareroEvent(
         "matched_event_id" -> matchedEventId?.toString()
         "matched_tag" -> matchedTag
         "matched_source" -> matchedSource
+        "dns_blocked" -> dnsBlocked?.toString()
+        "ioc_list" -> iocList
+        "ioc_name" -> iocName
         else -> null
     }
 }
