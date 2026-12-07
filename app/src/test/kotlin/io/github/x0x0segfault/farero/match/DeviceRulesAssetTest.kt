@@ -48,6 +48,10 @@ class DeviceRulesAssetTest {
             "farero_crypto_self_test_failed", "farero_logging_stopped",
             "farero_appop_sideloaded_mic_camera", "farero_appop_background_mic_camera", "farero_crash_system_server", "farero_appop_sideloaded_sms",
             "farero_app_known_bad_apk", "farero_app_feed_apk",
+            "farero_app_sideloaded_overlay_accessibility", "farero_app_sideloaded_hce", "farero_app_sideloaded_vpn",
+            "farero_app_sideloaded_default_sms", "farero_app_installer_spoofed", "farero_app_impersonation",
+            "farero_usb_emulated_version", "farero_usb_exploit_chain_device", "farero_usb_device_connected",
+            "farero_security_log_gap",
             ),
             rules.rules.map { it.id }.toSet(),
         )
@@ -98,6 +102,17 @@ class DeviceRulesAssetTest {
             change = "new", packageName = "com.unknown.helper", systemApp = false, launcherVisible = false,
             accessibilityService = true, deviceAdmin = true)
         assertEquals(setOf("farero_app_hidden_accessibility", "farero_app_sideloaded_admin"), withIocs(e).map { it.ruleId }.toSet())
+    }
+
+    @Test fun fakeNameAndFakedStoreFire() {
+        fun app(pkg: String, label: String?, installer: String?, initiating: String? = null) = FareroEvent(
+            timestamp = "t", eventId = 1, tag = "APP_INVENTORY", category = "package", deviceId = "d", change = "new",
+            packageName = pkg, appLabel = label, installerPackage = installer, initiatingPackage = initiating, systemApp = false)
+        assertEquals(listOf("farero_app_impersonation"), withIocs(app("com.example.signal", "Signal", null)).map { it.ruleId })
+        assertTrue(withIocs(app("org.thoughtcrime.securesms", "Signal", null)).isEmpty())
+        assertEquals(listOf("farero_app_installer_spoofed"),
+            withIocs(app("com.example.sync", null, "com.android.vending", "com.android.shell")).map { it.ruleId })
+        assertTrue(withIocs(app("com.example.maps", null, "com.android.vending", "com.android.vending")).isEmpty())
     }
 
     @Test fun unknownSourcesFiresForBothRestrictionNames() {

@@ -35,6 +35,10 @@ object CaptureFindings {
         val smsReceiver: Boolean = false,
         val callReceiver: Boolean = false,
         val installApps: Boolean = false,
+        val overlay: Boolean = false,
+        val vpn: Boolean = false,
+        val nfcCard: Boolean = false,
+        val defaultSms: Boolean = false,
     )
 
     /** One private-data app-op that a user app used. */
@@ -142,7 +146,7 @@ object CaptureFindings {
         "APP_INVENTORY" -> RuleType.APPS
         "APP_OP_USED" -> RuleType.PRIVATE_DATA
         "SYSTEM_CRASH" -> RuleType.CRASHES
-        "DEVICE_POSTURE", "INPUT_DEVICE" -> RuleType.SETTINGS
+        "DEVICE_POSTURE", "INPUT_DEVICE", "USB_DEVICE" -> RuleType.SETTINGS
         "DNS_QUERY", "NETWORK_CONNECT" -> RuleType.NETWORK
         else -> RuleType.SECURITY_LOG
     }
@@ -228,9 +232,12 @@ object CaptureFindings {
                 AppPowers(it.packageName!!, it.installerPackage, !outside, it.deviceAdmin == true,
                     it.accessibilityService == true, it.notificationListener == true, it.packageName in flaggedApps,
                     smsReceiver = outside && it.smsReceiver == true, callReceiver = outside && it.callReceiver == true,
-                    installApps = outside && it.installApps == true)
+                    installApps = outside && it.installApps == true, overlay = outside && it.overlay == true,
+                    vpn = outside && it.vpnService == true, nfcCard = outside && it.hceService == true,
+                    defaultSms = outside && it.defaultSmsApp == true)
             }
-            .filter { it.deviceAdmin || it.accessibility || it.notifications || it.smsReceiver || it.callReceiver || it.installApps }
+            .filter { it.deviceAdmin || it.accessibility || it.notifications || it.smsReceiver || it.callReceiver || it.installApps ||
+                it.overlay || it.vpn || it.nfcCard || it.defaultSms }
             .sortedWith(compareBy<AppPowers>({ !it.flagged }, { it.fromStore }, { it.packageName }))
         val ops = events
             .filter { it.tag == "APP_OP_USED" && it.systemApp == false && it.packageName != selfPackage }

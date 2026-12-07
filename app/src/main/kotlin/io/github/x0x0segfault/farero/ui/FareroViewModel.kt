@@ -45,10 +45,12 @@ import io.github.x0x0segfault.farero.model.FareroEvent
 import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.vpn.AlwaysOnVpn
 import io.github.x0x0segfault.farero.work.Work
+import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,6 +67,8 @@ data class FareroUiState(
     val networkLogAccess: Boolean = false,
     /** READ_LOGS and usage access, granted with adb: the crash records are read. */
     val crashLogAccess: Boolean = false,
+    /** What Farero did (reads, sends, downloads), newest first. */
+    val activity: List<io.github.x0x0segfault.farero.audit.Audit.Entry> = emptyList(),
     val managedLocked: Boolean = false,
     val managedServer: Boolean = false,
     val appLock: Boolean = true,
@@ -126,6 +130,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(blob) }
                     ?: throw java.io.IOException("cannot open the file")
             }
+            io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP)
             say(R.string.backup_done)
         } catch (_: Exception) {
             say(R.string.backup_failed)
@@ -145,6 +150,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 File(dir, "farero-backup-${LocalDate.now()}.farero").apply { writeBytes(blob) }
             }
             shareBackupUri.value = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
+            io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP)
         } catch (_: Exception) {
             say(R.string.backup_failed)
         } finally {
@@ -193,6 +199,8 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         val newSince: Long = 0,
         val uploads: List<Hunt.Upload> = emptyList(),
         val iocCount: Int = 0,
+        /** Crash records Farero read from Android's DropBox (needs the adb grants), newest first. */
+        val crashes: List<FareroEvent> = emptyList(),
     )
 
     val hunt = MutableStateFlow(HuntState())
@@ -218,6 +226,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 newSince = newSince,
                 uploads = Hunt.rankUploads(store.uploadsSince(now - 7 * 86_400)),
                 iocCount = index.size,
+                crashes = store.recentByTags(setOf("SYSTEM_CRASH"), Long.MAX_VALUE, 300).filter { it.source == "dropbox" },
             )
         }
     }
@@ -227,7 +236,10 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- bug-report check
 
-    /** A one-time check of a bug report or an AndroidQF archive. Held in memory only. */
+    /**
+     * A one-time check of a bug report or an AndroidQF archive. The events of the last check
+     * are kept in the encrypted store, so the result is still there after a restart.
+     */
     data class CaptureState(
         val reading: Boolean = false,
         /** Farero asked Android for a bug report and waits for it. */
@@ -250,7 +262,10 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         capture.value = CaptureState(reading = true)
         capture.value = withContext(Dispatchers.Default) {
             try {
-                CaptureState(result = CaptureReader.read(ctx, uri))
+                CaptureState(result = CaptureReader.read(ctx, uri).also {
+                    saveCapture(it)
+                    io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.HUNT, it.events.size)
+                })
             } catch (_: CaptureReader.NotACapture) {
                 CaptureState(error = R.string.capture_error)
             } catch (_: CaptureReader.NoAppList) {
@@ -264,7 +279,34 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun clearCapture() { capture.value = CaptureState() }
+    fun clearCapture() {
+        capture.value = CaptureState()
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { runCatching { EventStore.get(ctx).putState(KEY_CAPTURE, "") } }
+    }
+
+    private fun saveCapture(r: CaptureReader.Result) {
+        val ctx = getApplication<Application>()
+        runCatching {
+            EventStore.get(ctx).putState(KEY_CAPTURE, EventStore.json.encodeToString(SavedCapture.serializer(), SavedCapture(r.format, r.events)))
+        }.onFailure { android.util.Log.w("FareroCapture", "cannot keep the result", it) }
+    }
+
+    /** The last check, read again with today's rules and indicators. */
+    private fun loadSavedCapture() = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        val r = withContext(Dispatchers.Default) {
+            runCatching {
+                val j = EventStore.get(ctx).getState(KEY_CAPTURE)?.takeIf { it.isNotEmpty() } ?: return@runCatching null
+                val saved = EventStore.json.decodeFromString(SavedCapture.serializer(), j)
+                CaptureReader.result(ctx, saved.format, saved.events)
+            }.getOrNull()
+        }
+        if (r != null && capture.value.result == null && !capture.value.reading) capture.value = CaptureState(result = r)
+    }
+
+    @kotlinx.serialization.Serializable
+    private class SavedCapture(val format: String, val events: List<FareroEvent>)
 
     private fun captureText(): String? {
         val r = capture.value.result ?: return null
@@ -372,6 +414,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
             }
             val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
             shareFile.value = uri to (if (raw) "application/x-ndjson" else "text/plain")
+            io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.REPORT)
         } catch (_: Exception) {
             say(R.string.report_failed)
         }
@@ -390,8 +433,28 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         try { block() } finally { _state.value = _state.value.copy(busy = false) }
     }
 
+    private companion object {
+        const val KEY_CAPTURE = "last_capture_v1"
+    }
+
+    /** "What's new" in this version: once after an update, and from About. */
+    val whatsNew = MutableStateFlow(false)
+
+    fun whatsNewText(): String = runCatching {
+        getApplication<Application>().assets.open("whats-new.txt").bufferedReader().use { it.readText() }
+    }.getOrDefault("")
+
+    fun closeWhatsNew() {
+        whatsNew.value = false
+        settings.whatsNewSeen = io.github.x0x0segfault.farero.BuildConfig.VERSION_CODE
+    }
+
     init {
         refresh()
+        loadSavedCapture()
+        // After an update (not on a first install: the intro comes first there).
+        if (settings.introDone && settings.whatsNewSeen != io.github.x0x0segfault.farero.BuildConfig.VERSION_CODE) whatsNew.value = true
+        if (!settings.introDone) settings.whatsNewSeen = io.github.x0x0segfault.farero.BuildConfig.VERSION_CODE
         // A bug report that Farero asked for (as device owner) and the user allowed.
         viewModelScope.launch {
             BugReportRequest.ready.collect { uri ->
@@ -433,6 +496,7 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
                 securityLogAccess = rights.securityLog,
                 networkLogAccess = rights.networkLog,
                 crashLogAccess = crashLog,
+                activity = io.github.x0x0segfault.farero.audit.Audit.recent(ctx, 50),
                 managedLocked = settings.managedLocked,
                 managedServer = settings.managedServer,
                 appLock = settings.appLock,
@@ -483,9 +547,10 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { FeedStore(EventStore.get(ctx)).save(feed) }
             Work.scheduleFeeds(ctx)
-            Work.updateFeedsNow(ctx, feed.id)
+            val work = Work.updateFeedsNow(ctx, feed.id)
             say(R.string.feeds_updating)
             refresh()
+            refreshWhenDone(work)
         }
     }
 
@@ -498,8 +563,16 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateFeeds() {
         val ctx = getApplication<Application>()
-        Work.updateFeedsNow(ctx, null)
+        val work = Work.updateFeedsNow(ctx, null)
         say(R.string.feeds_updating)
+        refreshWhenDone(work)
+    }
+
+    /** Shows the new feed status (indicator count, last update, error) when the download ends. */
+    private fun refreshWhenDone(work: java.util.UUID) = viewModelScope.launch {
+        WorkManager.getInstance(getApplication()).getWorkInfoByIdFlow(work)
+            .first { it == null || it.state.isFinished }
+        refresh()
     }
 
     /** Reads the apps, settings and data use now; results arrive as events. */

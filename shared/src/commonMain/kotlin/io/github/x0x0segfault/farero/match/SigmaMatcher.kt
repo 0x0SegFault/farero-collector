@@ -63,6 +63,7 @@ internal class Selector(private val iocs: IocIndex) {
         for ((k, v) in rule.equals) if (e.field(k) != v) return null
         for ((k, vs) in rule.inList) if (e.values(k).none { it in vs }) return null
         for ((k, v) in rule.notEquals) if (e.field(k) == v) return null
+        for ((k, vs) in rule.notIn) if (e.values(k).any { it in vs }) return null
         for (k in rule.isTrue) if (e.field(k) != "true") return null
         for (k in rule.isFalse) if (e.field(k) != "false") return null
         for (k in rule.isNull) if (e.field(k) != null) return null

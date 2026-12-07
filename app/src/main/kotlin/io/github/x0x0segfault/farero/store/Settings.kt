@@ -47,6 +47,11 @@ class Settings(context: Context) {
         set(v) = prefs.edit { putInt(NET_RETAIN, v) }
 
     /** The first-run tour was shown (or skipped). */
+    /** The version code whose "What's new" the person saw. 0: never. */
+    var whatsNewSeen: Int
+        get() = prefs.getInt("whats_new_seen", 0)
+        set(v) = prefs.edit { putInt("whats_new_seen", v) }
+
     var introDone: Boolean
         get() = prefs.getBoolean(INTRO, false)
         set(v) = prefs.edit { putBoolean(INTRO, v) }

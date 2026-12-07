@@ -12,6 +12,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
 import io.github.x0x0segfault.farero.hunt.CaptureReader
 import io.github.x0x0segfault.farero.inventory.AppInfo
@@ -45,6 +46,10 @@ object AppScanner {
             .map { it.packageName }.toSet()
         val smsReceivers = receivers(pm, SMS_ACTIONS)
         val callReceivers = receivers(pm, CALL_ACTIONS)
+        val vpnServices = services(pm, VPN_ACTION)
+        val hceServices = services(pm, HCE_ACTION)
+        // Public and needs no right. Null when the phone has no SMS (some tablets).
+        val defaultSms = runCatching { Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull()
 
         return packages.map { p ->
             val app = p.applicationInfo
@@ -68,6 +73,10 @@ object AppScanner {
                 smsReceiver = p.packageName in smsReceivers,
                 callReceiver = p.packageName in callReceivers,
                 installApps = p.requestedPermissions.orEmpty().contains(Manifest.permission.REQUEST_INSTALL_PACKAGES),
+                overlay = p.requestedPermissions.orEmpty().contains(Manifest.permission.SYSTEM_ALERT_WINDOW),
+                vpnService = vpnServices?.let { p.packageName in it },
+                hceService = hceServices?.let { p.packageName in it },
+                defaultSmsApp = defaultSms?.let { p.packageName == it } ?: false,
             )
         }
     }
@@ -125,6 +134,23 @@ object AppScanner {
             }
         }.getOrDefault(emptyList()).mapNotNull { it.activityInfo?.packageName }
     }.toSet()
+
+    private const val VPN_ACTION = "android.net.VpnService"
+    private const val HCE_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE"
+
+    /**
+     * Packages with a service for [action], also a turned-off one (as [receivers]). The bug
+     * report lists the same services. Null when the package manager does not answer.
+     */
+    private fun services(pm: PackageManager, action: String): Set<String>? = runCatching {
+        val intent = Intent(action)
+        val flags = PackageManager.MATCH_ALL or PackageManager.MATCH_DISABLED_COMPONENTS
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION") pm.queryIntentServices(intent, flags)
+        }
+    }.getOrNull()?.mapNotNull { it.serviceInfo?.packageName }?.toSet()
 
     private fun installer(pm: PackageManager, pkg: String): String? = runCatching {
         if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName

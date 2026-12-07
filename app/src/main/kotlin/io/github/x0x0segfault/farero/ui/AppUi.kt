@@ -95,6 +95,7 @@ import androidx.compose.material3.rememberDateRangePickerState
 import io.github.x0x0segfault.farero.report.ReportPeriod
 import io.github.x0x0segfault.farero.store.AlertMode
 import io.github.x0x0segfault.farero.R
+import io.github.x0x0segfault.farero.hunt.CaptureFindings
 import io.github.x0x0segfault.farero.report.ReportTexts
 import io.github.x0x0segfault.farero.net.ProxyConfig
 import io.github.x0x0segfault.farero.net.ProxyType
@@ -198,11 +199,15 @@ private enum class Tab { HOME, HUNT, SETTINGS }
 
 /** A tab: a scrolling list over the sea, clear of the status bar and the floating navigation. */
 @Composable
-private fun TabList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun TabList(
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         Modifier.fillMaxSize().imePadding(),
+        state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 20.dp, bottom = bottom + 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
@@ -217,6 +222,8 @@ private fun MainScreen(vm: FareroViewModel, state: FareroUiState) {
     LaunchedEffect(openHunt) {
         if (openHunt) { tab = Tab.HUNT; vm.openHunt.value = false }
     }
+    val whatsNew by vm.whatsNew.collectAsState()
+    if (whatsNew) WhatsNewDialog(vm, state.appVersion)
     val snackbar = remember { SnackbarHostState() }
     // Results of user actions (server saved, backup done, wrong password, ...) as a snackbar.
     LaunchedEffect(state.message) {
@@ -286,12 +293,13 @@ private fun SettingsTab(vm: FareroViewModel, state: FareroUiState) {
         item { ScreenHeader(stringResource(R.string.tab_settings), beaconOf(state)) }
         item { SinkCard(vm, state) }
         item { SourcesCard(vm, state) }
+        item { ActivityCard(state) }
         item { FeedsCard(vm, state) }
         item { VpnCard(vm, state) }
         item { AlertsCard(vm, state) }
         item { LockCard(vm, state) }
         item { BackupCard(vm, state) }
-        item { AboutCard(state) }
+        item { AboutCard(vm, state) }
     }
 }
 
@@ -695,7 +703,7 @@ private fun BackupCard(vm: FareroViewModel, state: FareroUiState) {
 }
 
 @Composable
-private fun AboutCard(state: FareroUiState) {
+private fun AboutCard(vm: FareroViewModel, state: FareroUiState) {
     var tour by remember { mutableStateOf(false) }
     GlassPane {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -703,6 +711,7 @@ private fun AboutCard(state: FareroUiState) {
             Text(stringResource(R.string.about_version, state.appVersion), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { tour = true }) { Text(stringResource(R.string.about_tour)) }
+            OutlinedButton(onClick = { vm.whatsNew.value = true }) { Text(stringResource(R.string.whats_new_button)) }
         }
     }
     if (tour) IntroDialog(onDismiss = { tour = false })
@@ -933,7 +942,10 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
     val live = state.logAccess
     // A report being read, or its result, always comes first.
     val captureFirst = !live || cap.reading || cap.result != null || cap.error != null
-    TabList {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // A result that arrives while the person reads lower in the list: show its top.
+    LaunchedEffect(cap.result) { if (cap.result != null) list.animateScrollToItem(0) }
+    TabList(list) {
         item {
             ScreenHeader(
                 title = stringResource(R.string.tab_hunt), beacon = beaconOf(state),
@@ -971,6 +983,11 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
             !h.appsScanned -> item { GlassPane { Text(stringResource(R.string.hunt_apps_not_scanned), style = MaterialTheme.typography.bodyMedium) } }
             h.apps.isEmpty() -> item { GlassPane { Text(stringResource(R.string.hunt_apps_none), style = MaterialTheme.typography.bodyMedium) } }
             else -> items(h.apps, key = { "app:" + it.app.packageName }) { f -> AppFindingCard(f) }
+        }
+
+        item(key = "hunt:crashes") {
+            Section(stringResource(R.string.hunt_crashes_title), stringResource(R.string.hunt_crashes_help),
+                stringResource(R.string.hunt_crashes_none), CaptureFindings.crashGroups(h.crashes)) { g -> CrashRow(g) }
         }
 
         if (!live) {
@@ -1243,4 +1260,51 @@ private fun feedKindHelp(k: FeedKind) = when (k) {
     FeedKind.TAXII -> R.string.feeds_kind_taxii_help
     FeedKind.STIX_URL -> R.string.feeds_kind_stix_help
     FeedKind.PLAIN_URL -> R.string.feeds_kind_plain_help
+}
+
+/** What Farero did: reads, sends and downloads, so the person can check them. */
+@Composable
+internal fun ActivityCard(state: FareroUiState) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    GlassPane {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.activity_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.activity_help), style = MaterialTheme.typography.bodySmall)
+            if (state.activity.isEmpty()) Text(stringResource(R.string.activity_none), style = MaterialTheme.typography.bodyMedium)
+            val shown = if (all) state.activity else state.activity.take(8)
+            for (e in shown) {
+                val what = when (e.kind) {
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.SCAN -> stringResource(R.string.activity_scan, e.count ?: 0)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.CRASH_RECORDS -> stringResource(R.string.activity_crashes, e.count ?: 0)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.FORWARD -> stringResource(R.string.activity_forward, e.count ?: 0, e.to ?: "?")
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.FEED -> stringResource(R.string.activity_feed, e.count ?: 0, e.to ?: "?")
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.HUNT -> stringResource(R.string.activity_hunt, e.count ?: 0)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP -> stringResource(R.string.activity_backup)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.REPORT -> stringResource(R.string.activity_report)
+                }
+                Text(
+                    shortTime(e.time) + "  " + what + if (e.ok) "" else " · " + stringResource(R.string.activity_failed),
+                    style = MaterialTheme.typography.bodySmall, fontFamily = Mono,
+                    color = if (e.ok) MaterialTheme.colorScheme.onSurface else LocalSea.current.warn,
+                )
+            }
+            if (state.activity.size > 8) {
+                TextButton(onClick = { all = !all }) {
+                    Text(if (all) stringResource(R.string.capture_show_less) else stringResource(R.string.capture_show_more, state.activity.size - 8))
+                }
+            }
+        }
+    }
+}
+
+/** The changes in this version (from the store changelog), shown once after an update. */
+@Composable
+internal fun WhatsNewDialog(vm: FareroViewModel, version: String) {
+    val text = remember { vm.whatsNewText() }
+    AlertDialog(
+        onDismissRequest = vm::closeWhatsNew,
+        title = { Text(stringResource(R.string.whats_new_title, version)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
+        confirmButton = { TextButton(onClick = vm::closeWhatsNew) { Text(stringResource(R.string.feeds_known_close)) } },
+    )
 }

@@ -246,7 +246,7 @@ private fun FlagCard(f: CaptureFindings.Flag) {
 
 /** A titled list in a glass pane, with the first rows and "Show more". */
 @Composable
-private fun <T> Section(title: String, help: String?, empty: String, rows: List<T>, row: @Composable (T) -> Unit) {
+internal fun <T> Section(title: String, help: String?, empty: String, rows: List<T>, row: @Composable (T) -> Unit) {
     var all by rememberSaveable(title) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Eyebrow(title, modifier = Modifier.padding(top = 12.dp))
@@ -279,6 +279,10 @@ private fun PowerRow(a: CaptureFindings.AppPowers) {
                 stringResource(R.string.capture_power_sms).takeIf { a.smsReceiver },
                 stringResource(R.string.capture_power_calls).takeIf { a.callReceiver },
                 stringResource(R.string.capture_power_install).takeIf { a.installApps },
+                stringResource(R.string.capture_power_overlay).takeIf { a.overlay },
+                stringResource(R.string.capture_power_vpn).takeIf { a.vpn },
+                stringResource(R.string.capture_power_nfc).takeIf { a.nfcCard },
+                stringResource(R.string.capture_power_default_sms).takeIf { a.defaultSms },
     ).joinToString(", ")
     Column {
         Text(a.packageName, style = MaterialTheme.typography.bodyMedium, fontFamily = Mono,
@@ -309,7 +313,7 @@ private fun OpRow(pkg: String, uses: List<CaptureFindings.OpUse>) {
 }
 
 @Composable
-private fun CrashRow(g: CaptureFindings.CrashGroup) {
+internal fun CrashRow(g: CaptureFindings.CrashGroup) {
     val c = g.last
     Column {
         val kind = when (c.systemProcess) {
@@ -319,6 +323,9 @@ private fun CrashRow(g: CaptureFindings.CrashGroup) {
         }
         val surface = if (CaptureFindings.attackSurface(c)) " · " + stringResource(R.string.crash_attack_surface) else ""
         Text("${g.what}$kind$surface", style = MaterialTheme.typography.bodyMedium, fontFamily = Mono)
+        crashSourceRes(c.crashTag)?.let {
+            Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         g.last.crashMissingCves?.takeIf { g.last.crashMissingFix == true }?.let {
             Text(stringResource(R.string.crash_missing_fix, it.joinToString(", ")), style = MaterialTheme.typography.bodySmall,
                 color = LocalSea.current.warn)
@@ -453,4 +460,19 @@ private fun origin(fromStore: Boolean, installer: String?): String = when {
     else -> stringResource(R.string.capture_not_from_store) + " ($installer)"
 }
 
-private fun time(t: String) = t.removeSuffix("Z").replace('T', ' ').take(16)
+internal fun time(t: String) = t.removeSuffix("Z").replace('T', ' ').take(16)
+
+/** A plain name for where a crash record comes from (DropBox tag or crash file). */
+internal fun crashSourceRes(tag: String?): Int? = when (tag) {
+    "SYSTEM_TOMBSTONE" -> R.string.crash_src_tombstone
+    "data_app_native_crash" -> R.string.crash_src_app_native
+    "system_app_native_crash" -> R.string.crash_src_system_app_native
+    "system_server_native_crash" -> R.string.crash_src_server_native
+    "data_app_crash" -> R.string.crash_src_app
+    "system_app_crash" -> R.string.crash_src_system_app
+    "system_server_crash" -> R.string.crash_src_server
+    "system_server_watchdog" -> R.string.crash_src_watchdog
+    "SYSTEM_LAST_KMSG", "last_kmsg" -> R.string.crash_src_kernel
+    "tombstone" -> R.string.crash_src_file
+    else -> null
+}

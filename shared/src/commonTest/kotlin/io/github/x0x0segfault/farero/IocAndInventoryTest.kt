@@ -104,6 +104,15 @@ class IocAndInventoryTest {
         assertEquals(listOf("a.app" to "removed"), gone.map { it.packageName to it.change })
     }
 
+    @Test fun aSavedListFromAnOlderVersionIsNotAChange() {
+        val old = AppInfo("a.app", versionCode = 1)
+        val now = old.copy(overlay = true, vpnService = false, hceService = false, defaultSmsApp = false, initiatingPackage = "com.android.shell")
+        assertTrue(Inventory.diff(mapOf("a.app" to old), listOf(now), "d", "t", 1).isEmpty())
+        // A known value that changes is a change.
+        val later = now.copy(defaultSmsApp = true)
+        assertEquals(listOf("changed"), Inventory.diff(mapOf("a.app" to now), listOf(later), "d", "t", 2).map { it.change })
+    }
+
     @Test fun postureOnlyOnChange() {
         val p = Posture(adbEnabled = false, developerOptions = false, securityPatch = "2026-11-05", userCaCount = 0, autoTime = true, lockSecure = true)
         assertEquals("DEVICE_POSTURE", Inventory.postureEvent(null, p, "d", "t", 1)?.tag)

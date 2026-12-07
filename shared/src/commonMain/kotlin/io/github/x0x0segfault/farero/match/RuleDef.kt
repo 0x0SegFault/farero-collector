@@ -30,6 +30,8 @@ data class RuleDef(
     @SerialName("in") val inList: Map<String, List<String>> = emptyMap(),
     /** field != value (all must hold). */
     @SerialName("not") val notEquals: Map<String, String> = emptyMap(),
+    /** field not in [values] (all must hold). */
+    @SerialName("not_in") val notIn: Map<String, List<String>> = emptyMap(),
     /** field matches an IOC list of the [IocPack] (all must hold). */
     val ioc: Map<String, IocRef> = emptyMap(),
     /** fields that must be boolean true / false / absent. */

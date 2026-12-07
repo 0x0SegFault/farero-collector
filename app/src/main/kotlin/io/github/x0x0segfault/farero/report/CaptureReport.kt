@@ -61,6 +61,10 @@ object CaptureReport {
                 str(R.string.capture_power_sms).takeIf { a.smsReceiver },
                 str(R.string.capture_power_calls).takeIf { a.callReceiver },
                 str(R.string.capture_power_install).takeIf { a.installApps },
+                str(R.string.capture_power_overlay).takeIf { a.overlay },
+                str(R.string.capture_power_vpn).takeIf { a.vpn },
+                str(R.string.capture_power_nfc).takeIf { a.nfcCard },
+                str(R.string.capture_power_default_sms).takeIf { a.defaultSms },
             ).joinToString(", ")
             line("• ${a.packageName}" + (if (a.flagged) "  [${str(R.string.capture_flagged)}]" else ""))
             line("  $powers · ${origin(a.fromStore, a.installer, s)}")

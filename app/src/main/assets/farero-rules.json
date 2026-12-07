@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@aac9e00",
+  "source_ref": "farero-detect@8b3621e",
   "rules": [
     {
       "id": "farero_cert_authority_installed",
@@ -674,6 +674,165 @@
       "null": [
         "installer_package"
       ]
+    },
+    {
+      "id": "farero_app_sideloaded_overlay_accessibility",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "accessibility_service",
+        "overlay"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_hce",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "hce_service"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_vpn",
+      "level": "low",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "vpn_service"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_sideloaded_default_sms",
+      "level": "medium",
+      "tag": "APP_INVENTORY",
+      "not": {
+        "change": "removed"
+      },
+      "true": [
+        "default_sms_app"
+      ],
+      "false": [
+        "system_app"
+      ],
+      "null": [
+        "installer_package"
+      ]
+    },
+    {
+      "id": "farero_app_installer_spoofed",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "equals": {
+        "initiating_package": "com.android.shell"
+      },
+      "in": {
+        "installer_package": [
+          "com.android.vending",
+          "org.fdroid.fdroid",
+          "org.fdroid.basic",
+          "com.aurora.store",
+          "com.looker.droidify",
+          "app.accrescent.client",
+          "com.amazon.venezia",
+          "com.sec.android.app.samsungapps",
+          "com.huawei.appmarket",
+          "com.xiaomi.market",
+          "app.grapheneos.apps"
+        ]
+      },
+      "not": {
+        "change": "removed"
+      }
+    },
+    {
+      "id": "farero_app_impersonation",
+      "level": "high",
+      "tag": "APP_INVENTORY",
+      "in": {
+        "app_label": [
+          "WhatsApp",
+          "Signal",
+          "Telegram",
+          "Chrome",
+          "Google Chrome",
+          "Play Store",
+          "Google Play Store",
+          "Google Play services"
+        ]
+      },
+      "not_in": {
+        "package_name": [
+          "com.whatsapp",
+          "org.thoughtcrime.securesms",
+          "org.telegram.messenger",
+          "org.telegram.messenger.web",
+          "org.telegram.messenger.beta",
+          "com.android.chrome",
+          "com.android.vending",
+          "com.google.android.gms"
+        ]
+      },
+      "false": [
+        "system_app"
+      ]
+    },
+    {
+      "id": "farero_usb_emulated_version",
+      "level": "high",
+      "tag": "USB_DEVICE",
+      "equals": {
+        "usb_version": "12.34"
+      }
+    },
+    {
+      "id": "farero_usb_exploit_chain_device",
+      "level": "medium",
+      "tag": "USB_DEVICE",
+      "in": {
+        "usb_vidpid": [
+          "04f2:b071",
+          "041e:3000",
+          "0763:2012",
+          "045e:076c",
+          "1130:3101"
+        ]
+      }
+    },
+    {
+      "id": "farero_usb_device_connected",
+      "level": "low",
+      "tag": "USB_DEVICE"
+    },
+    {
+      "id": "farero_security_log_gap",
+      "level": "medium",
+      "tag": "SECURITY_LOG_GAP"
     }
   ]
 }

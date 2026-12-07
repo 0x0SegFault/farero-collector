@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 package io.github.x0x0segfault.farero.work
 
+import io.github.x0x0segfault.farero.audit.Audit
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
@@ -40,10 +41,12 @@ class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 .onSuccess { parsed ->
                     feeds.setPack(feed.id, parsed.toPack(feed.name))
                     feeds.setStatus(feed.id, FeedStatus(now, parsed.size, parsed.skipped, null))
+                    Audit.add(ctx, Audit.Kind.FEED, parsed.size, Audit.hostOf(feed.url))
                     changed = true
                 }
                 .onFailure { e ->
                     Log.w(TAG, "feed ${feed.id} failed: ${e.javaClass.simpleName}")
+                    Audit.add(ctx, Audit.Kind.FEED, to = Audit.hostOf(feed.url), ok = false)
                     // Keep the last good IOCs; show why the update failed.
                     feeds.setStatus(feed.id, feeds.status(feed.id).copy(lastRunEpoch = now, error = e.message?.take(200) ?: e.javaClass.simpleName))
                 }

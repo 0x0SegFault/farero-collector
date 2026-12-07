@@ -1,0 +1,5 @@
+Flags banking malware (screen reader that draws over apps, default SMS app), NFC relay apps, fake app names, a faked store installer and VPN apps from outside a store.
+Hunt: USB devices from the logs, the crash records list, and the last result kept.
+Gaps in the security log are flagged.
+New "What Farero did" list in Settings.
+61 rules.

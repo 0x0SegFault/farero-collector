@@ -31,6 +31,9 @@ class SigmaMatcherTest {
                     "no_install_unknown_sources_globally"))),
             RuleDef(id = "boot", level = "high", tag = "OS_STARTUP",
                 notEquals = mapOf("verified_boot_state" to "green")),
+            RuleDef(id = "fake_name", tag = "APP_INVENTORY",
+                inList = mapOf("app_label" to listOf("Signal")),
+                notIn = mapOf("package_name" to listOf("org.thoughtcrime.securesms"))),
             RuleDef(id = "bruteforce", tag = "KEYGUARD_DISMISS_AUTH_ATTEMPT",
                 equals = mapOf("outcome" to "failure"),
                 correlation = Correlation(groupBy = "device_id", timespanSeconds = 300, gte = 5)),
@@ -52,6 +55,13 @@ class SigmaMatcherTest {
         val hits = matcher.onEvent(
             ev("USER_RESTRICTION_REMOVED") { copy(restriction = "no_install_unknown_sources") }, 0)
         assertEquals(listOf("unknown_sources"), hits.map { it.ruleId })
+    }
+
+    @Test fun notInFiltersTheRealPackage() {
+        val fake = matcher.onEvent(ev("APP_INVENTORY") { copy(appLabel = "Signal", packageName = "com.example.signal") }, 0)
+        assertEquals(listOf("fake_name"), fake.map { it.ruleId })
+        val real = matcher.onEvent(ev("APP_INVENTORY") { copy(appLabel = "Signal", packageName = "org.thoughtcrime.securesms") }, 0)
+        assertTrue(real.isEmpty())
     }
 
     @Test fun greenBootDoesNotFire() {

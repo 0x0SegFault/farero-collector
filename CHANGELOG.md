@@ -3,6 +3,31 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## 0.2.9 (experimental)
+
+- **Banking malware.** A flag for an app from outside a store that reads the screen and can
+  draw over other apps (fake login screens), and one when the default SMS app is not from a
+  store.
+- **NFC relay.** A flag for an app from outside a store that can act as an NFC bank card.
+- **Fake apps.** A flag for an app with the name of WhatsApp, Signal, Telegram, Chrome, the
+  Play Store or Google Play services that is not the real app (live scan), and one for an
+  app that gives a store as its installer but was installed over USB (adb).
+- A flag for a VPN app from outside a store (low).
+- Hunt lists these powers for apps from outside a store.
+- **USB devices (Hunt).** The bug report logs (system log, kernel log, kernel log from
+  before the last restart) show each USB device connected. A flag for a device that gives
+  the version 12.34 (a sign of an emulated device), one for devices seen in a known
+  exploit chain, and a low entry for each USB device.
+- **Gaps in the security log.** Each security log event has an id one above the last. A
+  jump means events were lost or removed: Farero flags it with the number of lost events.
+- **What Farero did.** A list in Settings of each scan, crash record read, send to your
+  server, feed download, Hunt, backup and report. It stays on the phone.
+- Hunt shows the crash records it found, with readable names, and goes to the top when a
+  new result arrives. The last Hunt result is kept after a restart.
+- "What's new" in About, also shown once after an update.
+- Settings shows the new feed status when a feed download ends.
+- 61 rules now.
+
 ## 0.2.8 (experimental)
 
 - **Exploited bugs you are not patched for.** Farero knows the Android bugs that are

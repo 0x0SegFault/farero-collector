@@ -90,6 +90,14 @@ data class FareroEvent(
     @SerialName("call_receiver") val callReceiver: Boolean? = null,
     @SerialName("install_apps") val installApps: Boolean? = null,
     @SerialName("initiating_package") val initiatingPackage: String? = null,
+    /** APP_INVENTORY: asks to draw over other apps (SYSTEM_ALERT_WINDOW). */
+    @SerialName("overlay") val overlay: Boolean? = null,
+    /** APP_INVENTORY: has a VPN service. */
+    @SerialName("vpn_service") val vpnService: Boolean? = null,
+    /** APP_INVENTORY: can act as an NFC card (host card emulation service). */
+    @SerialName("hce_service") val hceService: Boolean? = null,
+    /** APP_INVENTORY: is the default SMS app. */
+    @SerialName("default_sms_app") val defaultSmsApp: Boolean? = null,
     @SerialName("input_method") val inputMethod: Boolean? = null,
     val permissions: List<String>? = null,
 
@@ -138,6 +146,18 @@ data class FareroEvent(
     @SerialName("input_vendor") val inputVendor: String? = null,
     @SerialName("input_product") val inputProduct: String? = null,
     @SerialName("keyboard") val keyboard: Boolean? = null,
+    // USB_DEVICE: a device that connected to the phone as USB host (bug report logs).
+    @SerialName("usb_vidpid") val usbVidpid: String? = null,
+    // SECURITY_LOG_GAP: security-log events that Android dropped before Farero took them.
+    @SerialName("log_missing_events") val logMissingEvents: Long? = null,
+    @SerialName("log_first_id_after") val logFirstIdAfter: Long? = null,
+    @SerialName("usb_vendor_id") val usbVendorId: String? = null,
+    @SerialName("usb_product_id") val usbProductId: String? = null,
+    @SerialName("usb_manufacturer") val usbManufacturer: String? = null,
+    @SerialName("usb_product") val usbProduct: String? = null,
+    @SerialName("usb_version") val usbVersion: String? = null,
+    @SerialName("usb_source") val usbSource: String? = null,
+    @SerialName("usb_log_time") val usbLogTime: String? = null,
     @SerialName("exploited_fixes_missing") val exploitedFixesMissing: Boolean? = null,
     @SerialName("exploited_fixes_missing_count") val exploitedFixesMissingCount: Int? = null,
     @SerialName("exploited_fixes_missing_cves") val exploitedFixesMissingCves: List<String>? = null,
@@ -261,6 +281,16 @@ data class FareroEvent(
         "input_vendor" -> inputVendor
         "input_product" -> inputProduct
         "keyboard" -> keyboard?.toString()
+        "usb_vidpid" -> usbVidpid
+        "log_missing_events" -> logMissingEvents?.toString()
+        "log_first_id_after" -> logFirstIdAfter?.toString()
+        "usb_vendor_id" -> usbVendorId
+        "usb_product_id" -> usbProductId
+        "usb_manufacturer" -> usbManufacturer
+        "usb_product" -> usbProduct
+        "usb_version" -> usbVersion
+        "usb_source" -> usbSource
+        "usb_log_time" -> usbLogTime
         "exploited_fixes_missing" -> exploitedFixesMissing?.toString()
         "exploited_fixes_missing_count" -> exploitedFixesMissingCount?.toString()
         "exploited_fixes_missing_cves" -> exploitedFixesMissingCves?.joinToString(",")
@@ -268,6 +298,10 @@ data class FareroEvent(
         "crash_killed" -> crashKilled?.toString()
         "crash_null_deref" -> crashNullDeref?.toString()
         "initiating_package" -> initiatingPackage
+        "overlay" -> overlay?.toString()
+        "vpn_service" -> vpnService?.toString()
+        "hce_service" -> hceService?.toString()
+        "default_sms_app" -> defaultSmsApp?.toString()
         "rule_id" -> ruleId
         "rule_level" -> ruleLevel
         "rule_detail" -> ruleDetail

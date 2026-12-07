@@ -4,6 +4,7 @@ package io.github.x0x0segfault.farero.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import io.github.x0x0segfault.farero.audit.Audit
 import io.github.x0x0segfault.farero.net.SendResult
 import io.github.x0x0segfault.farero.net.SinkConfig
 import io.github.x0x0segfault.farero.net.Sinks
@@ -31,6 +32,8 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         val batchSize = config.effectiveBatchSize()
         var retryNeeded = false
+        var sent = 0
+        val to = config.url?.let { Audit.hostOf(it) } ?: config.host
 
         while (true) {
             val batch = store.selectPending(batchSize)
@@ -39,6 +42,7 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             when (val r = sink.send(batch.map { it.toEvent() })) {
                 is SendResult.Ack -> {
                     store.markSent(ids)
+                    sent += ids.size
                     store.clearForwardBlocked()
                 }
                 is SendResult.Retry -> { retryNeeded = true; break }
@@ -53,6 +57,7 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
         }
 
+        if (sent > 0 || retryNeeded) Audit.add(applicationContext, Audit.Kind.FORWARD, sent, to, ok = !retryNeeded)
         // Trim only forwarded rows past the cap; unacked rows stay.
         runCatching { store.trimForwarded(config.maxBufferAgeDays, MAX_FORWARDED_ROWS) }
 

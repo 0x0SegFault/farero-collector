@@ -102,6 +102,16 @@ data class ReportTexts(
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_title
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_title
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_title
+            "farero_app_sideloaded_overlay_accessibility" -> R.string.rule_overlay_a11y_title
+            "farero_app_sideloaded_hce" -> R.string.rule_hce_title
+            "farero_app_sideloaded_vpn" -> R.string.rule_vpn_title
+            "farero_app_sideloaded_default_sms" -> R.string.rule_default_sms_title
+            "farero_app_installer_spoofed" -> R.string.rule_installer_spoofed_title
+            "farero_app_impersonation" -> R.string.rule_impersonation_title
+            "farero_security_log_gap" -> R.string.rule_log_gap_title
+            "farero_usb_emulated_version" -> R.string.rule_usb_emulated_title
+            "farero_usb_exploit_chain_device" -> R.string.rule_usb_chain_title
+            "farero_usb_device_connected" -> R.string.rule_usb_connected_title
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_title
             "farero_removed_feed_package" -> R.string.rule_removed_feed_title
             "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_title
@@ -153,6 +163,16 @@ data class ReportTexts(
             "farero_app_sideloaded_sms_receiver" -> R.string.rule_sms_receiver_advice
             "farero_app_sideloaded_call_receiver" -> R.string.rule_call_receiver_advice
             "farero_app_sideloaded_install_apps" -> R.string.rule_install_apps_advice
+            "farero_app_sideloaded_overlay_accessibility" -> R.string.rule_overlay_a11y_advice
+            "farero_app_sideloaded_hce" -> R.string.rule_hce_advice
+            "farero_app_sideloaded_vpn" -> R.string.rule_vpn_advice
+            "farero_app_sideloaded_default_sms" -> R.string.rule_default_sms_advice
+            "farero_app_installer_spoofed" -> R.string.rule_installer_spoofed_advice
+            "farero_app_impersonation" -> R.string.rule_impersonation_advice
+            "farero_security_log_gap" -> R.string.rule_log_gap_advice
+            "farero_usb_emulated_version" -> R.string.rule_usb_emulated_advice
+            "farero_usb_exploit_chain_device" -> R.string.rule_usb_chain_advice
+            "farero_usb_device_connected" -> R.string.rule_usb_connected_advice
             "farero_removed_stalkerware" -> R.string.rule_removed_stalkerware_advice
             "farero_removed_feed_package" -> R.string.rule_removed_feed_advice
             "farero_posture_boot_not_green" -> R.string.rule_boot_not_green_advice

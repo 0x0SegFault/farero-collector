@@ -26,7 +26,24 @@ data class AppInfo(
     val installApps: Boolean? = null,
     /** The app that started the install (Android 11+). com.android.shell: adb. */
     val initiatingPackage: String? = null,
-)
+    val overlay: Boolean? = null,
+    val vpnService: Boolean? = null,
+    val hceService: Boolean? = null,
+    val defaultSmsApp: Boolean? = null,
+) {
+    /**
+     * This app as [newer] would record it, for fields that this saved copy does not have
+     * (null: saved by an older version, or unknown). So an update of Farero that reads more
+     * does not mark every app as changed.
+     */
+    fun withUnknownFrom(newer: AppInfo) = copy(
+        initiatingPackage = initiatingPackage ?: newer.initiatingPackage,
+        overlay = overlay ?: newer.overlay,
+        vpnService = vpnService ?: newer.vpnService,
+        hceService = hceService ?: newer.hceService,
+        defaultSmsApp = defaultSmsApp ?: newer.defaultSmsApp,
+    )
+}
 
 /** The device settings snapshot. */
 @Serializable
@@ -73,7 +90,7 @@ object Inventory {
             val change = when {
                 previous == null -> "baseline"
                 before == null -> "new"
-                before.copy(label = null) != app.copy(label = null, initiatingPackage = before.initiatingPackage?.let { app.initiatingPackage }) -> "changed"
+                before.withUnknownFrom(app).copy(label = null) != app.copy(label = null) -> "changed"
                 else -> null
             } ?: continue
             out += event(app, change, deviceId, timestamp, id++)
@@ -95,6 +112,8 @@ object Inventory {
         permissions = app.permissions.ifEmpty { null },
         smsReceiver = app.smsReceiver, callReceiver = app.callReceiver, installApps = app.installApps,
         initiatingPackage = app.initiatingPackage,
+        overlay = app.overlay, vpnService = app.vpnService, hceService = app.hceService,
+        defaultSmsApp = app.defaultSmsApp,
     )
 
     /** A posture event when the settings changed since [previous] (or on the first scan). */

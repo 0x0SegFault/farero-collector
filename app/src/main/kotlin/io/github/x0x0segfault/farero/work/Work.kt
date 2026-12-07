@@ -73,8 +73,8 @@ object Work {
             .enqueueUniquePeriodicWork(FEEDS_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    /** Update one feed ([feedId]) or all (null) now, then re-check the history. */
-    fun updateFeedsNow(context: Context, feedId: String? = null, recheck: Boolean = true) {
+    /** Update one feed ([feedId]) or all (null) now, then re-check the history. Returns the work id. */
+    fun updateFeedsNow(context: Context, feedId: String? = null, recheck: Boolean = true): java.util.UUID {
         val data = Data.Builder().putBoolean(RECHECK, recheck).apply { feedId?.let { putString(FEED_ID, it) } }.build()
         val request = OneTimeWorkRequestBuilder<FeedWorker>()
             .setInputData(data)
@@ -82,6 +82,7 @@ object Work {
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(FEEDS_NOW + (feedId ?: "all"), ExistingWorkPolicy.REPLACE, request)
+        return request.id
     }
 
     /** Enqueue a single forward pass. No-op schedule if no sink is configured. */

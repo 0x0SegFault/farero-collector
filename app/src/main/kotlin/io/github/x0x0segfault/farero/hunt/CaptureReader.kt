@@ -81,6 +81,11 @@ object CaptureReader {
         val events = runCatching { vulns(context).enrich(parsed) }.getOrDefault(parsed)
         // Never show "nothing found" for a file that held nothing to check.
         if (events.none { it.tag == "APP_INVENTORY" }) throw NoAppList()
+        return result(context, format, events)
+    }
+
+    /** Runs the rules and indicators of today on the [events] of a check. */
+    fun result(context: Context, format: String, events: List<FareroEvent>): Result {
         val feeds = runCatching { FeedStore(EventStore.get(context)).all().filter { it.enabled }.map { it.name } }.getOrDefault(emptyList())
         val checked = CaptureFindings.checked(Rules.load(context).rules, Rules.iocs(context), feeds, events)
         val matcher = Rules.matcher(context)

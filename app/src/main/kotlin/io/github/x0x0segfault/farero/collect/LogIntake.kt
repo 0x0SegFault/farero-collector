@@ -9,7 +9,11 @@ import android.util.Log
 import io.github.x0x0segfault.farero.DeviceId
 import io.github.x0x0segfault.farero.FareroAdminReceiver
 import io.github.x0x0segfault.farero.SecurityLogMapper
+import io.github.x0x0segfault.farero.detect.LogGaps
+import io.github.x0x0segfault.farero.model.FareroEvent
+import io.github.x0x0segfault.farero.store.EventStore
 import io.github.x0x0segfault.farero.work.Work
+import java.time.Instant
 
 /**
  * Takes a batch of security or network log events, as device owner or as a delegate. The
@@ -31,10 +35,24 @@ object LogIntake {
         val deviceId = DeviceId.get(context)
         val mapped = events.mapNotNull { SecurityLogMapper.map(it, deviceId, FareroAdminReceiver.COLLECTOR_VERSION) }
         Log.i(TAG, "Security logs: ${events.size} raw, ${mapped.size} normalized")
-        Work.enqueueCollect(context, mapped)
+        Work.enqueueCollect(context, mapped + listOfNotNull(gap(context, events, deviceId)))
         // After a restart, read the log from just before it (the scan does this once per boot).
         if (mapped.any { it.tag == "OS_STARTUP" }) Work.scanNow(context)
     }
+
+    private const val KEY_LAST_ID = "security_log_last_id"
+
+    /** Compares the event ids with the last batch: a jump means events were lost. */
+    private fun gap(context: Context, events: List<SecurityLog.SecurityEvent>, deviceId: String): FareroEvent? = runCatching {
+        if (events.isEmpty()) return@runCatching null
+        val store = EventStore.get(context)
+        val ids = events.map { it.id }
+        val last = store.getState(KEY_LAST_ID)?.toLongOrNull()
+        store.putState(KEY_LAST_ID, ids.last().toString())
+        val lost = LogGaps.missing(last, ids)
+        val now = Instant.now()
+        LogGaps.event(lost, ids.first(), now.toString(), deviceId, now.toEpochMilli() * 1000 + 900_000)
+    }.onFailure { Log.w(TAG, "log gap check failed", it) }.getOrNull()
 
     /** Reads a network log batch. Null when the batch expired or logging was turned off. */
     fun networkLogsAvailable(context: Context, batchToken: Long) {

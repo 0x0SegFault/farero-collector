@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "source_ref": "farero-detect@aac9e00",
+  "source_ref": "farero-detect@8b3621e",
   "parsers": [
     {
       "id": "bugreport_accessibility",
@@ -68,6 +68,23 @@
       }
     },
     {
+      "id": "bugreport_overlay_apps",
+      "title": "Apps that ask to draw over other apps",
+      "description": "Apps that ask for the \"display over other apps\" right (SYSTEM_ALERT_WINDOW), from the app-op permission list of the package manager. Banking malware draws a fake login screen over the real banking app with it. Fills overlay.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "overlay_apps",
+      "block": {
+        "start": "^  AppOp Permission android\\.permission\\.SYSTEM_ALERT_WINDOW:\\s*$",
+        "end": "^ {0,3}\\S"
+      },
+      "item": "^\\s+([A-Za-z0-9_.]+)\\s*$",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
       "id": "bugreport_receiver_outgoing_call",
       "title": "Apps that receive outgoing calls",
       "description": "Apps with a receiver for android.intent.action.NEW_OUTGOING_CALL in the receiver table of the package manager. Android wakes the app for this event, also when the app is not open. Banking malware and stalkerware use it to see or redirect calls. Fills call_receiver.\n",
@@ -127,6 +144,58 @@
       "name": "sms_receivers",
       "block": {
         "start": "^      android\\.provider\\.Telephony\\.SMS_RECEIVED:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_role_sms",
+      "title": "The default SMS app",
+      "description": "The app that holds the SMS role, from \"dumpsys role\". The default SMS app can read, write and delete all SMS, also the login codes that banks send. Fills default_sms_app.\n",
+      "section": "DUMP OF SERVICE role:",
+      "kind": "set",
+      "name": "default_sms",
+      "block": {
+        "start": "^\\s+name=android\\.app\\.role\\.SMS\\s*$",
+        "end": "^\\s+\\}"
+      },
+      "line": "^\\s+holders=(.+)$",
+      "item": "([A-Za-z0-9_.]+)",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_service_hce",
+      "title": "Apps that can act as an NFC card",
+      "description": "Apps with a host card emulation service (android.nfc.cardemulation.action.HOST_APDU_SERVICE) in the service table of the package manager. With it, the phone answers an NFC reader like a bank card. Relay malware (NGate) uses it to pay with a card that was read on another phone. Fills hce_service.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "hce_services",
+      "block": {
+        "start": "^      android\\.nfc\\.cardemulation\\.action\\.HOST_APDU_SERVICE:\\s*$",
+        "end": "^ {0,6}\\S"
+      },
+      "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
+      "files": {
+        "bugreport": "main",
+        "androidqf": "dumpsys.txt"
+      }
+    },
+    {
+      "id": "bugreport_service_vpn",
+      "title": "Apps with a VPN service",
+      "description": "Apps with a service for android.net.VpnService in the service table of the package manager. When the person turns this VPN on, all the traffic of the phone goes through the app. Fills vpn_service.\n",
+      "section": "DUMP OF SERVICE package:",
+      "kind": "set",
+      "name": "vpn_services",
+      "block": {
+        "start": "^      android\\.net\\.VpnService:\\s*$",
         "end": "^ {0,6}\\S"
       },
       "item": "^\\s+[0-9a-f]+ ([A-Za-z0-9_.]+)/",
@@ -496,7 +565,11 @@
         "notification_listener": "notification_listeners",
         "sms_receiver": "sms_receivers",
         "call_receiver": "call_receivers",
-        "install_apps": "install_apps"
+        "install_apps": "install_apps",
+        "overlay": "overlay_apps",
+        "vpn_service": "vpn_services",
+        "hce_service": "hce_services",
+        "default_sms_app": "default_sms"
       },
       "emit": {
         "tag": "APP_INVENTORY",
@@ -649,6 +722,79 @@
         "category": "system",
         "set": {
           "crash_tag": "tombstone"
+        }
+      }
+    },
+    {
+      "id": "bugreport_usb_kernel",
+      "title": "USB devices connected to the phone (kernel log)",
+      "description": "One USB_DEVICE event per \"New USB device found\" line of the kernel log. The kernel writes it when the phone, as USB host, finds a device. bcdDevice is the version from the device descriptor (older kernels do not print it).\n",
+      "section": "KERNEL LOG",
+      "kind": "lines",
+      "line": "usb \\S+: New USB device found, idVendor=([0-9a-f]{4}), idProduct=([0-9a-f]{4})(?:, bcdDevice=\\s*([0-9a-f]+\\.[0-9a-f]+))?",
+      "groups": [
+        "usb_vendor_id",
+        "usb_product_id",
+        "usb_version"
+      ],
+      "files": {
+        "bugreport": "main"
+      },
+      "emit": {
+        "tag": "USB_DEVICE",
+        "category": "system",
+        "set": {
+          "usb_source": "kernel"
+        }
+      }
+    },
+    {
+      "id": "bugreport_usb_last_kmsg",
+      "title": "USB devices connected before the last restart (last kernel log)",
+      "description": "The same \"New USB device found\" lines in the kernel log kept from before the last restart (LAST KMSG). A USB exploit that crashes the kernel makes the phone restart; this log then still shows the devices that connected just before.\n",
+      "section": "LAST KMSG",
+      "kind": "lines",
+      "line": "usb \\S+: New USB device found, idVendor=([0-9a-f]{4}), idProduct=([0-9a-f]{4})(?:, bcdDevice=\\s*([0-9a-f]+\\.[0-9a-f]+))?",
+      "groups": [
+        "usb_vendor_id",
+        "usb_product_id",
+        "usb_version"
+      ],
+      "files": {
+        "bugreport": "main"
+      },
+      "emit": {
+        "tag": "USB_DEVICE",
+        "category": "system",
+        "set": {
+          "usb_source": "last_kmsg"
+        }
+      }
+    },
+    {
+      "id": "bugreport_usb_logcat",
+      "title": "USB devices connected to the phone (system log)",
+      "description": "One USB_DEVICE event per \"USB device attached\" line of the system log (logcat). Android writes this line when a USB device connects to the phone (the phone is the USB host: a keyboard, a USB stick, a hub, or a forensic tool). The line has the vendor and product ids, the names and the version from the device descriptor. The system log keeps hours, not days. A device that connects again gives a line again.\n",
+      "section": "SYSTEM LOG",
+      "kind": "lines",
+      "line": "^(\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)\\S*\\s.*USB device attached: vidpid (([0-9a-f]{4}):([0-9a-f]{4})) mfg/product/ver/serial ([^/]*)/([^/]*)/([^/]*)/",
+      "groups": [
+        "usb_log_time",
+        "usb_vidpid",
+        "usb_vendor_id",
+        "usb_product_id",
+        "usb_manufacturer",
+        "usb_product",
+        "usb_version"
+      ],
+      "files": {
+        "bugreport": "main"
+      },
+      "emit": {
+        "tag": "USB_DEVICE",
+        "category": "system",
+        "set": {
+          "usb_source": "logcat"
         }
       }
     }

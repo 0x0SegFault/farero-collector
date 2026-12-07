@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.x0x0segfault.farero.DeviceId
+import io.github.x0x0segfault.farero.audit.Audit
 import io.github.x0x0segfault.farero.collect.AppScanner
 import io.github.x0x0segfault.farero.collect.CrashLogReader
 import io.github.x0x0segfault.farero.collect.DataUsageReader
@@ -54,6 +55,7 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val events = SCAN_LOCK.withLock { runCatching { scan(ctx, store) } }
                 .onFailure { Log.w(TAG, "scan failed", it) }
                 .getOrDefault(emptyList())
+            Audit.add(ctx, Audit.Kind.SCAN, events.size)
             Work.enqueueCollect(ctx, events)
         }
 
@@ -62,8 +64,8 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             runCatching {
                 val now = Instant.now().toEpochMilli() * 1000 + 500_000
                 CrashLogReader.read(ctx, store, DeviceId.get(ctx), now)
-            }.onSuccess { Work.enqueueCollect(ctx, it) }
-                .onFailure { Log.w(TAG, "crash records failed", it) }
+            }.onSuccess { Audit.add(ctx, Audit.Kind.CRASH_RECORDS, it.size); Work.enqueueCollect(ctx, it) }
+                .onFailure { Audit.add(ctx, Audit.Kind.CRASH_RECORDS, ok = false); Log.w(TAG, "crash records failed", it) }
         }
 
         val keepPending =store.loadSinkConfigJson()?.let { j ->
