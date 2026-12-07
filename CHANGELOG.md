@@ -3,6 +3,14 @@
 All releases are on the [Releases](https://github.com/0x0SegFault/farero-collector/releases)
 page, with the signed APK, its SHA-256 and the signing certificate.
 
+## Unreleased
+
+- **Boot check (Hunt).** Key attestation: the secure hardware signs a record of how the
+  phone started (verified boot state, bootloader lock, patch levels). Farero checks the
+  chain against the Google roots and shows the result. Share the chain as a file and check
+  it on a computer with farero-detect `scripts/verify_attestation.py`, with a code you
+  choose so the file cannot be an old one.
+
 ## 0.2.9 (experimental)
 
 - **Banking malware.** A flag for an app from outside a store that reads the screen and can

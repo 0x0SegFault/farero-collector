@@ -160,7 +160,7 @@ you remove anything.
   per app). A scan of installed apps (installer, signer, accessibility, device admin,
   keyboard, hidden icon), device settings and data use per app. Only changes are recorded.
   See [docs/contract-v0.2.md](docs/contract-v0.2.md).
-- **Detect on the phone.** 25 Sigma rules exported from farero-detect
+- **Detect on the phone.** 61 Sigma rules exported from farero-detect
   (`app/src/main/assets/farero-rules.json`), and 4 exploit-trace rules in code: an unlock
   with no PIN after a restart, adb used before the owner unlocked, a restart with no clean
   shutdown, and a browser that loads a plain-HTTP page and then a never-seen domain. They
@@ -175,6 +175,10 @@ you remove anything.
   pinned CA, client certificate (mTLS), HTTP or SOCKS5 proxy (Tor through Orbot) and
   always-on VPN. Events wait in an encrypted queue until the server confirms them. See
   [docs/NETWORK.md](docs/NETWORK.md).
+- **Boot check.** The secure hardware of the phone signs a record of how the phone
+  started (key attestation): verified boot, bootloader lock, patch levels. The phone checks
+  the chain against the Google roots, and you can share it to check it on a computer with
+  farero-detect `scripts/verify_attestation.py` and a code you choose.
 - **Without a SIEM.** Discreet alerts on the phone, a Hunt tab, a plain-text report for a
   period or for trip dates, and a raw NDJSON export for an analyst.
 - **Protect the data.** SQLCipher store with a key in the Android Keystore, encrypted

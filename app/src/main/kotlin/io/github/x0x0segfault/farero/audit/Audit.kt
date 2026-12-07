@@ -13,7 +13,7 @@ import java.time.Instant
  * person can check that Farero sends only what they set up. Never sent anywhere.
  */
 object Audit {
-    enum class Kind { SCAN, CRASH_RECORDS, FORWARD, FEED, HUNT, BACKUP, REPORT }
+    enum class Kind { SCAN, CRASH_RECORDS, FORWARD, FEED, HUNT, BACKUP, REPORT, BOOT_CHECK }
 
     @Serializable
     data class Entry(val time: String, val kind: Kind, val count: Int? = null, val to: String? = null, val ok: Boolean = true)

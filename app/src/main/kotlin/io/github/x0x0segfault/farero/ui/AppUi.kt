@@ -989,6 +989,7 @@ private fun HuntTab(vm: FareroViewModel, state: FareroUiState) {
             Section(stringResource(R.string.hunt_crashes_title), stringResource(R.string.hunt_crashes_help),
                 stringResource(R.string.hunt_crashes_none), CaptureFindings.crashGroups(h.crashes)) { g -> CrashRow(g) }
         }
+        item(key = "hunt:boot") { BootCheckCard(vm) }
 
         if (!live) {
             item {
@@ -1281,6 +1282,7 @@ internal fun ActivityCard(state: FareroUiState) {
                     io.github.x0x0segfault.farero.audit.Audit.Kind.HUNT -> stringResource(R.string.activity_hunt, e.count ?: 0)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.BACKUP -> stringResource(R.string.activity_backup)
                     io.github.x0x0segfault.farero.audit.Audit.Kind.REPORT -> stringResource(R.string.activity_report)
+                    io.github.x0x0segfault.farero.audit.Audit.Kind.BOOT_CHECK -> stringResource(R.string.activity_boot_check)
                 }
                 Text(
                     shortTime(e.time) + "  " + what + if (e.ok) "" else " · " + stringResource(R.string.activity_failed),

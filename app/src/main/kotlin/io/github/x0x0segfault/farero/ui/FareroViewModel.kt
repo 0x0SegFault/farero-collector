@@ -234,6 +234,34 @@ class FareroViewModel(app: Application) : AndroidViewModel(app) {
     /** A report or log file ready for the share menu: the file and its MIME type. */
     val shareFile = MutableStateFlow<Pair<Uri, String>?>(null)
 
+    // ---------------------------------------------------------------- boot check (attestation)
+
+    data class BootCheck(val busy: Boolean = false, val result: io.github.x0x0segfault.farero.attest.Attestation.Result? = null)
+
+    val bootCheck = MutableStateFlow(BootCheck())
+    val bootShare = MutableStateFlow<Uri?>(null)
+
+    /** Makes a new attested key with [code] as the challenge, and checks the chain on the phone. */
+    fun runBootCheck(code: String) = viewModelScope.launch {
+        if (bootCheck.value.busy) return@launch
+        bootCheck.value = BootCheck(busy = true)
+        val ctx = getApplication<Application>()
+        val r = withContext(Dispatchers.IO) { io.github.x0x0segfault.farero.attest.Attestation.make(ctx, code) }
+        bootCheck.value = BootCheck(result = r)
+        io.github.x0x0segfault.farero.audit.Audit.add(ctx, io.github.x0x0segfault.farero.audit.Audit.Kind.BOOT_CHECK, ok = r.error == null)
+    }
+
+    /** Offers the certificate chain (PEM) to the share menu, to check it on a computer. */
+    fun shareBootCheck() = viewModelScope.launch {
+        val pem = bootCheck.value.result?.pem?.takeIf { it.isNotEmpty() } ?: return@launch
+        val ctx = getApplication<Application>()
+        val file = withContext(Dispatchers.IO) {
+            val dir = File(ctx.cacheDir, "reports").apply { mkdirs() }
+            File(dir, "farero-attestation.pem").apply { writeText(pem) }
+        }
+        bootShare.value = FileProvider.getUriForFile(ctx, "${ctx.packageName}.backups", file)
+    }
+
     // ---------------------------------------------------------------- bug-report check
 
     /**
