@@ -93,7 +93,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // sqlcipher-android (successor of android-database-sqlcipher): 16 KB page-aligned native
     // libs, needed on Android 15+ devices with 16 KB pages. Same SQLCipher 4 file format.
-    implementation("net.zetetic:sqlcipher-android:4.21.0")
+    implementation("net.zetetic:sqlcipher-android:4.22.0")
     implementation("androidx.sqlite:sqlite-ktx:2.7.0")
 
     // SIEM forwarder (no Google transitive deps)
